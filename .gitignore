@@ -1,0 +1,68 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases & secrets
+data/nexus_users.db
+.env
+.env.*
+!.env.example
+
+
+# Large data and models
+data/raw/*
+!data/raw/.gitkeep
+models/checkpoints/*
+!models/checkpoints/.gitkeep
+
+# Node & Expo Frontend
+frontend/node_modules/
+node_modules/
+frontend/.expo/
+.expo/
+frontend/web-build/
+frontend/dist/
+.npm
+
