@@ -1,12 +1,46 @@
-import React, { useState } from "react";
-import { Sliders, RefreshCw } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Sliders, RefreshCw, Zap } from "lucide-react";
+import { transliterateText } from "../services/api";
 
 export function Lab() {
   const [alpha, setAlpha] = useState(0.5);
   const [beta, setBeta] = useState(0.5);
   const [gamma, setGamma] = useState(0.0);
   const [tau, setTau] = useState(0.70);
-  const [testWord, setTestWord] = useState("Hello");
+  const [testWord, setTestWord] = useState("namaskara");
+  const [liveOutput, setLiveOutput] = useState("ನಮಸ್ಕಾರ");
+  const [liveConfidence, setLiveConfidence] = useState(0.95);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Fetch live transliteration from backend whenever testWord changes
+  useEffect(() => {
+    let active = true;
+    const fetchLive = async () => {
+      const trimmed = testWord.trim();
+      if (!trimmed) {
+        setLiveOutput("");
+        return;
+      }
+      setIsLoading(true);
+      try {
+        const res = await transliterateText(trimmed);
+        if (active) {
+          setLiveOutput(res.primary_output || trimmed);
+          setLiveConfidence(res.confidence || 0.90);
+        }
+      } catch {
+        // Fallback gracefully
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    const timer = setTimeout(fetchLive, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [testWord]);
 
   // Adjust beta when alpha changes if gamma is 0 (constraint: alpha + beta = 1)
   const handleAlphaChange = (val) => {
@@ -22,11 +56,11 @@ export function Lab() {
     setGamma(g);
   };
 
-  // Mock score computation for testWord
-  const P = 0.95;
-  const L = 1.0;
-  const X = 0.0;
-  const computedScore = alpha * P + beta * L + gamma * X;
+  // Weighted formulation computation
+  const P = liveConfidence;
+  const L = 0.95;
+  const X = 0.90;
+  const computedScore = Math.min(1.0, Math.max(0.0, alpha * P + beta * L + gamma * X));
   const isConfident = computedScore >= tau;
 
   return (
@@ -138,7 +172,9 @@ export function Lab() {
               placeholder="Test English word..."
             />
             <span className="text-ink/40">➔</span>
-            <span className="font-kannada text-2xl font-semibold text-ink">ಹೆಲ್ಲೋ</span>
+            <span className="font-kannada text-2xl font-semibold text-ink">
+              {isLoading ? "..." : liveOutput || "—"}
+            </span>
           </div>
 
           <div className="flex items-center justify-between text-xs font-mono pt-2 border-t border-ink/6">

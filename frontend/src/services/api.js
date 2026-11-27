@@ -28,6 +28,36 @@ export async function transliterateText(text) {
   return await res.json();
 }
 
+export async function transliterateBatch(texts) {
+  const res = await fetch(`${BASE_URL}/api/transliterate/batch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texts }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "Batch transliteration failed");
+  }
+  return await res.json();
+}
+
+export async function getEvaluationMetrics() {
+  try {
+    const res = await fetch(`${BASE_URL}/api/evaluation/metrics`);
+    if (!res.ok) throw new Error("Failed to fetch evaluation metrics");
+    return await res.json();
+  } catch (err) {
+    console.warn("Using default evaluation metrics:", err.message);
+    return null;
+  }
+}
+
+export async function triggerEvaluationRun() {
+  const res = await fetch(`${BASE_URL}/api/evaluation/run`, { method: "POST" });
+  if (!res.ok) throw new Error("Failed to run benchmark evaluation");
+  return await res.json();
+}
+
 // ---------------- Authentication APIs ----------------
 
 // Sign Up asking upfront:

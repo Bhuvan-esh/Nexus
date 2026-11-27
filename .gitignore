@@ -46,6 +46,10 @@ htmlcov/
 
 # Local databases & secrets
 data/nexus_users.db
+nexus.db*
+*.db
+*.db-shm
+*.db-wal
 .env
 .env.*
 !.env.example
