@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Copy, Check, RotateCw, Star, Shuffle, MessageSquarePlus, X } from "lucide-react";
+import { Copy, Check, RotateCw, Star, Shuffle, MessageSquarePlus, X, AlertTriangle } from "lucide-react";
 import { InterlinearView } from "./InterlinearView";
 import { HonestyStrip } from "./HonestyStrip";
 
@@ -20,7 +20,7 @@ export function ChatMessage({
   const [correctionInput, setCorrectionInput] = useState("");
 
   const handleCopy = () => {
-    if (message.text) {
+    if (message.text && !message.error) {
       navigator.clipboard.writeText(message.text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -169,14 +169,24 @@ export function ChatMessage({
         </div>
 
         {/* Display-size Kannada First Line (Noto Sans Kannada with generous line-height) */}
-        <div className="font-kannada text-3xl font-medium text-ink my-2.5 leading-[1.8] break-words">
-          {message.text || (message.isStreaming ? (
-            <span className="text-ink/30 italic text-xl font-sans">Resolving phonetics...</span>
-          ) : "")}
-        </div>
+        {message.error ? (
+          <div
+            role="alert"
+            className="my-2.5 flex items-start gap-2 rounded-input border border-attention/30 bg-attention/10 px-3 py-2.5 text-sm text-ink"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-attention" />
+            <span className="font-sans leading-relaxed break-words">{message.text}</span>
+          </div>
+        ) : (
+          <div className="font-kannada text-3xl font-medium text-ink my-2.5 leading-[1.8] break-words">
+            {message.text || (message.isStreaming ? (
+              <span className="text-ink/30 italic text-xl font-sans">Resolving phonetics...</span>
+            ) : "")}
+          </div>
+        )}
 
         {/* Interlinear View (English tokens aligned above Kannada tokens below) */}
-        {message.tokens && message.tokens.length > 0 && (
+        {!message.error && message.tokens && message.tokens.length > 0 && (
           <InterlinearView
             tokens={message.tokens}
             onSelectToken={onSelectToken}
@@ -184,7 +194,7 @@ export function ChatMessage({
         )}
 
         {/* Quiet Honesty Strip */}
-        {!message.isStreaming && (
+        {!message.isStreaming && !message.error && (
           <HonestyStrip
             summary={message.summary}
             totalMs={message.totalMs}

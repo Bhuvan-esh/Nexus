@@ -7,7 +7,7 @@ Stage 7: Post-Processing & Output Normalization
 """
 
 import unicodedata
-from typing import List
+from typing import List, Optional
 
 def normalize_kannada_unicode(text: str) -> str:
     """
@@ -15,11 +15,26 @@ def normalize_kannada_unicode(text: str) -> str:
     """
     return unicodedata.normalize("NFC", text)
 
-def reconstruct_sentence(tokens: List[str]) -> str:
+def reconstruct_sentence(
+    tokens: List[str],
+    separators: Optional[List[str]] = None,
+) -> str:
     """
-    Reconstructs spacing and punctuation in the rendered sentence.
-    Does not insert spaces before standard punctuation marks like ., ,, !, ?, :, ;
+    Reconstructs the rendered sentence.
+
+    When ``separators`` is supplied (one exact source separator per token, e.g.
+    ``""``, ``" "``, ``"\\n"``), the original spacing, punctuation adjacency and
+    line breaks are preserved verbatim. This is the path used by the pipeline.
+
+    Without ``separators`` the legacy punctuation-aware spacing heuristic is
+    kept for backwards compatibility with external callers.
     """
+    if separators is not None:
+        if len(separators) != len(tokens):
+            raise ValueError("separators and tokens must have the same length")
+        result = "".join(sep + tok for sep, tok in zip(separators, tokens))
+        return normalize_kannada_unicode(result)
+
     result = ""
     for tok in tokens:
         if not result:

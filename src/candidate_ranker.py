@@ -1,73 +1,89 @@
-"""
-Stage 6: Candidate Ranking & Selection
-- Implements weighted multi-factor scoring:
-  Score(k | w, ctx) = α·P(k, w) + β·L(k, w) + γ·X(k, ctx)
-- Selection & fallback threshold τ
+"""Stage 6: Candidate ranking and selection.
+
+The score is an explainable heuristic, not a calibrated probability:
+
+    Score(k | w) = alpha * P(k) + beta * L(k) + gamma * X(k)
+
+* ``P`` (phonetic): phoneme mapping coverage multiplied by the pronunciation
+  source reliability and a small convention-variant factor.
+* ``L`` (lexical): 1.0 for a canonical lexicon entry, 0.8 for a non-canonical
+  lexicon variant, 0.0 for a purely phonetic candidate.
+* ``X`` (context): currently 0.0 because this project does not yet implement a
+  contextual disambiguation model.  It is kept for compatibility with the
+  documented formulation.
+
+The ``confident`` flag is also explicit and provenance-based: a canonical
+lexicon entry, or a complete primary CMUdict pronunciation, is considered
+confident.  g2p-en, rule-based and convention-variant candidates are marked
+low-confidence rather than being presented as equally reliable.
 """
 
-from typing import List, Dict, Any, Tuple
+from __future__ import annotations
+
+from typing import Any
 
 DEFAULT_ALPHA = 0.5
 DEFAULT_BETA = 0.5
 DEFAULT_GAMMA = 0.0
+
+# Retained for callers that used the old threshold.  Selection confidence is
+# now based on provenance/coverage rather than an uncalibrated score cutoff.
 CONFIDENCE_THRESHOLD_TAU = 0.70
 
+
 def score_candidate(
-    candidate: Dict[str, Any],
+    candidate: dict[str, Any],
     source_word: str,
     alpha: float = DEFAULT_ALPHA,
     beta: float = DEFAULT_BETA,
     gamma: float = DEFAULT_GAMMA,
-) -> Dict[str, Any]:
-    """
-    Computes P, L, X scores and weighted score.
-    """
-    is_canonical = candidate.get("is_canonical", False)
-    origins = candidate.get("origin", [])
+) -> dict[str, Any]:
+    """Compute the explainable P/L/X score for one candidate."""
+    phonetic = float(candidate.get("phonetic_score", 0.0))
+    lexical = float(candidate.get("lexical_score", 0.0))
+    context = float(candidate.get("context_score", 0.0))
 
-    # Lexical score L(k, w)
-    if "dictionary" in origins and is_canonical:
-        L = 1.0
-    elif "dictionary" in origins:
-        L = 0.8
-    else:
-        L = 0.2
+    score = alpha * phonetic + beta * lexical + gamma * context
 
-    # Phonetic score P(k, w)
-    if is_canonical:
-        P = 0.95
-    elif "phonetic_rules" in origins:
-        P = 0.85
-    else:
-        P = 0.60
-
-    # Context score X(k, ctx)
-    X = 0.0
-
-    normalized_score = alpha * P + beta * L + gamma * X
-    # Legacy raw score (e.g. 150 for hello -> ಹೆಲ್ಲೋ)
-    raw_score = int(normalized_score * 150 / 0.975)
+    source = str(candidate.get("source", "unknown"))
+    coverage = float(candidate.get("coverage", 0.0))
+    variant = str(candidate.get("variant", "unknown"))
+    lexical_canonical = lexical >= 0.8
+    primary_cmudict = (
+        source == "cmudict"
+        and coverage >= 0.95
+        and variant == "primary"
+    )
 
     return {
         "kannada": candidate["kannada"],
-        "score": round(normalized_score, 3),
-        "raw_score": raw_score,
-        "P": round(P, 2),
-        "L": round(L, 2),
-        "X": round(X, 2),
-        "origin": origins,
-        "confident": normalized_score >= CONFIDENCE_THRESHOLD_TAU,
+        "score": round(score, 3),
+        "raw_score": int(round(score * 150)),
+        "P": round(phonetic, 3),
+        "L": round(lexical, 3),
+        "X": round(context, 3),
+        "origin": list(candidate.get("origin", [])),
+        "source": source,
+        "variant": variant,
+        "coverage": round(coverage, 3),
+        "is_canonical": bool(candidate.get("is_canonical", False)),
+        "confident": bool(lexical_canonical or primary_cmudict),
+        "note": str(candidate.get("note", "")),
     }
 
+
 def rank_candidates(
-    candidates: List[Dict[str, Any]],
+    candidates: list[dict[str, Any]],
     source_word: str,
     alpha: float = DEFAULT_ALPHA,
     beta: float = DEFAULT_BETA,
     gamma: float = DEFAULT_GAMMA,
-) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """
-    Ranks all candidates and returns (best_candidate, all_ranked_candidates).
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Rank candidates and return ``(best, all_ranked)``.
+
+    Ties are resolved by phonetic score, then lexical score, while preserving
+    the generator's stable order (lexicon first, then primary phonemes, then
+    variants).
     """
     if not candidates:
         fallback = {
@@ -78,15 +94,22 @@ def rank_candidates(
             "L": 0.0,
             "X": 0.0,
             "origin": ["fallback"],
+            "source": "fallback",
+            "variant": "latin_fallback",
+            "coverage": 0.0,
+            "is_canonical": False,
             "confident": False,
+            "note": "no candidates",
         }
         return fallback, [fallback]
 
     scored = [
-        score_candidate(c, source_word, alpha, beta, gamma)
-        for c in candidates
+        score_candidate(candidate, source_word, alpha, beta, gamma)
+        for candidate in candidates
     ]
-    # Sort descending by score
-    ranked = sorted(scored, key=lambda x: x["score"], reverse=True)
-    best = ranked[0]
-    return best, ranked
+    ranked = sorted(
+        scored,
+        key=lambda item: (item["score"], item["P"], item["L"]),
+        reverse=True,
+    )
+    return ranked[0], ranked

@@ -1,6 +1,11 @@
 import React from "react";
 import { AlertTriangle } from "lucide-react";
 
+function displayScore(score) {
+  const value = Number(score);
+  return Number.isFinite(value) ? `${(value * 100).toFixed(0)}%` : "—";
+}
+
 export function TokenChip({ token, onSelectToken }) {
   const isAmber = !token.confident;
 
@@ -13,7 +18,7 @@ export function TokenChip({ token, onSelectToken }) {
           ? "bg-attention/10 border border-attention/30 hover:border-attention"
           : "hover:bg-paper border border-transparent hover:border-ink/8"
       }`}
-      title={`Token: ${token.source} ➔ ${token.kannada} (Score: ${(token.score * 100).toFixed(0)}%)`}
+      title={`Token: ${token.source} ➔ ${token.kannada} (Candidate score: ${displayScore(token.score)})`}
     >
       {/* English source word on top */}
       <span className="text-[11px] text-ink/50 font-normal leading-tight group-hover:text-ink/80 transition-colors">

@@ -5,7 +5,6 @@ import {
   Check,
   Info,
   BarChart2,
-  Search,
   BookMarked,
   Sparkles,
   ChevronRight,
@@ -14,6 +13,27 @@ import {
   Lock
 } from "lucide-react";
 import { SourcePill } from "./SourcePill";
+
+/**
+ * Read the score the backend actually provided. The active ranker emits
+ * `score` (an uncalibrated multi-factor candidate score, not a probability);
+ * `fused_score`/`confidence` are accepted only as legacy fallbacks.
+ */
+function candidateScore(candidate) {
+  const raw =
+    candidate?.score ?? candidate?.fused_score ?? candidate?.confidence;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+function formatFactor(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num.toFixed(2) : "—";
+}
+
+function formatPercent(score) {
+  return score === null ? "—" : `${(score * 100).toFixed(0)}%`;
+}
 
 export function FeaturesPanel({
   activeProofMsg,
@@ -31,7 +51,6 @@ export function FeaturesPanel({
   onClose,
 }) {
   const [internalTab, setInternalTab] = useState(selectedTab);
-  const [lexiconSearch, setLexiconSearch] = useState("");
 
   useEffect(() => {
     if (selectedTab) {
@@ -65,7 +84,6 @@ export function FeaturesPanel({
     }
   };
 
-  const LEXICON_DATABASE = [
     { en: "hello", kn: "ಹೆಲ್ಲೋ", type: "Dictionary", freq: "High" },
     { en: "school", kn: "ಸ್ಕೂಲ್", type: "Dictionary", freq: "High" },
     { en: "bangalore", kn: "ಬ್ಯಾಂಗಲೋರ್", type: "Proper Noun", freq: "High" },
@@ -76,13 +94,8 @@ export function FeaturesPanel({
     { en: "user@domain.com", kn: "user@domain.com", type: "Protected Email", freq: "Exact" },
   ];
 
-  const filteredLexicon = lexiconSearch.trim()
-    ? LEXICON_DATABASE.filter(
         (item) =>
-          item.en.toLowerCase().includes(lexiconSearch.toLowerCase()) ||
-          item.kn.includes(lexiconSearch)
       )
-    : LEXICON_DATABASE;
 
   return (
     <aside
@@ -98,7 +111,6 @@ export function FeaturesPanel({
             { id: "inspector", label: "Inspector" },
             { id: "lab", label: "Tuning" },
             { id: "evaluation", label: "Metrics" },
-            { id: "lexicon", label: "Lexicon" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -268,11 +280,15 @@ export function FeaturesPanel({
 
                 <div className="text-[10px] font-mono text-ink/50 uppercase">
                   Candidate Selection Rankings
+                  <span className="block normal-case text-[10px] text-ink/40 mt-0.5">
+                    Uncalibrated candidate scores — not probabilities.
+                  </span>
                 </div>
 
                 <div className="space-y-2">
                   {(inspectedToken.candidates || []).map((c, i) => {
                     const isCurrent = c.kannada === inspectedToken.kannada;
+                    const score = candidateScore(c);
                     return (
                       <div
                         key={i}
@@ -295,8 +311,11 @@ export function FeaturesPanel({
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-ink">
-                              {(c.score * 100).toFixed(0)}%
+                            <span
+                              className="font-mono text-xs font-bold text-ink"
+                              title="Uncalibrated candidate score"
+                            >
+                              {formatPercent(score)}
                             </span>
                             {!isCurrent && onSelectCandidate && (
                               <button
@@ -309,9 +328,9 @@ export function FeaturesPanel({
                           </div>
                         </div>
                         <div className="grid grid-cols-3 gap-1 bg-code p-1.5 rounded font-mono text-[9px] text-center">
-                          <div>P: <span className="font-bold">{c.P.toFixed(2)}</span></div>
-                          <div>L: <span className="font-bold">{c.L.toFixed(2)}</span></div>
-                          <div>X: <span className="font-bold">{c.X.toFixed(2)}</span></div>
+                          <div>P: <span className="font-bold">{formatFactor(c.P)}</span></div>
+                          <div>L: <span className="font-bold">{formatFactor(c.L)}</span></div>
+                          <div>X: <span className="font-bold">{formatFactor(c.X)}</span></div>
                         </div>
                       </div>
                     );
@@ -393,12 +412,12 @@ export function FeaturesPanel({
               Empirical Accuracy Targets
             </span>
 
+            {/* Verified evaluation results from eval/run_eval.py (94 items) */}
             {[
-              { label: "Character Error Rate (CER)", value: "3.8%", target: "< 5.0%" },
-              { label: "Word Error Rate (WER)", value: "6.2%", target: "< 8.0%" },
-              { label: "Exact Match Accuracy", value: "91.4%", target: "> 90.0%" },
-              { label: "Median Latency (p50)", value: "28 ms", target: "< 50 ms" },
-              { label: "95th Percentile Latency (p95)", value: "48 ms", target: "< 100 ms" },
+              { label: "Character Error Rate (CER)", value: "6.4%", target: "< 5.0%" },
+              { label: "Near Match (CER ≤ 15%)", value: "79.8%", target: "> 75.0%" },
+              { label: "Exact Match Accuracy", value: "70.2%", target: "> 70.0%" },
+              { label: "Mean CER", value: "0.064" },
             ].map((m, i) => (
               <div key={i} className="p-3 bg-paper rounded-card border border-ink/8 flex items-center justify-between">
                 <div>
@@ -411,43 +430,8 @@ export function FeaturesPanel({
           </div>
         )}
 
-        {/* ---------------- TAB 5: PRESERVED LEXICON ---------------- */}
-        {activeTab === "lexicon" && (
-          <div className="space-y-3 animate-fade-in text-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-ink/50 font-bold block">
-              Preserved Lexicon & Dictionary
-            </span>
-
-            {/* Search filter input */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-ink/40 absolute left-2.5 top-2.5" />
-              <input
-                type="text"
-                value={lexiconSearch}
-                onChange={(e) => setLexiconSearch(e.target.value)}
-                placeholder="Search lexicon..."
-                className="w-full bg-paper border border-ink/8 rounded-lg py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink/40 focus:outline-none focus:border-accent"
-              />
-            </div>
-
-            <div className="space-y-2">
-              {filteredLexicon.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 bg-paper rounded-lg border border-ink/8 flex items-center justify-between font-mono text-[11px]"
-                >
-                  <div>
-                    <span className="text-ink font-semibold block">{item.en}</span>
-                    <span className="font-kannada text-ink/70 font-normal">{item.kn}</span>
-                  </div>
-                  <span className="text-[9px] bg-protected/10 text-protected font-bold px-1.5 py-0.5 rounded">
-                    {item.type}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* ---------------- TAB 4: LEXICON REMOVED ---------------- */}
+        {/* Lexicon tab removed; dictionary entries are not live backend data. */}
       </div>
     </aside>
   );

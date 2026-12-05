@@ -21,6 +21,11 @@ class Token:
     is_protected: bool = False
     kind: str = "word"  # "word", "url", "email", "code", "punctuation"
     sha256: Optional[str] = None
+    # Character offsets in the normalized source text. These let the pipeline
+    # preserve the exact separators (spaces, newlines, dropped symbols) between
+    # tokens instead of guessing them during sentence reconstruction.
+    start: int = 0
+    end: int = 0
 
 def compute_sha256(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
@@ -45,39 +50,39 @@ def tokenize(text: str) -> List[Token]:
     for match in token_regex.finditer(text):
         val = match.group(0)
         if URL_PATTERN.match(val):
-            tokens.append(
-                Token(
-                    index=idx,
-                    text=val,
-                    is_protected=True,
-                    kind="url",
-                    sha256=compute_sha256(val),
-                )
+            token = Token(
+                index=idx,
+                text=val,
+                is_protected=True,
+                kind="url",
+                sha256=compute_sha256(val),
             )
         elif EMAIL_PATTERN.match(val):
-            tokens.append(
-                Token(
-                    index=idx,
-                    text=val,
-                    is_protected=True,
-                    kind="email",
-                    sha256=compute_sha256(val),
-                )
+            token = Token(
+                index=idx,
+                text=val,
+                is_protected=True,
+                kind="email",
+                sha256=compute_sha256(val),
             )
         elif val.startswith("`") and val.endswith("`"):
-            tokens.append(
-                Token(
-                    index=idx,
-                    text=val,
-                    is_protected=True,
-                    kind="code",
-                    sha256=compute_sha256(val),
-                )
+            token = Token(
+                index=idx,
+                text=val,
+                is_protected=True,
+                kind="code",
+                sha256=compute_sha256(val),
             )
+        elif val.isdigit():
+            token = Token(index=idx, text=val, is_protected=False, kind="number")
         elif re.match(r"^[^\s\w]$", val):
-            tokens.append(Token(index=idx, text=val, is_protected=False, kind="punctuation"))
+            token = Token(index=idx, text=val, is_protected=False, kind="punctuation")
         else:
-            tokens.append(Token(index=idx, text=val, is_protected=False, kind="word"))
+            token = Token(index=idx, text=val, is_protected=False, kind="word")
+
+        token.start = match.start()
+        token.end = match.end()
+        tokens.append(token)
         idx += 1
 
     return tokens
