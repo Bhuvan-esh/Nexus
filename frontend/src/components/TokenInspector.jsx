@@ -2,6 +2,27 @@ import React from "react";
 import { X, Check } from "lucide-react";
 import { SourcePill } from "./SourcePill";
 
+/**
+ * Read the score the backend actually provided. The active ranker emits
+ * `score` (an uncalibrated multi-factor candidate score, not a probability);
+ * `fused_score`/`confidence` are accepted only as legacy fallbacks.
+ */
+function candidateScore(candidate) {
+  const raw =
+    candidate?.score ?? candidate?.fused_score ?? candidate?.confidence;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
+function formatFactor(value) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num.toFixed(2) : "—";
+}
+
+function formatPercent(score) {
+  return score === null ? "—" : `${(score * 100).toFixed(0)}%`;
+}
+
 export function TokenInspector({ token, isOpen, onClose, onSelectCandidate }) {
   if (!isOpen || !token) return null;
 
@@ -51,13 +72,17 @@ export function TokenInspector({ token, isOpen, onClose, onSelectCandidate }) {
 
         {/* Formula Explainer */}
         <div className="text-[11px] font-mono text-ink/50 mb-2">
-          Score = α·P + β·L + γ·X (α=0.5, β=0.5, γ=0.0)
+          Candidate score = α·P + β·L + γ·X (α=0.5, β=0.5, γ=0.0)
+          <span className="block text-[10px] text-ink/40 mt-0.5">
+            Uncalibrated candidate score — not a probability.
+          </span>
         </div>
 
         {/* Candidates List */}
         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
           {(token.candidates || []).map((cand, idx) => {
             const isSelected = cand.kannada === token.kannada;
+            const score = candidateScore(cand);
 
             return (
               <div
@@ -82,9 +107,14 @@ export function TokenInspector({ token, isOpen, onClose, onSelectCandidate }) {
                     )}
                   </div>
 
-                  <span className="font-mono text-xs font-bold text-ink">
-                    {cand.rawScore !== undefined ? `Raw ${cand.rawScore} · ` : ""}
-                    {(cand.score * 100).toFixed(0)}%
+                  <span
+                    className="font-mono text-xs font-bold text-ink"
+                    title="Uncalibrated candidate score"
+                  >
+                    {cand.rawScore !== undefined && cand.rawScore !== null
+                      ? `Raw ${cand.rawScore} · `
+                      : ""}
+                    {formatPercent(score)}
                   </span>
                 </div>
 
@@ -92,15 +122,15 @@ export function TokenInspector({ token, isOpen, onClose, onSelectCandidate }) {
                 <div className="grid grid-cols-3 gap-1 bg-code p-1.5 rounded-lg text-center font-mono text-[10px]">
                   <div>
                     <span className="text-ink/40 block text-[9px]">PHONETIC (P)</span>
-                    <span className="font-semibold text-ink">{cand.P.toFixed(2)}</span>
+                    <span className="font-semibold text-ink">{formatFactor(cand.P)}</span>
                   </div>
                   <div>
                     <span className="text-ink/40 block text-[9px]">LEXICAL (L)</span>
-                    <span className="font-semibold text-ink">{cand.L.toFixed(2)}</span>
+                    <span className="font-semibold text-ink">{formatFactor(cand.L)}</span>
                   </div>
                   <div>
                     <span className="text-ink/40 block text-[9px]">CONTEXT (X)</span>
-                    <span className="font-semibold text-ink">{cand.X.toFixed(2)}</span>
+                    <span className="font-semibold text-ink">{formatFactor(cand.X)}</span>
                   </div>
                 </div>
               </div>

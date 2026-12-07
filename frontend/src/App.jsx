@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Navbar } from "./components/Navbar";
 import { Sidebar } from "./components/Sidebar";
 import { SettingsModal } from "./components/SettingsModal";
@@ -8,6 +8,7 @@ import { Lab } from "./pages/Lab";
 import { Evaluation } from "./pages/Evaluation";
 import { Auth } from "./pages/Auth";
 import { streamTransliteration } from "./services/stream";
+import { joinTokenText } from "./services/text";
 import { getCurrentUser } from "./services/api";
 
 export default function App() {
@@ -125,6 +126,11 @@ export default function App() {
   const [completedStages, setCompletedStages] = useState(0);
   const [inspectedToken, setInspectedToken] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Request lifecycle guards: ignore stale events and clean up the previous
+  // socket before starting a new request.
+  const activeRequestRef = useRef(0);
+  const streamCleanupRef = useRef(null);
 
   // Tuning Parameters
   const [tuningParams, setTuningParams] = useState({
@@ -257,7 +263,7 @@ export default function App() {
     const updatedTokens = message.tokens.map((tok) =>
       tok.id === tokenWithAlts.id ? { ...tok, kannada: nextCandidate.kannada } : tok
     );
-    const newText = updatedTokens.map((t) => t.kannada).join(" ");
+    const newText = joinTokenText(updatedTokens);
 
     setMessages((prev) =>
       prev.map((m) => (m.id === message.id ? { ...m, tokens: updatedTokens, text: newText } : m))
@@ -335,10 +341,38 @@ export default function App() {
     setIsProcessing(true);
     setCompletedStages(0);
 
-    // Stream real-time pipeline events
-    streamTransliteration(
+    // Each request gets an id so late events from an older socket can never
+    // update the current message.
+    const requestId = activeRequestRef.current + 1;
+    activeRequestRef.current = requestId;
+
+    if (streamCleanupRef.current) {
+      streamCleanupRef.current();
+      streamCleanupRef.current = null;
+    }
+
+    const failRequest = (message) => {
+      if (activeRequestRef.current !== requestId) return;
+      setIsProcessing(false);
+      setMessages((prev) => {
+        const next = prev.map((msg) =>
+          msg.id === nexusMsgId
+            ? { ...msg, text: message, error: true, isStreaming: false }
+            : msg
+        );
+        setConversations((all) =>
+          all.map((c) => (c.id === chatId ? { ...c, messages: next } : c))
+        );
+        return next;
+      });
+    };
+
+    // Stream real-time pipeline events from the FastAPI backend.
+    streamCleanupRef.current = streamTransliteration(
       text,
       (event) => {
+        if (activeRequestRef.current !== requestId) return;
+
         setMessages((prev) => {
           const next = prev.map((msg) => {
             if (msg.id !== nexusMsgId) return msg;
@@ -362,11 +396,13 @@ export default function App() {
                 confident: event.confident,
                 origin: event.origin,
                 candidates: event.candidates,
+                pre: event.pre,
               };
+              const nextTokens = [...currentTokens, newToken];
               return {
                 ...msg,
-                tokens: [...currentTokens, newToken],
-                text: msg.text ? `${msg.text} ${event.kannada}` : event.kannada,
+                tokens: nextTokens,
+                text: joinTokenText(nextTokens),
               };
             }
 
@@ -384,23 +420,29 @@ export default function App() {
                 origin: ["Protected Span"],
                 candidates: [],
                 sha256Source: event.sha256,
+                pre: event.pre,
               };
+              const nextTokens = [...currentTokens, newSpanToken];
               return {
                 ...msg,
-                tokens: [...currentTokens, newSpanToken],
+                tokens: nextTokens,
                 spans: [...currentSpans, event],
-                text: msg.text ? `${msg.text} ${event.text}` : event.text,
+                text: joinTokenText(nextTokens),
               };
             }
 
             if (event.type === "done") {
               return {
                 ...msg,
-                text: event.final,
+                text:
+                  event.final !== undefined && event.final !== null
+                    ? event.final
+                    : joinTokenText(msg.tokens || []),
                 totalMs: event.total_ms,
                 summary: event.summary,
                 cached: event.cached,
                 isStreaming: false,
+                error: false,
               };
             }
 
@@ -414,16 +456,10 @@ export default function App() {
         });
       },
       (err) => {
-        setIsProcessing(false);
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === nexusMsgId
-              ? { ...msg, text: `Error: ${err}`, isStreaming: false }
-              : msg
-          )
-        );
+        failRequest(err || "Unknown connection error.");
       },
       () => {
+        if (activeRequestRef.current !== requestId) return;
         setIsProcessing(false);
       }
     );
@@ -431,16 +467,21 @@ export default function App() {
 
   const handleSelectCandidate = (candidateKannada) => {
     if (!inspectedToken) return;
-    setMessages((prev) =>
-      prev.map((msg) => {
+    setMessages((prev) => {
+      const next = prev.map((msg) => {
         if (!msg.tokens) return msg;
         const updatedTokens = msg.tokens.map((tok) =>
           tok.id === inspectedToken.id ? { ...tok, kannada: candidateKannada } : tok
         );
-        const reconstructed = updatedTokens.map((t) => t.kannada).join(" ");
-        return { ...msg, tokens: updatedTokens, text: reconstructed };
-      })
-    );
+        return { ...msg, tokens: updatedTokens, text: joinTokenText(updatedTokens) };
+      });
+      if (activeChatId) {
+        setConversations((all) =>
+          all.map((c) => (c.id === activeChatId ? { ...c, messages: next } : c))
+        );
+      }
+      return next;
+    });
     setInspectedToken((prev) => (prev ? { ...prev, kannada: candidateKannada } : null));
   };
 

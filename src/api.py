@@ -170,21 +170,86 @@ def api_update_profile(payload: UpdateProfileRequest, authorization: Optional[st
     return {"success": True, "message": msg, "user": data}
 
 # ----------------- WebSocket Streaming -----------------
+def _normalize_event(event: dict) -> dict:
+    """
+    Standardizes the streamed event contract without inventing values.
+
+    Canonical completion event: {"type": "done", "final": str, "total_ms": int, "summary": dict}
+    Canonical token score:      {"type": "token", ..., "score": float}
+
+    Legacy / alternate producer keys are mapped when present:
+      done.text / done.totalMs          -> final / total_ms
+      token.confidence                  -> score
+      candidate.fused_score / .confidence -> candidate.score
+
+    The active candidate ranker already emits `score` (an uncalibrated
+    multi-factor candidate score, not a probability), so this is a no-op for
+    the current pipeline and a safety net for other/future producers.
+    """
+    event_type = event.get("type")
+
+    if event_type == "done":
+        if "final" not in event and "text" in event:
+            event["final"] = event.pop("text")
+        if "total_ms" not in event and "totalMs" in event:
+            event["total_ms"] = event.pop("totalMs")
+    elif event_type == "token":
+        if "score" not in event and "confidence" in event:
+            event["score"] = event.pop("confidence")
+        for candidate in event.get("candidates") or []:
+            if "score" not in candidate:
+                if "fused_score" in candidate:
+                    candidate["score"] = candidate["fused_score"]
+                elif "confidence" in candidate:
+                    candidate["score"] = candidate["confidence"]
+
+    return event
+
+
 @app.websocket("/ws/transliterate")
 async def websocket_transliterate(websocket: WebSocket):
     await websocket.accept()
     try:
         while True:
             data_raw = await websocket.receive_text()
-            data = json.loads(data_raw)
-            text = data.get("text", "")
 
-            # Stream pipeline events to client
-            for event in transliterate_stream(text):
-                await websocket.send_text(json.dumps(event))
+            try:
+                data = json.loads(data_raw)
+            except json.JSONDecodeError:
+                await websocket.send_text(
+                    json.dumps({"type": "error", "message": "Malformed JSON payload."})
+                )
+                continue
+
+            text = data.get("text", "") if isinstance(data, dict) else ""
+
+            # Stream pipeline events to client. A failure for one request is
+            # reported as an error event without killing the connection, so the
+            # client can retry on the same socket.
+            try:
+                for event in transliterate_stream(text):
+                    await websocket.send_text(
+                        json.dumps(_normalize_event(event), ensure_ascii=False)
+                    )
+            except Exception as e:
+                await websocket.send_text(
+                    json.dumps(
+                        {"type": "error", "message": f"Transliteration failed: {e}"},
+                        ensure_ascii=False,
+                    )
+                )
 
     except WebSocketDisconnect:
         pass
     except Exception as e:
-        await websocket.send_text(json.dumps({"type": "error", "message": str(e)}))
-        await websocket.close()
+        try:
+            await websocket.send_text(
+                json.dumps({"type": "error", "message": str(e)}, ensure_ascii=False)
+            )
+        except Exception:
+            pass
+        finally:
+            try:
+                await websocket.close()
+            except Exception:
+                pass

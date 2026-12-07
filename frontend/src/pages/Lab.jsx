@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { Sliders, RefreshCw, Zap } from "lucide-react";
+import { Sliders } from "lucide-react";
 import { transliterateText } from "../services/api";
 
 export function Lab() {
-  const [alpha, setAlpha] = useState(0.5);
-  const [beta, setBeta] = useState(0.5);
-  const [gamma, setGamma] = useState(0.0);
   const [tau, setTau] = useState(0.70);
   const [testWord, setTestWord] = useState("namaskara");
   const [liveOutput, setLiveOutput] = useState("ನಮಸ್ಕಾರ");
   const [liveConfidence, setLiveConfidence] = useState(0.95);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Fixed pipeline ranking weights (alpha, beta, gamma are not dynamically
+  // overridden per-request on the backend).
+  const alpha = 0.5;
+  const beta = 0.5;
+  const gamma = 0.0;
 
   // Fetch live transliteration from backend whenever testWord changes
   useEffect(() => {
@@ -25,8 +28,8 @@ export function Lab() {
       try {
         const res = await transliterateText(trimmed);
         if (active) {
-          setLiveOutput(res.primary_output || trimmed);
-          setLiveConfidence(res.confidence || 0.90);
+          setLiveOutput(res.primary_output || res.output || trimmed);
+          setLiveConfidence(res.confidence ?? 0.90);
         }
       } catch {
         // Fallback gracefully
@@ -41,20 +44,6 @@ export function Lab() {
       clearTimeout(timer);
     };
   }, [testWord]);
-
-  // Adjust beta when alpha changes if gamma is 0 (constraint: alpha + beta = 1)
-  const handleAlphaChange = (val) => {
-    const a = parseFloat(val);
-    setAlpha(a);
-    if (gamma === 0) {
-      setBeta(parseFloat((1.0 - a).toFixed(2)));
-    }
-  };
-
-  const handleGammaChange = (val) => {
-    const g = parseFloat(val);
-    setGamma(g);
-  };
 
   // Weighted formulation computation
   const P = liveConfidence;
@@ -73,7 +62,8 @@ export function Lab() {
           </h2>
         </div>
         <p className="text-sm text-ink/70">
-          Interactively tune candidate selection weights and the fail-closed confidence threshold τ.
+          Interactively inspect the fail-closed confidence threshold τ with live backend transliteration.
+          Candidate selection uses fixed weights (α=0.5, β=0.5, γ=0.0) configured in the backend pipeline.
         </p>
       </div>
 
@@ -84,63 +74,15 @@ export function Lab() {
           <span className="block mt-1 text-[11px] text-ink/50">
             Constraint: α + β = 1.0 (when γ = 0 for context-free baseline)
           </span>
-        </div>
-
-        {/* Alpha Slider */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="font-semibold text-ink">Phonetic Weight (α)</span>
-            <span className="text-accent font-bold">{alpha.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={alpha}
-            onChange={(e) => handleAlphaChange(e.target.value)}
-            className="w-full accent-accent cursor-pointer"
-          />
-        </div>
-
-        {/* Beta Slider */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="font-semibold text-ink">Lexical Weight (β)</span>
-            <span className="text-accent font-bold">{beta.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={beta}
-            onChange={(e) => setBeta(parseFloat(e.target.value))}
-            className="w-full accent-accent cursor-pointer"
-          />
-        </div>
-
-        {/* Gamma Slider */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="font-semibold text-ink">Contextual Weight (γ)</span>
-            <span className="text-accent font-bold">{gamma.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={gamma}
-            onChange={(e) => handleGammaChange(e.target.value)}
-            className="w-full accent-accent cursor-pointer"
-          />
+          <span className="block mt-1 text-[11px] text-ink/50">
+            Backend weights are fixed at α = {alpha.toFixed(1)}, β = {beta.toFixed(1)}, γ = {gamma.toFixed(1)}.
+          </span>
         </div>
 
         {/* Tau Slider */}
         <div className="space-y-2 pt-2 border-t border-ink/8">
           <div className="flex justify-between text-xs font-mono">
-            <span className="font-semibold text-ink">Confidence Threshold (τ)</span>
+            <span className="font-semibold text-ink">Confidence Threshold (τ):</span>
             <span className="text-attention font-bold">{tau.toFixed(2)}</span>
           </div>
           <input

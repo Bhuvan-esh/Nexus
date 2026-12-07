@@ -1,0 +1,1708 @@
+{
+  "dataset": "/run/media/s-md-naqeeb/NAQEEB HDD/windows/Nexus-main/eval/dataset.json",
+  "dataset_version": 1,
+  "near_threshold": 0.15,
+  "overall": {
+    "count": 94,
+    "exact": 66,
+    "exact_rate": 0.7021,
+    "near": 75,
+    "near_rate": 0.7979,
+    "mean_cer": 0.0637
+  },
+  "lexicon_covered": {
+    "count": 10,
+    "exact": 10,
+    "exact_rate": 1.0,
+    "near": 10,
+    "near_rate": 1.0,
+    "mean_cer": 0.0
+  },
+  "held_out_oov": {
+    "count": 84,
+    "exact": 56,
+    "exact_rate": 0.6667,
+    "near": 65,
+    "near_rate": 0.7738,
+    "mean_cer": 0.0713
+  },
+  "by_category": {
+    "cluster": {
+      "count": 12,
+      "exact": 9,
+      "exact_rate": 0.75,
+      "near": 11,
+      "near_rate": 0.9167,
+      "mean_cer": 0.0354
+    },
+    "digraph": {
+      "count": 12,
+      "exact": 8,
+      "exact_rate": 0.6667,
+      "near": 8,
+      "near_rate": 0.6667,
+      "mean_cer": 0.0833
+    },
+    "irregular_vowel": {
+      "count": 12,
+      "exact": 10,
+      "exact_rate": 0.8333,
+      "near": 10,
+      "near_rate": 0.8333,
+      "mean_cer": 0.0347
+    },
+    "multisyllabic": {
+      "count": 12,
+      "exact": 5,
+      "exact_rate": 0.4167,
+      "near": 6,
+      "near_rate": 0.5,
+      "mean_cer": 0.1155
+    },
+    "name_oov": {
+      "count": 12,
+      "exact": 7,
+      "exact_rate": 0.5833,
+      "near": 9,
+      "near_rate": 0.75,
+      "mean_cer": 0.1152
+    },
+    "phrase": {
+      "count": 7,
+      "exact": 6,
+      "exact_rate": 0.8571,
+      "near": 7,
+      "near_rate": 1.0,
+      "mean_cer": 0.0089
+    },
+    "regular": {
+      "count": 15,
+      "exact": 11,
+      "exact_rate": 0.7333,
+      "near": 14,
+      "near_rate": 0.9333,
+      "mean_cer": 0.0463
+    },
+    "silent_letter": {
+      "count": 12,
+      "exact": 10,
+      "exact_rate": 0.8333,
+      "near": 10,
+      "near_rate": 0.8333,
+      "mean_cer": 0.0521
+    }
+  },
+  "pronunciation_sources": {
+    "cmudict": 99,
+    "g2p-en": 4
+  },
+  "items": [
+    {
+      "id": "reg-cat",
+      "source": "cat",
+      "reference": "ಕ್ಯಾಟ್",
+      "output": "ಕ್ಯಾಟ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 175
+    },
+    {
+      "id": "reg-dog",
+      "source": "dog",
+      "reference": "ಡಾಗ್",
+      "output": "ಡಾಗ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-book",
+      "source": "book",
+      "reference": "ಬುಕ್",
+      "output": "ಬುಕ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-tree",
+      "source": "tree",
+      "reference": "ಟ್ರೀ",
+      "output": "ಟ್ರೀ",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-water",
+      "source": "water",
+      "reference": "ವಾಟರ್",
+      "output": "ವಾಟರ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-table",
+      "source": "table",
+      "reference": "ಟೇಬಲ್",
+      "output": "ಟೇಬಲ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-window",
+      "source": "window",
+      "reference": "ವಿಂಡೋ",
+      "output": "ವಿಂಡೋ",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-garden",
+      "source": "garden",
+      "reference": "ಗಾರ್ಡನ್",
+      "output": "ಗಾರ್ಡನ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-teacher",
+      "source": "teacher",
+      "reference": "ಟೀಚರ್",
+      "output": "ಟೀಚರ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-student",
+      "source": "student",
+      "reference": "ಸ್ಟೂಡೆಂಟ್",
+      "output": "ಸ್ಟೂಡಂಟ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.1111,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-paper",
+      "source": "paper",
+      "reference": "ಪೇಪರ್",
+      "output": "ಪೇಪರ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-music",
+      "source": "music",
+      "reference": "ಮ್ಯೂಸಿಕ್",
+      "output": "ಮ್ಯೂಜಿಕ್",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.125,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-family",
+      "source": "family",
+      "reference": "ಫ್ಯಾಮಿಲಿ",
+      "output": "ಫ್ಯಾಮಲಿ",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.125,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-happy",
+      "source": "happy",
+      "reference": "ಹ್ಯಾಪಿ",
+      "output": "ಹ್ಯಾಪಿ",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "reg-yellow",
+      "source": "yellow",
+      "reference": "ಯೆಲ್ಲೋ",
+      "output": "ಯೆಲೋ",
+      "category": "regular",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.3333,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-know",
+      "source": "know",
+      "reference": "ನೋ",
+      "output": "ನೋ",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-knife",
+      "source": "knife",
+      "reference": "ನೈಫ್",
+      "output": "ನೈಫ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-doubt",
+      "source": "doubt",
+      "reference": "ಡೌಟ್",
+      "output": "ಡೌಟ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-island",
+      "source": "island",
+      "reference": "ಐಲ್ಯಾಂಡ್",
+      "output": "ಐಲಂಡ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.375,
+      "edit_distance": 3,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-psychology",
+      "source": "psychology",
+      "reference": "ಸೈಕಾಲಜಿ",
+      "output": "ಸೈಕಾಲಜಿ",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-receipt",
+      "source": "receipt",
+      "reference": "ರಿಸೀಟ್",
+      "output": "ರಿಸೀಟ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-subtle",
+      "source": "subtle",
+      "reference": "ಸಟಲ್",
+      "output": "ಸಟಲ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-queue",
+      "source": "queue",
+      "reference": "ಕ್ಯೂ",
+      "output": "ಕ್ಯೂ",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-wednesday",
+      "source": "wednesday",
+      "reference": "ವೆನ್ಸ್ಡೇ",
+      "output": "ವೆನ್ಜ್ಡಿ",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.25,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-thought",
+      "source": "thought",
+      "reference": "ಥಾಟ್",
+      "output": "ಥಾಟ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-through",
+      "source": "through",
+      "reference": "ಥ್ರೂ",
+      "output": "ಥ್ರೂ",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "sil-castle",
+      "source": "castle",
+      "reference": "ಕ್ಯಾಸಲ್",
+      "output": "ಕ್ಯಾಸಲ್",
+      "category": "silent_letter",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-food",
+      "source": "food",
+      "reference": "ಫುಡ್",
+      "output": "ಫೂಡ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.25,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-blood",
+      "source": "blood",
+      "reference": "ಬ್ಲಡ್",
+      "output": "ಬ್ಲಡ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-door",
+      "source": "door",
+      "reference": "ಡೋರ್",
+      "output": "ಡೋರ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-floor",
+      "source": "floor",
+      "reference": "ಫ್ಲೋರ್",
+      "output": "ಫ್ಲೋರ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-great",
+      "source": "great",
+      "reference": "ಗ್ರೇಟ್",
+      "output": "ಗ್ರೇಟ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-break",
+      "source": "break",
+      "reference": "ಬ್ರೇಕ್",
+      "output": "ಬ್ರೇಕ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-heart",
+      "source": "heart",
+      "reference": "ಹಾರ್ಟ್",
+      "output": "ಹಾರ್ಟ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-friend",
+      "source": "friend",
+      "reference": "ಫ್ರೆಂಡ್",
+      "output": "ಫ್ರೆಂಡ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-said",
+      "source": "said",
+      "reference": "ಸೆಡ್",
+      "output": "ಸೆಡ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-women",
+      "source": "women",
+      "reference": "ವಿಮೆನ್",
+      "output": "ವಿಮನ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.1667,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-busy",
+      "source": "busy",
+      "reference": "ಬಿಜಿ",
+      "output": "ಬಿಜಿ",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "irr-build",
+      "source": "build",
+      "reference": "ಬಿಲ್ಡ್",
+      "output": "ಬಿಲ್ಡ್",
+      "category": "irregular_vowel",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-phone",
+      "source": "phone",
+      "reference": "ಫೋನ್",
+      "output": "ಫೋನ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-ship",
+      "source": "ship",
+      "reference": "ಶಿಪ್",
+      "output": "ಷಿಪ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.25,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-chip",
+      "source": "chip",
+      "reference": "ಚಿಪ್",
+      "output": "ಚಿಪ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-thin",
+      "source": "thin",
+      "reference": "ಥಿನ್",
+      "output": "ಥಿನ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-this",
+      "source": "this",
+      "reference": "ದಿಸ್",
+      "output": "ದಿಸ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-mother",
+      "source": "mother",
+      "reference": "ಮದರ್",
+      "output": "ಮದರ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-father",
+      "source": "father",
+      "reference": "ಫಾದರ್",
+      "output": "ಫಾದರ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-brother",
+      "source": "brother",
+      "reference": "ಬ್ರದರ್",
+      "output": "ಬ್ರದರ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-weather",
+      "source": "weather",
+      "reference": "ವೆದರ್",
+      "output": "ವೆದರ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-chair",
+      "source": "chair",
+      "reference": "ಚೇರ್",
+      "output": "ಚೆರ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.25,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-shop",
+      "source": "shop",
+      "reference": "ಶಾಪ್",
+      "output": "ಷಾಪ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.25,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "dig-fish",
+      "source": "fish",
+      "reference": "ಫಿಶ್",
+      "output": "ಫಿಷ್",
+      "category": "digraph",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.25,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-school",
+      "source": "school",
+      "reference": "ಸ್ಕೂಲ್",
+      "output": "ಸ್ಕೂಲ್",
+      "category": "cluster",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-spring",
+      "source": "spring",
+      "reference": "ಸ್ಪ್ರಿಂಗ್",
+      "output": "ಸ್ಪ್ರಿಂಗ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-street",
+      "source": "street",
+      "reference": "ಸ್ಟ್ರೀಟ್",
+      "output": "ಸ್ಟ್ರೀಟ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-strong",
+      "source": "strong",
+      "reference": "ಸ್ಟ್ರಾಂಗ್",
+      "output": "ಸ್ಟ್ರಾಂಗ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-splash",
+      "source": "splash",
+      "reference": "ಸ್ಪ್ಲಾಶ್",
+      "output": "ಸ್ಪ್ಲಾಷ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.125,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-scratch",
+      "source": "scratch",
+      "reference": "ಸ್ಕ್ರ್ಯಾಚ್",
+      "output": "ಸ್ಕ್ರಾಚ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.2,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-strange",
+      "source": "strange",
+      "reference": "ಸ್ಟ್ರೇಂಜ್",
+      "output": "ಸ್ಟ್ರೇಂಜ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-texts",
+      "source": "texts",
+      "reference": "ಟೆಕ್ಸ್ಟ್ಸ್",
+      "output": "ಟೆಕ್ಸ್ಟ್ಸ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-sixths",
+      "source": "sixths",
+      "reference": "ಸಿಕ್ಸ್ತ್ಸ್",
+      "output": "ಸಿಕ್ಸ್ಥ್ಸ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.1,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-world",
+      "source": "world",
+      "reference": "ವರ್ಲ್ಡ್",
+      "output": "ವರ್ಲ್ಡ್",
+      "category": "cluster",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-computer",
+      "source": "computer",
+      "reference": "ಕಂಪ್ಯೂಟರ್",
+      "output": "ಕಂಪ್ಯೂಟರ್",
+      "category": "cluster",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "clu-learning",
+      "source": "learning",
+      "reference": "ಲರ್ನಿಂಗ್",
+      "output": "ಲರ್ನಿಂಗ್",
+      "category": "cluster",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-machine",
+      "source": "machine",
+      "reference": "ಮಷೀನ್",
+      "output": "ಮಷೀನ್",
+      "category": "multisyllabic",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-psychology",
+      "source": "psychology",
+      "reference": "ಸೈಕಾಲಜಿ",
+      "output": "ಸೈಕಾಲಜಿ",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-beautiful",
+      "source": "beautiful",
+      "reference": "ಬ್ಯೂಟಿಫುಲ್",
+      "output": "ಬ್ಯೂಟಫಲ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.2,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-unbelievable",
+      "source": "unbelievable",
+      "reference": "ಅನ್ಬಿಲೀವಬಲ್",
+      "output": "ಅಂಬಲೀವಬಲ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.2727,
+      "edit_distance": 3,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-chocolate",
+      "source": "chocolate",
+      "reference": "ಚಾಕಲೇಟ್",
+      "output": "ಚಾಕ್ಲಟ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.2857,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-colonel",
+      "source": "colonel",
+      "reference": "ಕರ್ನಲ್",
+      "output": "ಕರ್ನಲ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-xylophone",
+      "source": "xylophone",
+      "reference": "ಜೈಲೋಫೋನ್",
+      "output": "ಜೈಲಫೋನ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.125,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-cryptography",
+      "source": "cryptography",
+      "reference": "ಕ್ರಿಪ್ಟೋಗ್ರಫಿ",
+      "output": "ಕ್ರಿಪ್ಟಗ್ರಾಫಿ",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.1538,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "g2p-en"
+      ],
+      "low_confidence_tokens": 1,
+      "total_ms": 1468
+    },
+    {
+      "id": "mul-communication",
+      "source": "communication",
+      "reference": "ಕಮ್ಯುನಿಕೇಷನ್",
+      "output": "ಕಮ್ಯೂನಕೇಷನ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.1667,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-university",
+      "source": "university",
+      "reference": "ಯೂನಿವರ್ಸಿಟಿ",
+      "output": "ಯೂನವರ್ಸಟಿ",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.1818,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-information",
+      "source": "information",
+      "reference": "ಇನ್ಫರ್ಮೇಷನ್",
+      "output": "ಇನ್ಫರ್ಮೇಷನ್",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "mul-technology",
+      "source": "technology",
+      "reference": "ಟೆಕ್ನಾಲಜಿ",
+      "output": "ಟೆಕ್ನಾಲಜಿ",
+      "category": "multisyllabic",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-nexus",
+      "source": "nexus",
+      "reference": "ನೆಕ್ಸಸ್",
+      "output": "ನೆಕ್ಸಸ್",
+      "category": "name_oov",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-bhuvanesh",
+      "source": "bhuvanesh",
+      "reference": "ಭುವನೇಶ್",
+      "output": "ಭುವನೇಶ್",
+      "category": "name_oov",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "g2p-en"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-bangalore",
+      "source": "bangalore",
+      "reference": "ಬ್ಯಾಂಗಲೋರ್",
+      "output": "ಬ್ಯಾಂಗಲೋರ್",
+      "category": "name_oov",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-kannada",
+      "source": "kannada",
+      "reference": "ಕನ್ನಡ",
+      "output": "ಕ್ಯಾನಡ",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.6,
+      "edit_distance": 3,
+      "pronunciation_sources": [
+        "g2p-en"
+      ],
+      "low_confidence_tokens": 1,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-transliteration",
+      "source": "transliteration",
+      "reference": "ಟ್ರಾನ್ಸ್ಲಿಟರೇಷನ್",
+      "output": "ಟ್ರಾನ್ಜ್ಲಿಟೇಷನ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.125,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "g2p-en"
+      ],
+      "low_confidence_tokens": 1,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-synchronous",
+      "source": "synchronous",
+      "reference": "ಸಿಂಕ್ರನಸ್",
+      "output": "ಸಿಂಕ್ರನಸ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-algorithm",
+      "source": "algorithm",
+      "reference": "ಆಲ್ಗೊರಿದಮ್",
+      "output": "ಆಲ್ಗರ್ಇದಮ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.3,
+      "edit_distance": 3,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-javascript",
+      "source": "javascript",
+      "reference": "ಜಾವಾಸ್ಕ್ರಿಪ್ಟ್",
+      "output": "ಜಾವಸ್ಕ್ರಿಪ್ಟ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.0714,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-python",
+      "source": "python",
+      "reference": "ಪೈಥಾನ್",
+      "output": "ಪೈಥಾನ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-github",
+      "source": "github",
+      "reference": "ಗಿಟ್ಹಬ್",
+      "output": "ಗಿಟ್ಹಬ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-google",
+      "source": "google",
+      "reference": "ಗೂಗಲ್",
+      "output": "ಗೂಗಲ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "oov-amazon",
+      "source": "amazon",
+      "reference": "ಅಮೆಜಾನ್",
+      "output": "ಆಮಜಾನ್",
+      "category": "name_oov",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": false,
+      "cer": 0.2857,
+      "edit_distance": 2,
+      "pronunciation_sources": [
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-machine-learning",
+      "source": "machine learning",
+      "reference": "ಮಷೀನ್ ಲರ್ನಿಂಗ್",
+      "output": "ಮಷೀನ್ ಲರ್ನಿಂಗ್",
+      "category": "phrase",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-good-morning",
+      "source": "good morning",
+      "reference": "ಗುಡ್ ಮಾರ್ನಿಂಗ್",
+      "output": "ಗುಡ್ ಮಾರ್ನಿಂಗ್",
+      "category": "phrase",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-thank-you",
+      "source": "thank you",
+      "reference": "ಥ್ಯಾಂಕ್ ಯೂ",
+      "output": "ಥ್ಯಾಂಕ್ ಯೂ",
+      "category": "phrase",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-hello-world",
+      "source": "hello world",
+      "reference": "ಹೆಲ್ಲೋ ವರ್ಲ್ಡ್",
+      "output": "ಹೆಲ್ಲೋ ವರ್ಲ್ಡ್",
+      "category": "phrase",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-the-school-is-open",
+      "source": "the school is open",
+      "reference": "ದ ಸ್ಕೂಲ್ ಈಸ್ ಓಪನ್",
+      "output": "ದ ಸ್ಕೂಲ್ ಈಸ್ ಓಪನ್",
+      "category": "phrase",
+      "lexicon_covered": true,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict",
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-computer-science",
+      "source": "computer science",
+      "reference": "ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್",
+      "output": "ಕಂಪ್ಯೂಟರ್ ಸೈಅನ್ಸ್",
+      "category": "phrase",
+      "lexicon_covered": false,
+      "exact": false,
+      "near": true,
+      "cer": 0.0625,
+      "edit_distance": 1,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    },
+    {
+      "id": "phr-phone-number",
+      "source": "phone number",
+      "reference": "ಫೋನ್ ನಂಬರ್",
+      "output": "ಫೋನ್ ನಂಬರ್",
+      "category": "phrase",
+      "lexicon_covered": false,
+      "exact": true,
+      "near": true,
+      "cer": 0.0,
+      "edit_distance": 0,
+      "pronunciation_sources": [
+        "cmudict",
+        "cmudict"
+      ],
+      "low_confidence_tokens": 0,
+      "total_ms": 1
+    }
+  ]
+}
