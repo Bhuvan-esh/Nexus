@@ -1,15 +1,21 @@
-"""API-level regression tests for the REST and WebSocket contracts."""
+"""API-level regression tests for both legacy src.api and modular app.main APIs."""
 
 import unittest
 
 from fastapi.testclient import TestClient
 
-from src.api import app
+from app.core.config import settings
+
+settings.TESTING = True
+
+from app.core.constants import LanguageCode
+from app.main import app as v1_app
+from src.api import app as src_app
 
 
 class TestRestApi(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app)
+        self.client = TestClient(src_app)
 
     def test_health(self):
         response = self.client.get("/api/health")
@@ -28,7 +34,7 @@ class TestRestApi(unittest.TestCase):
 
 class TestWebSocketApi(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app)
+        self.client = TestClient(src_app)
 
     def _collect(self, websocket):
         events = []
@@ -68,6 +74,45 @@ class TestWebSocketApi(unittest.TestCase):
             websocket.send_json({"text": ""})
             event = websocket.receive_json()
         self.assertEqual(event["type"], "error")
+
+
+class TestAPIEndpoints(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(v1_app)
+
+    def test_health_endpoint(self):
+        response = self.client.get("/api/v1/health")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertIn("version", data)
+
+    def test_transliterate_endpoint_kannada(self):
+        payload = {"text": "ಕನ್ನಡ ನಾಡು"}
+        response = self.client.post("/api/v1/transliterate", json=payload)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["primary_output"], "ಕನ್ನಡ ನಾಡು")
+        self.assertEqual(data["detected_language"], LanguageCode.KANNADA)
+        self.assertEqual(data["confidence_tier"], "high")
+
+    def test_transliterate_endpoint_romanized(self):
+        payload = {"text": "namaskara"}
+        response = self.client.post("/api/v1/transliterate", json=payload)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIn("primary_output", data)
+        self.assertGreater(data["confidence"], 0)
+        self.assertIn("latency_ms", data)
+
+    def test_transliterate_batch_endpoint(self):
+        payload = {
+            "texts": ["namaskara", "karnataka"]
+        }
+        response = self.client.post("/api/v1/transliterate/batch", json=payload)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(len(data), 2)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,41 @@
+[
+  {"input": "namaskara", "target": "ನಮಸ್ಕಾರ", "category": "General Lexicon"},
+  {"input": "shubhadina", "target": "ಶುಭದಿನ", "category": "General Lexicon"},
+  {"input": "dhanyavadagalu", "target": "ಧನ್ಯವಾದಗಳು", "category": "General Lexicon"},
+  {"input": "hegiddira", "target": "ಹೇಗಿದ್ದೀರಾ", "category": "General Lexicon"},
+  {"input": "chennagiddene", "target": "ಚೆನ್ನಾಗಿದ್ದೇನೆ", "category": "General Lexicon"},
+  {"input": "oota", "target": "ಊಟ", "category": "General Lexicon"},
+  {"input": "neeru", "target": "ನೀರು", "category": "General Lexicon"},
+  {"input": "mane", "target": "ಮನೆ", "category": "General Lexicon"},
+  {"input": "shale", "target": "ಶಾಲೆ", "category": "General Lexicon"},
+  {"input": "pustaka", "target": "ಪುಸ್ತಕ", "category": "General Lexicon"},
+
+  {"input": "bengaluru", "target": "ಬೆಂಗಳೂರು", "category": "Geography"},
+  {"input": "karnataka", "target": "ಕರ್ನಾಟಕ", "category": "Geography"},
+  {"input": "mysuru", "target": "ಮೈಸೂರು", "category": "Geography"},
+  {"input": "mangaluru", "target": "ಮಂಗಳೂರು", "category": "Geography"},
+  {"input": "shivamogga", "target": "ಶಿವಮೊಗ್ಗ", "category": "Geography"},
+  {"input": "dharawada", "target": "ಧಾರವಾಡ", "category": "Geography"},
+  {"input": "belagavi", "target": "ಬೆಳಗಾವಿ", "category": "Geography"},
+  {"input": "hampi", "target": "ಹಂಪಿ", "category": "Geography"},
+  {"input": "tumakuru", "target": "ತುಮಕೂರು", "category": "Geography"},
+  {"input": "kalaburagi", "target": "ಕಲಬುರಗಿ", "category": "Geography"},
+
+  {"input": "habba", "target": "ಹಬ್ಬ", "category": "Culture & Festivals"},
+  {"input": "deepavali", "target": "ದೀಪಾವಳಿ", "category": "Culture & Festivals"},
+  {"input": "dasara", "target": "ದಸರಾ", "category": "Culture & Festivals"},
+  {"input": "ugadi", "target": "ಯುಗಾದಿ", "category": "Culture & Festivals"},
+  {"input": "utsava", "target": "ಉತ್ಸವ", "category": "Culture & Festivals"},
+  {"input": "pooje", "target": "ಪೂಜೆ", "category": "Culture & Festivals"},
+
+  {"input": "vidyalaya", "target": "ವಿದ್ಯಾಲಯ", "category": "Morphophonology & Sandhi"},
+  {"input": "suryodaya", "target": "ಸೂರ್ಯೋದಯ", "category": "Morphophonology & Sandhi"},
+  {"input": "devendra", "target": "ದೇವೇಂದ್ರ", "category": "Morphophonology & Sandhi"},
+  {"input": "sahitya", "target": "ಸಾಹಿತ್ಯ", "category": "Morphophonology & Sandhi"},
+  {"input": "sangeetha", "target": "ಸಂಗೀತ", "category": "Morphophonology & Sandhi"},
+
+  {"input": "computer", "target": "ಕಂಪ್ಯೂಟರ್", "category": "Modern & Loan Words"},
+  {"input": "mobile", "target": "ಮೊಬೈಲ್", "category": "Modern & Loan Words"},
+  {"input": "school", "target": "ಸ್ಕೂಲ್", "category": "Modern & Loan Words"},
+  {"input": "bank", "target": "ಬ್ಯಾಂಕ್", "category": "Modern & Loan Words"}
+]

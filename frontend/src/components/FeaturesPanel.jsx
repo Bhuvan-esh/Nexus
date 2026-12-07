@@ -10,9 +10,12 @@ import {
   ChevronRight,
   X,
   RotateCw,
-  Lock
+  Lock,
+  Layers,
+  Copy
 } from "lucide-react";
 import { SourcePill } from "./SourcePill";
+import { transliterateBatch } from "../services/api";
 
 /**
  * Read the score the backend actually provided. The active ranker emits
@@ -51,6 +54,33 @@ export function FeaturesPanel({
   onClose,
 }) {
   const [internalTab, setInternalTab] = useState(selectedTab);
+  const [batchInput, setBatchInput] = useState("namaskara\nkarnataka\nbengaluru\nkannada");
+  const [batchResults, setBatchResults] = useState([]);
+  const [batchLoading, setBatchLoading] = useState(false);
+  const [batchError, setBatchError] = useState(null);
+  const [copiedBatch, setCopiedBatch] = useState(false);
+
+  const handleRunBatch = async () => {
+    const lines = batchInput.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (lines.length === 0) return;
+    setBatchLoading(true);
+    setBatchError(null);
+    try {
+      const res = await transliterateBatch(lines);
+      setBatchResults(res);
+    } catch (err) {
+      setBatchError(err.message || "Failed to process batch");
+    } finally {
+      setBatchLoading(false);
+    }
+  };
+
+  const handleCopyBatch = () => {
+    const text = batchResults.map((r) => `${r.input_text} -> ${r.primary_output}`).join("\n");
+    navigator.clipboard.writeText(text);
+    setCopiedBatch(true);
+    setTimeout(() => setCopiedBatch(false), 2000);
+  };
 
   useEffect(() => {
     if (selectedTab) {
@@ -84,19 +114,6 @@ export function FeaturesPanel({
     }
   };
 
-    { en: "hello", kn: "ಹೆಲ್ಲೋ", type: "Dictionary", freq: "High" },
-    { en: "school", kn: "ಸ್ಕೂಲ್", type: "Dictionary", freq: "High" },
-    { en: "bangalore", kn: "ಬ್ಯಾಂಗಲೋರ್", type: "Proper Noun", freq: "High" },
-    { en: "machine", kn: "ಮಷೀನ್", type: "Technical", freq: "Medium" },
-    { en: "learning", kn: "ಲರ್ನಿಂಗ್", type: "Technical", freq: "Medium" },
-    { en: "computer", kn: "ಕಂಪ್ಯೂಟರ್", type: "Technical", freq: "High" },
-    { en: "https://example.com", kn: "https://example.com", type: "Protected URL", freq: "Exact" },
-    { en: "user@domain.com", kn: "user@domain.com", type: "Protected Email", freq: "Exact" },
-  ];
-
-        (item) =>
-      )
-
   return (
     <aside
       className={`fixed md:relative inset-x-0 bottom-0 md:inset-auto z-30 md:z-auto w-full md:w-80 lg:w-96 bg-card border-t md:border-t-0 md:border-l border-ink/8 flex flex-col max-h-[70vh] md:max-h-full h-full shadow-lg md:shadow-none transition-transform duration-300 ${
@@ -110,6 +127,7 @@ export function FeaturesPanel({
             { id: "proof", label: "Proof" },
             { id: "inspector", label: "Inspector" },
             { id: "lab", label: "Tuning" },
+            { id: "batch", label: "Batch" },
             { id: "evaluation", label: "Metrics" },
           ].map((tab) => (
             <button
@@ -402,6 +420,101 @@ export function FeaturesPanel({
                 Tokens with score &lt; τ are visibly marked with amber attention flags.
               </span>
             </div>
+          </div>
+        )}
+
+        {/* ---------------- TAB: BATCH TRANSLITERATION ---------------- */}
+        {activeTab === "batch" && (
+          <div className="space-y-3 animate-fade-in text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-ink/50 font-bold block">
+                Batch Transliteration Engine
+              </span>
+              <span className="text-[10px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20 font-semibold">
+                POST /api/transliterate/batch
+              </span>
+            </div>
+
+            <p className="text-[11px] text-ink/70">
+              Enter multiple phrases or lines to process in parallel via the multi-token backend batch endpoint.
+            </p>
+
+            <textarea
+              rows={4}
+              value={batchInput}
+              onChange={(e) => setBatchInput(e.target.value)}
+              placeholder="Enter English/Romanized words (one per line)..."
+              className="w-full bg-paper border border-ink/8 rounded-lg p-2.5 font-mono text-xs text-ink placeholder:text-ink/40 focus:outline-none focus:border-accent"
+            />
+
+            <button
+              onClick={handleRunBatch}
+              disabled={batchLoading}
+              className="w-full py-2 bg-accent text-white font-mono text-xs font-semibold rounded-lg shadow-sm hover:bg-accent/90 disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+            >
+              {batchLoading ? (
+                <>
+                  <RotateCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Processing Batch...</span>
+                </>
+              ) : (
+                <>
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Execute Batch Transliteration</span>
+                </>
+              )}
+            </button>
+
+            {batchError && (
+              <div className="p-2.5 bg-attention/10 border border-attention/30 text-attention rounded-lg text-xs font-medium">
+                {batchError}
+              </div>
+            )}
+
+            {batchResults.length > 0 && (
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center justify-between text-[11px] font-mono text-ink/60">
+                  <span>Results ({batchResults.length} tokens)</span>
+                  <button
+                    onClick={handleCopyBatch}
+                    className="flex items-center gap-1 text-accent hover:underline text-[10px]"
+                  >
+                    {copiedBatch ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedBatch ? "Copied!" : "Copy All"}</span>
+                  </button>
+                </div>
+
+                <div className="space-y-1.5 max-h-60 overflow-y-auto">
+                  {batchResults.map((r, i) => (
+                    <div
+                      key={i}
+                      className="p-2 bg-paper rounded-lg border border-ink/8 flex items-center justify-between"
+                    >
+                      <div>
+                        <span className="font-mono text-[11px] text-ink/50 block">{r.input_text}</span>
+                        <span className="font-kannada text-sm font-semibold text-ink">{r.primary_output}</span>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase ${
+                            r.confidence_tier === "high"
+                              ? "bg-protected/10 text-protected"
+                              : r.confidence_tier === "medium"
+                              ? "bg-attention/10 text-attention"
+                              : "bg-ink/10 text-ink/60"
+                          }`}
+                        >
+                          {r.confidence_tier || "high"}
+                        </span>
+                        <span className="block text-[9px] font-mono text-ink/40 mt-0.5">
+                          {r.latency_ms ? `${r.latency_ms}ms` : ""}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

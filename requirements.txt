@@ -1,9 +1,12 @@
 # NEXUS Dependencies
-fastapi>=0.110.0
-uvicorn[standard]>=0.29.0
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.29.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.2.1,<3.0.0
 python-dotenv>=1.0.0
 pandas>=2.0.0
 numpy>=1.24.0
+
 # G2P: CMUdict primary, g2p-en fallback (g2p-en pulls nltk, inflect, distance).
 # After install, pre-download NLTK data for offline demos:
 #   python -m nltk.downloader averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
@@ -16,8 +19,14 @@ jiwer>=3.0.0
 
 # Testing
 pytest>=8.0.0
-httpx>=0.27.0
+pytest-asyncio>=0.23.6
+httpx>=0.27.0,<1.0.0
 
-# Optional: Streamlit prototype / PostgreSQL auth (SQLite is the default).
+# Optional: Streamlit prototype / Backend Web Framework & Persistence
 streamlit>=1.30.0
+bcrypt>=4.1.2,<5.0.0
 psycopg2-binary>=2.9.9
+asyncpg>=0.29.0
+sqlalchemy>=2.0.29
+redis[hiredis]>=5.0.3
+aiokafka>=0.10.0

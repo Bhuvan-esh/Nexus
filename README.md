@@ -184,53 +184,51 @@ Where $\tau$ is the empirically calibrated confidence threshold.
 
 ```
 NEXUS/
-├── docs/                    # Design specifications & documentation
-│   ├── frontend_design.md   # "Warm paper, living voice" UI design specification
-│   └── NEXUS_Frontend_Design_Specification.md # Full design brief (Google Drive ready)
-├── frontend/                # Interactive React Native & Expo UI
-│   ├── src/tokens/          # 8 semantic design tokens & typography scale
-│   ├── src/components/      # 4-state Orb, Interlinear view, Protected badge, Proof sheet
-│   └── src/screens/         # Chat screen orchestrating Ask, Answer, Proof
-├── data/
-│   ├── raw/                 # Unprocessed source datasets
-│   ├── processed/           # Normalized & deduplicated train/val splits
-│   └── test/                # Held-out benchmark test sets
-├── models/
-│   ├── checkpoints/         # Trained model weights and rule caches
-│   └── configurations/      # Model & pipeline hyperparameters (YAML/JSON)
-├── src/
-│   ├── __init__.py
-│   ├── input_handler.py     # Stage 1: Input validation & guardrails
-│   ├── preprocessing.py     # Stage 2: Whitespace & casing normalization
-│   ├── tokenizer.py         # Stage 3: Word, punctuation & protected span segmentation
-│   ├── pronunciation.py     # Stage 4: English G2P & phoneme mapping
-│   ├── candidate_generator.py # Stage 5: Dictionary lookup & phonetic candidate synthesis
-│   ├── candidate_ranker.py  # Stage 6: Weighted candidate scoring (alpha, beta, gamma)
-│   ├── postprocessing.py    # Stage 7: Kannada Unicode NFC normalization & formatting
-│   ├── transliteration.py   # Core end-to-end pipeline orchestrator & event streaming
-│   └── api.py               # FastAPI server (WebSocket /ws/transliterate & REST)
-├── tests/
-│   ├── test_validation.py   # Input edge cases and guardrail tests
-│   └── test_spans.py        # Protected span preservation & SHA-256 integrity tests
-├── evaluation/
-│   ├── evaluate.py          # CER, WER, and Exact Match evaluation runner
-│   └── results/             # Benchmark logs, confusion matrices, and reports
+├── app/                     # Production Modular FastAPI Engine & Services
+│   ├── api/                 # API routers, dependency injection & REST endpoints
+│   │   └── v1/endpoints/    # auth, transliterate, stream, history, phrases, feedback, evaluation
+│   ├── core/                # System settings, security (JWT/bcrypt), constants, telemetry
+│   ├── db/                  # SQLite fallback + Supabase PostgreSQL session management & caching
+│   ├── pipeline/            # 7-stage transliteration & tri-branch structural engine
+│   │   ├── extraction/      # Akshara segmentation & entity tokenization
+│   │   ├── preprocessor/    # Normalization, language detection, base phonetics
+│   │   ├── postprocessor/   # Weighted RRF Candidate Fusion, confidence scorer, verification
+│   │   └── structural_intelligence/ # Rule-based Sandhi, STAIR TOC retriever, Attention engine
+│   ├── adaptive_learning/   # Kafka quarantine buffer, 3-gate validation worker, knowledge updater
+│   └── main.py              # Application entrypoint & WebSocket handler
+├── frontend/                # Production React + Vite Single Page Application
+│   ├── src/components/      # Orb, CommandPalette, FeaturesPanel, Sidebar, Navbar, Settings
+│   ├── src/pages/           # Chat, Lab (Interactive Transliteration), Evaluation (Benchmark metrics)
+│   ├── src/services/api.js  # Unified API client bridging backend endpoints & WebSockets
+│   └── tailwind.config.js   # "Warm paper, living voice" design tokens
+├── eval/                    # Automated Benchmarking Harness & Evaluation Dataset
+│   ├── benchmark.py         # CER, WER, Top-1/Top-3 accuracy & p50/p95 latency profiler
+│   ├── data/                # Kannada transliteration evaluation pairs
+│   └── results/             # Generated JSON evaluation reports
+├── tests/                   # 63 unit, integration, and live smoke test suites
+│   ├── smoke_test_live.py   # Live end-to-end service verification script
+│   └── test_*.py            # Modular test cases covering all pipeline components
+├── data/                    # Corpus datasets, IndicCorp subsets & lexicons
+├── docs/                    # Design specifications & system architecture guides
+├── Dockerfile               # Containerization definition for backend
+├── docker-compose.yml       # Full stack local orchestration (Postgres, Redis, Kafka, API)
 ├── main.py                  # CLI execution trace runner
-├── app.py                   # Streamlit fallback prototype
-├── requirements.txt         # Project dependencies
-└── README.md                # Project documentation
+├── run_tests.py             # One-click test runner
+├── requirements.txt         # Merged backend and evaluation dependencies
+└── README.md                # Comprehensive documentation
 ```
 
 ---
 
 ## 📱 User Interface (Frontend)
 
-NEXUS features a tactile, chat-style transliteration UI designed around the **"Warm paper, living voice"** design system:
+NEXUS features a tactile, responsive UI designed around the **"Warm paper, living voice"** design system:
 * **Tactile Paper Canvas**: `#F5F1EA` paper background with procedural grain texture, strict 60/30/10 token discipline, and 1px borders at 8% ink.
-* **The Living Voice (NEXUS Orb)**: 72pt primary control with 4 distinct states (Idle breathing, Typing ripple, Thinking with 7 orbiting stage particles, and Resolved emerald pulse).
-* **Interlinear "Resolve-Along"**: Aligns English source tokens directly above Kannada script with real-time resolve glow.
+* **The Living Voice (NEXUS Orb)**: Primary interactive control with 4 distinct states (Idle breathing, Typing ripple, Thinking with orbiting stage particles, and Resolved emerald pulse).
+* **Interactive Lab & Playground**: Dedicated live testing playground with real-time stage inspectability and token resolution.
+* **Evaluation Dashboard**: Live benchmark visualization showing CER, WER, accuracy metrics, and latency percentiles.
+* **Batch Transliteration**: Multi-line and tabular transliteration processing with instant export.
 * **Protected-Span Integrity**: Visual `#EFEBE2` badge with lock glyph and verified SHA-256 byte-exact match for URLs, emails, and code snippets.
-* **Pipeline Proof Sheet**: Bottom sheet displaying the 7-stage CLI execution trace and multi-factor candidate scoring ($P, L, X$).
 * **Full Specification**: See [docs/frontend_design.md](docs/frontend_design.md) and [docs/NEXUS_Frontend_Design_Specification.md](docs/NEXUS_Frontend_Design_Specification.md).
 
 
@@ -240,14 +238,15 @@ NEXUS features a tactile, chat-style transliteration UI designed around the **"W
 
 | Domain | Tool / Library | Purpose |
 | :--- | :--- | :--- |
+| **Backend Framework** | FastAPI, Uvicorn, WebSockets | Async REST endpoints and keystroke streaming |
+| **Frontend Framework** | React 19, Vite, Tailwind CSS, Lucide | Modern, performant UI with custom design system |
 | **Language** | Python 3.10+ | Core language for development and evaluation |
-| **Text & Unicode** | `unicodedata`, `regex` | Unicode normalization (NFC) & token handling |
-| **Data Processing** | `pandas`, `numpy` | Dataset ingestion, deduplication, and manipulation |
-| **Phonetics & G2P** | `cmudict`, `g2p-en` / `Phonetisaurus` | English grapheme-to-phoneme conversion |
-| **Modeling (Exploratory)** | `torch` / `scikit-learn` | Sequence candidate ranking & neural baseline exploration |
-| **Evaluation Metrics** | `editdistance`, `jiwer` | Character Error Rate (CER) and Word Error Rate (WER) |
-| **Testing** | `pytest` | Automated unit, integration, and regression testing |
-| **Web Interface** | `streamlit` | Interactive GUI for live user demonstration |
+| **Text & Unicode** | `unicodedata`, `regex` | Unicode normalization (NFC) & Akshara syllabic token handling |
+| **Data & Storage** | SQLAlchemy, PostgreSQL (Supabase), SQLite | Unified fallback persistence for auth, history, and phrases |
+| **Caching & Streaming**| In-memory LRU, Redis, Kafka | Real-time keystroke caching and quarantine learning queue |
+| **Evaluation Metrics** | `editdistance`, `jiwer`, Custom Levenshtein | Character Error Rate (CER), Word Error Rate (WER), Latency |
+| **Testing** | `unittest`, `pytest`, `httpx` | Automated unit, integration, and live smoke test suites |
+| **Containerization** | Docker, Docker Compose | Reproducible production and local deployment |
 
 ---
 
@@ -259,41 +258,48 @@ git clone https://github.com/Bhuvan-esh/Nexus.git
 cd Nexus
 ```
 
-### 2. Set Up a Virtual Environment
+### 2. Set Up a Virtual Environment & Install Dependencies
 ```bash
-# Windows (PowerShell)
+# Set up Python virtual environment
 python -m venv venv
+
+# Windows (PowerShell)
 .\venv\Scripts\Activate.ps1
 
 # Linux / macOS
-python3 -m venv venv
 source venv/bin/activate
-```
 
-### 3. Install Dependencies
-```bash
+# Install dependencies
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Run the Pipeline in Terminal (CLI Mode)
+### 3. Start the FastAPI Backend Server
 ```bash
-python main.py
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+API docs available at: `http://127.0.0.1:8000/docs`
+
+### 4. Start the React Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open your browser at: `http://localhost:5173`
+
+### 5. Run the Test Suites
+```bash
+# Run all 63 unit and integration tests
+python run_tests.py
+
+# Run live smoke tests against running server
+python tests/smoke_test_live.py
 ```
 
-### 5. Run the Interactive Web Demonstration
+### 6. Run the Benchmark Evaluation
 ```bash
-streamlit run app.py
-```
-
-### 6. Run the Test Suite
-```bash
-pytest tests/
-```
-
-### 7. Run the Benchmark Evaluation
-```bash
-python evaluation/evaluate.py --test-set data/test/held_out_eval.json
+python eval/benchmark.py
 ```
 
 ---
