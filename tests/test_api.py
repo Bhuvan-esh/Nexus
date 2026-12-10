@@ -114,6 +114,23 @@ class TestAPIEndpoints(unittest.TestCase):
         data = response.json()
         self.assertEqual(len(data), 2)
 
+    def test_transliterate_pdf_endpoint(self):
+        import pymupdf
+        doc = pymupdf.open()
+        page = doc.new_page()
+        page.insert_text((72, 72), "Good morning")
+        pdf_bytes = doc.tobytes()
+
+        response = self.client.post(
+            "/api/v1/transliterate/pdf",
+            files={"file": ("sample.pdf", pdf_bytes, "application/pdf")},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["filename"], "sample.pdf")
+        self.assertEqual(data["total_pages"], 1)
+        self.assertEqual(data["full_transliterated_text"], "ಗುಡ್ ಮಾರ್ನಿಂಗ್")
+
 
 if __name__ == "__main__":
     unittest.main()

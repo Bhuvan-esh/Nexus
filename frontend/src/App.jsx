@@ -6,24 +6,21 @@ import { CommandPalette } from "./components/CommandPalette";
 import { Chat } from "./pages/Chat";
 import { Lab } from "./pages/Lab";
 import { Evaluation } from "./pages/Evaluation";
-import { Auth } from "./pages/Auth";
 import { streamTransliteration } from "./services/stream";
+import { transliteratePdf } from "./services/api";
 import { joinTokenText } from "./services/text";
-import { getCurrentUser } from "./services/api";
 
 export default function App() {
-  // Auth State
+  // Local Workspace Profile (no login gate)
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const savedUser = localStorage.getItem("nexus_user");
-      return savedUser ? JSON.parse(savedUser) : null;
+      return savedUser
+        ? JSON.parse(savedUser)
+        : { username: "NEXUS", email: "local@nexus" };
     } catch {
-      return null;
+      return { username: "NEXUS", email: "local@nexus" };
     }
-  });
-
-  const [authToken, setAuthToken] = useState(() => {
-    return localStorage.getItem("nexus_auth_token") || null;
   });
 
   // Settings & Command Palette Modals
@@ -93,22 +90,6 @@ export default function App() {
     } catch {}
   }, [corrections]);
 
-  // Verify auth session on load
-  useEffect(() => {
-    if (authToken && !currentUser) {
-      getCurrentUser(authToken).then((res) => {
-        if (res?.user) {
-          setCurrentUser(res.user);
-          localStorage.setItem("nexus_user", JSON.stringify(res.user));
-        } else {
-          handleLogout();
-        }
-      }).catch(() => {
-        handleLogout();
-      });
-    }
-  }, [authToken]);
-
   // App Navigation & History
   const [activePage, setActivePage] = useState("chat");
   const [conversations, setConversations] = useState(() => {
@@ -157,27 +138,9 @@ export default function App() {
     }
   }, [activeChatId]);
 
-  const handleAuthSuccess = (data) => {
-    const user = { username: data.username, email: data.email };
-    setCurrentUser(user);
-    setAuthToken(data.token);
-    localStorage.setItem("nexus_user", JSON.stringify(user));
-    localStorage.setItem("nexus_auth_token", data.token);
-  };
-
   const handleUpdateUser = (updatedUser) => {
     setCurrentUser(updatedUser);
     localStorage.setItem("nexus_user", JSON.stringify(updatedUser));
-  };
-
-  const handleLogout = () => {
-    setCurrentUser(null);
-    setAuthToken(null);
-    localStorage.removeItem("nexus_user");
-    localStorage.removeItem("nexus_auth_token");
-    setMessages([]);
-    setActiveChatId(null);
-    setIsSettingsOpen(false);
   };
 
   const handleNewChat = () => {
@@ -292,33 +255,13 @@ export default function App() {
     }
   };
 
-  const handleSend = (text) => {
-    let chatId = activeChatId;
-    if (!chatId) {
-      chatId = `chat-${Date.now()}`;
-      const newChat = {
-        id: chatId,
-        title: text.length > 28 ? text.substring(0, 28) + "..." : text,
-        timestamp: Date.now(),
-        isPinned: false,
-        messages: [],
-      };
-      setConversations((prev) => [newChat, ...prev]);
-      setActiveChatId(chatId);
-    } else {
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === chatId && (!c.title || c.title === "New Chat" || c.title === "New Transliteration")
-            ? { ...c, title: text.length > 28 ? text.substring(0, 28) + "..." : text }
-            : c
-        )
-      );
-    }
-
+  const handleSend = async (text, pdfFile = null) => {
+    const displayLabel = text || (pdfFile ? pdfFile.name : "");
     const userMsg = {
       id: `user-${Date.now()}`,
       role: "user",
-      text,
+      text: text || "",
+      attachment: pdfFile ? { name: pdfFile.name, size: pdfFile.size } : null,
       timestamp: Date.now(),
     };
 
@@ -327,7 +270,7 @@ export default function App() {
       id: nexusMsgId,
       role: "nexus",
       text: "",
-      sourceText: text,
+      sourceText: displayLabel,
       isStreaming: true,
       timestamp: Date.now(),
       tokens: [],
@@ -337,6 +280,38 @@ export default function App() {
     };
 
     const updated = [...messages, userMsg, initialNexusMsg];
+
+    let chatId = activeChatId;
+    if (!chatId) {
+      chatId = `chat-${Date.now()}`;
+      const newChat = {
+        id: chatId,
+        title: displayLabel.length > 28 ? displayLabel.substring(0, 28) + "..." : displayLabel,
+        timestamp: Date.now(),
+        isPinned: false,
+        messages: updated,
+      };
+      setConversations((prev) => [newChat, ...prev]);
+      setActiveChatId(chatId);
+    } else {
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === chatId
+            ? {
+                ...c,
+                title:
+                  !c.title || c.title === "New Chat" || c.title === "New Transliteration"
+                    ? displayLabel.length > 28
+                      ? displayLabel.substring(0, 28) + "..."
+                      : displayLabel
+                    : c.title,
+                messages: updated,
+              }
+            : c
+        )
+      );
+    }
+
     setMessages(updated);
     setIsProcessing(true);
     setCompletedStages(0);
@@ -345,6 +320,58 @@ export default function App() {
     // update the current message.
     const requestId = activeRequestRef.current + 1;
     activeRequestRef.current = requestId;
+
+    if (pdfFile) {
+      if (streamCleanupRef.current) {
+        streamCleanupRef.current();
+        streamCleanupRef.current = null;
+      }
+      try {
+        const res = await transliteratePdf(pdfFile);
+        if (activeRequestRef.current !== requestId) return;
+        const outputText = res.full_transliterated_text || "(No extractable text found in this PDF)";
+        const pdfInfo = {
+          filename: res.filename,
+          totalPages: res.total_pages,
+          pagesWithText: res.pages_with_text,
+          averageConfidence: res.average_confidence,
+          totalLatencyMs: res.total_latency_ms,
+        };
+        setMessages((prev) => {
+          const next = prev.map((m) =>
+            m.id === nexusMsgId
+              ? {
+                  ...m,
+                  text: outputText,
+                  sourceText: res.full_input_text || pdfFile.name,
+                  pdfInfo,
+                  isStreaming: false,
+                  totalMs: Math.round(res.total_latency_ms || 0),
+                }
+              : m
+          );
+          setConversations((all) =>
+            all.map((c) => (c.id === chatId ? { ...c, messages: next } : c))
+          );
+          return next;
+        });
+      } catch (err) {
+        if (activeRequestRef.current !== requestId) return;
+        const errMsg = err.message || "PDF transliteration failed";
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === nexusMsgId
+              ? { ...m, text: errMsg, error: errMsg, isStreaming: false }
+              : m
+          )
+        );
+      } finally {
+        if (activeRequestRef.current === requestId) {
+          setIsProcessing(false);
+        }
+      }
+      return;
+    }
 
     if (streamCleanupRef.current) {
       streamCleanupRef.current();
@@ -485,11 +512,6 @@ export default function App() {
     setInspectedToken((prev) => (prev ? { ...prev, kannada: candidateKannada } : null));
   };
 
-  // If user is not authenticated, show real login / signup
-  if (!currentUser || !authToken) {
-    return <Auth onAuthSuccess={handleAuthSuccess} />;
-  }
-
   return (
     <div className="min-h-screen flex bg-paper text-ink relative overflow-hidden">
       {/* 1. Left Structured Navigation Sidebar (§3.F) */}
@@ -577,9 +599,7 @@ export default function App() {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         currentUser={currentUser}
-        authToken={authToken}
         onUpdateUser={handleUpdateUser}
-        onLogout={handleLogout}
         displayPreferences={displayPreferences}
         onUpdateDisplayPreferences={setDisplayPreferences}
       />

@@ -79,10 +79,10 @@ class STAIRRetriever:
                     )
                 )
 
-        # 2. Prefix / Substring match if no exact match found
-        if not results:
+        # 2. Prefix match if no exact match found (require >=4 chars to avoid spurious short-word collisions)
+        if not results and len(q) >= 4:
             for key, nodes in self.inverted_index.items():
-                if key.startswith(q) or q.startswith(key):
+                if key.startswith(q) or (len(key) >= 4 and q.startswith(key)):
                     for node in nodes:
                         results.append(
                             RetrievedEntity(

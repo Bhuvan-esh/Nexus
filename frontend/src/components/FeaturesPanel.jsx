@@ -12,10 +12,13 @@ import {
   RotateCw,
   Lock,
   Layers,
-  Copy
+  Copy,
+  FileText,
+  Upload,
+  Download
 } from "lucide-react";
 import { SourcePill } from "./SourcePill";
-import { transliterateBatch } from "../services/api";
+import { transliterateBatch, transliteratePdf } from "../services/api";
 
 /**
  * Read the score the backend actually provided. The active ranker emits
@@ -59,6 +62,48 @@ export function FeaturesPanel({
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchError, setBatchError] = useState(null);
   const [copiedBatch, setCopiedBatch] = useState(false);
+
+  // PDF Transliteration state
+  const [pdfFile, setPdfFile] = useState(null);
+  const [pdfResult, setPdfResult] = useState(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState(null);
+  const [copiedPdf, setCopiedPdf] = useState(false);
+
+  const handleRunPdf = async () => {
+    if (!pdfFile) return;
+    setPdfLoading(true);
+    setPdfError(null);
+    try {
+      const res = await transliteratePdf(pdfFile);
+      setPdfResult(res);
+    } catch (err) {
+      setPdfError(err.message || "Failed to process PDF");
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
+  const handleCopyPdf = () => {
+    if (!pdfResult?.full_transliterated_text) return;
+    navigator.clipboard.writeText(pdfResult.full_transliterated_text);
+    setCopiedPdf(true);
+    setTimeout(() => setCopiedPdf(false), 2000);
+  };
+
+  const handleDownloadPdfTxt = () => {
+    if (!pdfResult?.full_transliterated_text) return;
+    const blob = new Blob([pdfResult.full_transliterated_text], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const baseName = (pdfResult.filename || "document").replace(/\.pdf$/i, "");
+    a.download = `${baseName}_kannada.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleRunBatch = async () => {
     const lines = batchInput.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -128,6 +173,7 @@ export function FeaturesPanel({
             { id: "inspector", label: "Inspector" },
             { id: "lab", label: "Tuning" },
             { id: "batch", label: "Batch" },
+            { id: "pdf", label: "PDF" },
             { id: "evaluation", label: "Metrics" },
           ].map((tab) => (
             <button
@@ -510,6 +556,120 @@ export function FeaturesPanel({
                           {r.latency_ms ? `${r.latency_ms}ms` : ""}
                         </span>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ---------------- TAB: PDF TRANSLITERATION ---------------- */}
+        {activeTab === "pdf" && (
+          <div className="space-y-3 animate-fade-in text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-ink/50 font-bold block">
+                PDF Document Engine
+              </span>
+              <span className="text-[10px] font-mono text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20 font-semibold">
+                POST /api/transliterate/pdf
+              </span>
+            </div>
+
+            <p className="text-[11px] text-ink/70">
+              Upload a PDF document to extract text page-by-page and transliterate it into Kannada script.
+            </p>
+
+            <label className="flex flex-col items-center justify-center gap-1.5 p-4 border border-dashed border-ink/20 rounded-xl bg-paper hover:border-accent/50 cursor-pointer transition-colors">
+              <Upload className="w-5 h-5 text-accent" />
+              <span className="font-mono text-[11px] font-semibold text-ink text-center truncate max-w-full">
+                {pdfFile ? pdfFile.name : "Choose a .pdf file"}
+              </span>
+              <span className="text-[10px] text-ink/45 font-mono">
+                {pdfFile ? `${(pdfFile.size / 1024).toFixed(1)} KB` : "Max 20 MB · Text-based PDFs"}
+              </span>
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] || null;
+                  setPdfFile(f);
+                  setPdfError(null);
+                }}
+              />
+            </label>
+
+            <button
+              onClick={handleRunPdf}
+              disabled={!pdfFile || pdfLoading}
+              className="w-full py-2 bg-accent text-white font-mono text-xs font-semibold rounded-lg shadow-sm hover:bg-accent/90 disabled:opacity-50 transition-all flex items-center justify-center gap-1.5"
+            >
+              {pdfLoading ? (
+                <>
+                  <RotateCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Processing PDF...</span>
+                </>
+              ) : (
+                <>
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Extract &amp; Transliterate PDF</span>
+                </>
+              )}
+            </button>
+
+            {pdfError && (
+              <div className="p-2.5 bg-attention/10 border border-attention/30 text-attention rounded-lg text-xs font-medium">
+                {pdfError}
+              </div>
+            )}
+
+            {pdfResult && (
+              <div className="space-y-2.5 pt-2">
+                <div className="flex items-center justify-between text-[11px] font-mono text-ink/60">
+                  <span>
+                    {pdfResult.pages_with_text}/{pdfResult.total_pages} pages · {pdfResult.total_latency_ms}ms
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleCopyPdf}
+                      className="flex items-center gap-1 text-accent hover:underline text-[10px]"
+                    >
+                      {copiedPdf ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedPdf ? "Copied!" : "Copy"}</span>
+                    </button>
+                    <button
+                      onClick={handleDownloadPdfTxt}
+                      className="flex items-center gap-1 text-accent hover:underline text-[10px]"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>.txt</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {(pdfResult.pages || []).map((p) => (
+                    <div
+                      key={p.page}
+                      className="p-2.5 bg-paper rounded-lg border border-ink/8 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-mono text-ink/50">
+                        <span className="font-bold">Page {p.page}</span>
+                        <span>Conf: {Math.round((p.confidence || 0) * 100)}%</span>
+                      </div>
+                      {p.transliterated_text ? (
+                        <>
+                          <p className="font-mono text-[10px] text-ink/50 whitespace-pre-wrap line-clamp-3">
+                            {p.input_text}
+                          </p>
+                          <p className="font-kannada text-sm font-semibold text-ink whitespace-pre-wrap">
+                            {p.transliterated_text}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-[10px] italic text-ink/40">No extractable text on this page.</p>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -85,11 +85,19 @@ class PipelineOrchestrator:
 
             current_word = token_data["value"]
 
+            # Only force Romanized Kannada when explicitly requested by the caller
+            effective_lang = (
+                source_language
+                if source_language == LanguageCode.ROMANIZED_KANNADA.value
+                else LanguageCode.ENGLISH.value
+            )
+
             # Tri-branch evaluation
             eval_result = self.coordinator.evaluate_token(
                 token=current_word,
                 sentence_tokens=word_tokens,
-                token_index=word_idx
+                token_index=word_idx,
+                language=effective_lang
             )
 
             # Candidate fusion
