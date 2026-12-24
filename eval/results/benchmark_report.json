@@ -1,0 +1,397 @@
+{
+  "timestamp": "2026-11-27 20:30:38",
+  "total_samples": 35,
+  "metrics": {
+    "character_error_rate_pct": 30.69,
+    "word_error_rate_pct": 57.14,
+    "exact_match_top1_pct": 42.86,
+    "candidate_hit_top3_pct": 42.86,
+    "latency_p50_ms": 0.55,
+    "latency_p90_ms": 1.21,
+    "latency_p95_ms": 1.77
+  },
+  "category_breakdown": {
+    "General Lexicon": {
+      "samples": 10,
+      "exact_match_pct": 50.0,
+      "cer_pct": 14.6,
+      "status": "WARN"
+    },
+    "Geography": {
+      "samples": 10,
+      "exact_match_pct": 70.0,
+      "cer_pct": 28.5,
+      "status": "WARN"
+    },
+    "Culture & Festivals": {
+      "samples": 6,
+      "exact_match_pct": 50.0,
+      "cer_pct": 19.6,
+      "status": "WARN"
+    },
+    "Morphophonology & Sandhi": {
+      "samples": 5,
+      "exact_match_pct": 0.0,
+      "cer_pct": 50.2,
+      "status": "WARN"
+    },
+    "Modern & Loan Words": {
+      "samples": 4,
+      "exact_match_pct": 0.0,
+      "cer_pct": 68.7,
+      "status": "WARN"
+    }
+  },
+  "detailed_results": [
+    {
+      "input": "namaskara",
+      "target": "ನಮಸ್ಕಾರ",
+      "prediction": "ನಮಸ್ಕಾರ",
+      "category": "General Lexicon",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 1.61
+    },
+    {
+      "input": "shubhadina",
+      "target": "ಶುಭದಿನ",
+      "prediction": "ಶುಭದಿನ",
+      "category": "General Lexicon",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.81
+    },
+    {
+      "input": "dhanyavadagalu",
+      "target": "ಧನ್ಯವಾದಗಳು",
+      "prediction": "ಧಞವದಗಲು",
+      "category": "General Lexicon",
+      "cer": 0.5,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 1.77
+    },
+    {
+      "input": "hegiddira",
+      "target": "ಹೇಗಿದ್ದೀರಾ",
+      "prediction": "ಹೆಗಿದ್ದಿಱ",
+      "category": "General Lexicon",
+      "cer": 0.4,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.72
+    },
+    {
+      "input": "chennagiddene",
+      "target": "ಚೆನ್ನಾಗಿದ್ದೇನೆ",
+      "prediction": "ಚೆನ್ನಗಿದ್ದೆನೆ",
+      "category": "General Lexicon",
+      "cer": 0.1429,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 1.21
+    },
+    {
+      "input": "oota",
+      "target": "ಊಟ",
+      "prediction": "ಊಟ",
+      "category": "General Lexicon",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.22
+    },
+    {
+      "input": "neeru",
+      "target": "ನೀರು",
+      "prediction": "ನೀರು",
+      "category": "General Lexicon",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 9.51
+    },
+    {
+      "input": "mane",
+      "target": "ಮನೆ",
+      "prediction": "ಮನೆ",
+      "category": "General Lexicon",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.28
+    },
+    {
+      "input": "shale",
+      "target": "ಶಾಲೆ",
+      "prediction": "ಶಲೆ",
+      "category": "General Lexicon",
+      "cer": 0.25,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.26
+    },
+    {
+      "input": "pustaka",
+      "target": "ಪುಸ್ತಕ",
+      "prediction": "ಫುಸ್ತಕ",
+      "category": "General Lexicon",
+      "cer": 0.1667,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.41
+    },
+    {
+      "input": "bengaluru",
+      "target": "ಬೆಂಗಳೂರು",
+      "prediction": "ಬೆಂಗಳೂರು",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.76
+    },
+    {
+      "input": "karnataka",
+      "target": "ಕರ್ನಾಟಕ",
+      "prediction": "ಕರ್ನಾಟಕ",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.26
+    },
+    {
+      "input": "mysuru",
+      "target": "ಮೈಸೂರು",
+      "prediction": "ಮೈಸೂರು",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.7
+    },
+    {
+      "input": "mangaluru",
+      "target": "ಮಂಗಳೂರು",
+      "prediction": "ಮಂಗಳೂರು",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.58
+    },
+    {
+      "input": "shivamogga",
+      "target": "ಶಿವಮೊಗ್ಗ",
+      "prediction": "ಶಿವಮೊಗ್ಗ",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.73
+    },
+    {
+      "input": "dharawada",
+      "target": "ಧಾರವಾಡ",
+      "prediction": "ಧಱವದ",
+      "category": "Geography",
+      "cer": 0.6667,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.48
+    },
+    {
+      "input": "belagavi",
+      "target": "ಬೆಳಗಾವಿ",
+      "prediction": "ಬೆಳಗಾವಿ",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.47
+    },
+    {
+      "input": "hampi",
+      "target": "ಹಂಪಿ",
+      "prediction": "ವಿಜಯನಗರ",
+      "category": "Geography",
+      "cer": 1.75,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.57
+    },
+    {
+      "input": "tumakuru",
+      "target": "ತುಮಕೂರು",
+      "prediction": "ತುಯಕುಱು",
+      "category": "Geography",
+      "cer": 0.4286,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.55
+    },
+    {
+      "input": "kalaburagi",
+      "target": "ಕಲಬುರಗಿ",
+      "prediction": "ಕಲಬುರಗಿ",
+      "category": "Geography",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.78
+    },
+    {
+      "input": "habba",
+      "target": "ಹಬ್ಬ",
+      "prediction": "ಹಭ್ಭ",
+      "category": "Culture & Festivals",
+      "cer": 0.5,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.35
+    },
+    {
+      "input": "deepavali",
+      "target": "ದೀಪಾವಳಿ",
+      "prediction": "ದೀಫವಲಿ",
+      "category": "Culture & Festivals",
+      "cer": 0.4286,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.58
+    },
+    {
+      "input": "dasara",
+      "target": "ದಸರಾ",
+      "prediction": "ದಸರಾ",
+      "category": "Culture & Festivals",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.44
+    },
+    {
+      "input": "ugadi",
+      "target": "ಯುಗಾದಿ",
+      "prediction": "ಯುಗಾದಿ",
+      "category": "Culture & Festivals",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.61
+    },
+    {
+      "input": "utsava",
+      "target": "ಉತ್ಸವ",
+      "prediction": "ಉತ್ಸವ",
+      "category": "Culture & Festivals",
+      "cer": 0.0,
+      "top1_match": true,
+      "top3_match": true,
+      "latency_ms": 0.43
+    },
+    {
+      "input": "pooje",
+      "target": "ಪೂಜೆ",
+      "prediction": "ಫೂಜೆ",
+      "category": "Culture & Festivals",
+      "cer": 0.25,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.75
+    },
+    {
+      "input": "vidyalaya",
+      "target": "ವಿದ್ಯಾಲಯ",
+      "prediction": "ವಿದ್ರಲರ",
+      "category": "Morphophonology & Sandhi",
+      "cer": 0.375,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.54
+    },
+    {
+      "input": "suryodaya",
+      "target": "ಸೂರ್ಯೋದಯ",
+      "prediction": "ಸುಱ್ರೊದರ",
+      "category": "Morphophonology & Sandhi",
+      "cer": 0.625,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.64
+    },
+    {
+      "input": "devendra",
+      "target": "ದೇವೇಂದ್ರ",
+      "prediction": "ದೆವೆನ್ದ್ಱ",
+      "category": "Morphophonology & Sandhi",
+      "cer": 0.625,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.48
+    },
+    {
+      "input": "sahitya",
+      "target": "ಸಾಹಿತ್ಯ",
+      "prediction": "ಸಹಿತ್ರ",
+      "category": "Morphophonology & Sandhi",
+      "cer": 0.2857,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.43
+    },
+    {
+      "input": "sangeetha",
+      "target": "ಸಂಗೀತ",
+      "prediction": "ಸಙೀಥ",
+      "category": "Morphophonology & Sandhi",
+      "cer": 0.6,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.52
+    },
+    {
+      "input": "computer",
+      "target": "ಕಂಪ್ಯೂಟರ್",
+      "prediction": "ಚೊಯ್ಫುತೆಱ",
+      "category": "Modern & Loan Words",
+      "cer": 0.8889,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.58
+    },
+    {
+      "input": "mobile",
+      "target": "ಮೊಬೈಲ್",
+      "prediction": "ಯೊಭಿಲೆ",
+      "category": "Modern & Loan Words",
+      "cer": 0.6667,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.45
+    },
+    {
+      "input": "school",
+      "target": "ಸ್ಕೂಲ್",
+      "prediction": "ಸ್ಚೂಲ",
+      "category": "Modern & Loan Words",
+      "cer": 0.3333,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.2
+    },
+    {
+      "input": "bank",
+      "target": "ಬ್ಯಾಂಕ್",
+      "prediction": "ಭನ್ಕ",
+      "category": "Modern & Loan Words",
+      "cer": 0.8571,
+      "top1_match": false,
+      "top3_match": false,
+      "latency_ms": 0.42
+    }
+  ]
+}

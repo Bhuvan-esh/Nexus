@@ -1,0 +1,55 @@
+I found 14 bugs across the three files, plus missing test coverage; the six most serious are listed first. I made no changes to any files and didn't run anything; every finding comes from reading the code.
+
+## Candidate spans
+
+1. **Two incompatible scoring methods get ranked together.** In `src/prism/scoring.py:63-64`, if the candidate's tokens aren't the last tokens of `context + " " + candidate`, `score_candidate` falls back silently to `score_sentence(text)`. That function averages over every token, context included. `score_candidates` then puts both kinds of score side by side and compares them, so a candidate that tokenizes differently next to the context is ranked on a different scale. The function should raise an error or report which method it used, never quietly switch.
+
+2. **`score_candidate` and `score_candidate_details` disagree on the same input.** When the tokens don't line up, `score_candidate_details` sets `start = 0` (`scoring.py:85-88`). It then scores the whole context-plus-candidate span, still reports `scoring_method: "candidate_span_mean_..."`, and returns `candidate_token_start: 0`. So for the same `(context, candidate)` pair, `score_candidate` returns the whole-sentence score and `score_candidate_details` returns a third, different number with a misleading label.
+
+3. **Tokens of the same word leak into each other's scores.** `_candidate_span_scores` (`scoring.py:113-117`) hides one token at a time while the rest of the candidate stays visible. For a candidate split into several pieces, the model can predict each piece from its neighbours in the same word. This pushes long, multi-piece candidates' scores up, which is the known weakness of standard pseudo-log-likelihood (PLL) scoring. That matters for Kannada, where many words split into several pieces. The fix is to also hide the candidate's later tokens, or to hide whole words.
+
+## Special tokens
+
+4. **User text can inject special tokens.** `[CLS]`, `[SEP]` and `[MASK]` are registered as `user_defined_symbols` (`tokenizer.py:30`). SentencePiece always turns those strings into their special token, wherever they appear. A context or candidate containing the literal text `[MASK]` becomes the real mask token, and the scorer then measures how likely the mask token is. `[SEP]` in the input forges a document boundary. `normalize()` doesn't remove or escape these strings, and nothing checks for them.
+
+5. **Scoring inputs look different from training inputs.** Training packs fixed-length sequences joined by `[SEP]`, with padding only at the end (`data.py:168-195`). The scorer sends one short sequence with no `[SEP]` and no padding. Neither uses `[CLS]`, so they are at least consistent there. But the model has rarely seen short standalone sequences, so scores on short inputs may not be reliable. Either document this or match the training format, for example by adding a trailing `[SEP]`.
+
+6. **`load_tokenizer` only checks part of what scoring depends on.** It confirms the special pieces exist (`tokenizer.py:43-46`). It never checks that `processor.pad_id()` equals the id of `[PAD]`, or that it isn't `-1`. `PrismScorer.__init__` also never compares `tokenizer.pad_id()` with `model.config.pad_token_id`. Training corrects that mismatch (`training.py:99-100`), but the scorer would fail without any error on a checkpoint whose config disagrees.
+
+7. **`train_tokenizer` returns the wrong path for some names.** `model_prefix.with_suffix(".model")` (`tokenizer.py:35`) replaces the existing suffix. With a prefix like `tok.v1`, SentencePiece writes `tok.v1.model`, but the function returns `tok.model`.
+
+## Pseudo-log-likelihood and length normalization
+
+8. **No length limit or sliding window.** Inputs longer than `max_position_embeddings` reach `model.encode` and raise there (`model.py:134`). The scorer gives no clear error of its own and has no way to score long text.
+
+9. **The average counts padding inconsistently.** `_pseudo_log_likelihood` (`scoring.py:146-156`) scores every position, padding included, but divides by the number of non-padding tokens. It's harmless today because the scorer never pads, but it becomes a real error as soon as anyone batches inputs. It should skip padding positions in the loop as well.
+
+10. **Unknown tokens count toward the average.** `[UNK]` and byte-fallback pieces are scored like normal tokens and included in the count, so text with rare characters gets distorted averages.
+
+11. **The raw score is thrown away.** `score_candidate` computes `raw_score` and discards it (`scoring.py:68`). The CLI and `score_candidates` only ever see the averaged score. There's no option for summed scoring or another length correction, so normalization can't be adjusted.
+
+## Batch ranking
+
+12. **`score_candidates` doesn't rank.** It returns candidates in input order with no sorting, no `rank` field and no raw score (`scoring.py:128-139`). `score_candidate_details` always sets `"rank": 0` (`scoring.py:98`).
+
+13. **No batching.** Each candidate makes one model pass per token, and the context is re-encoded for every candidate. All the masked copies, for every position and every candidate, could go through the model as one padded batch. With padding involved, the fix in item 9 becomes necessary.
+
+14. **Smaller issues:**
+    - Duplicate candidates are allowed.
+    - Each candidate is normalized twice.
+    - The `isinstance` check in `score_candidate_details` (`scoring.py:76`) can never trigger, because `normalize()` has already raised for non-strings.
+    - The return type annotation `dict[str, float | str]` doesn't match what is actually returned.
+    - `torch.no_grad()` is applied twice (`scoring.py:47` and `:150`).
+
+## Test coverage
+
+- **The scorer itself is untested.** The only scorer test in `tests/test_model.py` is `test_scoring_normalizes_unicode_and_rejects_empty_input`. Despite its name, it never checks that empty input is rejected; it only calls `normalize`. Nothing covers:
+  - `score_sentence`, `score_candidate`, `score_candidate_details` or `score_candidates`
+  - the fallback path or span offsets
+  - agreement between `score_candidate` and `score_candidate_details`
+  - ranking order
+  - over-length input, injected special tokens, or a vocabulary size mismatch
+- **The tokenizer tests only cover success.** `tests/test_tokenizer.py` checks that a mocked tokenizer loads. There's no test that a missing special token is rejected, and no test for `train_tokenizer`, including the `with_suffix` bug in item 7.
+- **Easiest way to fill the gap:** a tiny random-weight model with a mocked tokenizer (both patterns already exist in the tests) would let you write predictable scorer tests. For example: span scoring with an empty context should equal `score_sentence`, and the fallback case should produce the same value from both methods.
+
+**Recommended fix order:** items 1 and 2 (they corrupt rankings), then 4 (special-token injection), then 12 (ranking output), then scorer tests to lock the fixes in.

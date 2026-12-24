@@ -1,0 +1,53 @@
+I reviewed this read-only and changed no files. Both attempts to run the test suite were declined at the permission prompt, so nothing below is backed by a test run. Every finding comes from reading the code.
+
+## Unsupported or overstated claims in the status doc
+
+1. **#3 "Shuffle across epochs/sources — FIXED" is overstated.** `prepare_parquet` writes each source into `train.txt` one after another (`data.py:154-184`). `PackedTextDataset` only shuffles within a moving 8,192-line buffer (`training.py:50-60`). On any corpus much bigger than 8,192 lines, each epoch still trains through source A and then source B. Lines are shuffled only locally, not across sources. Also, "reservoir shuffling" is the wrong name: this is a shuffle buffer, not reservoir sampling.
+
+2. **#14 test count doesn't match the code or the other docs.** The status doc says 18 tests. `PRISM_FINAL_READINESS_REPORT.md:21` says "19 unit tests passing", and `PRISM_EVALUATION_REPORT.md:5` says 10. The code defines 19 (2 tokenizer, 5 training, 8 model, 4 data). None of the counts was verified by a run in this review.
+
+3. **#11 resume: the "learning_rate" saved in checkpoints is wrong, and it isn't checked on resume.** At `training.py:357`, the loop reuses the name `learning_rate` for the current scheduled LR, which overwrites the function argument. `save_checkpoint` then stores that last-step LR as `"learning_rate"`, not the configured base LR. The resume checks (`training.py:239-245`) also don't compare learning rate. A different `--learning-rate` on resume is silently ignored, because the scheduler and optimizer state carry the old base LR.
+
+4. **#11 resume can't be bit-exact as built.** The RNG state is restored at `training.py:250-255`, and then `iter(loader)` is called (`:271`, plus again on every epoch rollover during replay). In recent PyTorch versions, creating a DataLoader iterator draws from the global torch RNG for its base seed. I couldn't confirm this against the installed torch because the check was declined. If it holds, the masking random stream after a resume differs from an uninterrupted run. The doc does mark this PARTIAL, but this is a specific cause, not just a missing test.
+
+5. **#12 validation can be silently skipped.** In `cli.py:97`, `--validation-every` defaults to 0. Passing only `--validation-data` produces no validation loss, with no warning or error. Setting `--validation-every` without `--validation-data` is also ignored silently.
+
+6. **#6 "Reproducible evaluation" only holds for the same model configuration.** `evaluate_mlm` seeds torch (`evaluation.py:51`) before `from_checkpoint` builds the model, and weight initialisation uses up random numbers that depend on model size. The masked positions therefore differ between presets, so their metrics aren't measured on the same masks. In-training `validation_loss` also uses batch size 1 and a different seeding point, so its numbers aren't comparable to `evaluate_mlm` either.
+
+## Unresolved defects
+
+7. **The bad-step loop in fp16 can run forever.** A finite loss resets the bad-loss counter (`training.py:338`), and a bad-gradient step resets nothing else, while a bad-loss step resets the gradient counter (`:331`). If bad losses and bad gradients alternate, neither counter reaches 100 and the loop never makes progress. There is no overall cap on consecutive steps that don't advance training.
+
+8. **Duplicate candidates aren't rejected in ranking evaluation** (`evaluation.py:151-163`). After normalisation, duplicates still count toward `candidate_counts`. That can make an example with fewer than 5 distinct options count as top-5 evaluable. Ties are broken alphabetically (`scoring.py:167-169`), so whenever the gold answer ties with another candidate, its position depends on spelling rather than score.
+
+9. **`evaluate_mlm` doesn't check vocabulary size.** `PrismScorer` checks that the tokenizer and model vocabularies match (`scoring.py:43`), but `evaluate_mlm` doesn't. With a legacy checkpoint that has no fingerprint, only a warning appears before indexing fails or the results are wrong.
+
+10. **`evaluate_mlm` reports packed sequences as "documents"** (`evaluation.py:97,128`). That number is the count of packed sequences, not source documents.
+
+11. **Long inputs to scoring aren't handled.** `score_sentence` and `score_candidate` don't truncate or window their input. Anything longer than `max_position_embeddings` raises an error in the model, and one long context aborts the whole `evaluate_candidate_ranking` run.
+
+12. **Some control-character rules never fire.** `normalize_text` uses `str.split()`, which treats `\x0b`, `\x0c`, `\x1c`–`\x1f`, `\x85` and `\u2028` as whitespace. Those characters are quietly turned into spaces before `CONTROL_CHARS` checks for them (`data.py:18,23,46`), so they're never rejected. Separately, `has_joiners` (`data.py:50`) is never used, and the HTML pattern also rejects text like `x<y z>w`, which isn't HTML.
+
+13. **Smaller issues:**
+    - Every checkpoint save re-hashes the whole training file (`training.py:455`).
+    - Resume replays every consumed batch through the tokenizer (`:272`).
+    - Resume refuses a moved data file even when its hash matches, because the resolved path is also compared (`:235`).
+    - If `validation_loss` raises, the model stays in eval mode and the RNG state isn't restored (`:91-122`).
+    - `evaluate_mlm` and `PrismScorer` each load the checkpoint twice and only run on CPU.
+
+## Test gaps behind the PARTIAL items
+
+There are no tests for:
+- resume (exact match, settings mismatch, or fingerprint/data-hash rejection)
+- `validation_loss`
+- `evaluate_mlm`
+- `evaluate_candidate_ranking`
+- `PrismScorer` on a real checkpoint
+- the non-finite loss and gradient paths
+- shuffling across sources
+
+Also, `test_checkpoint_contains_tokenizer_fingerprint` passes the fingerprint in explicitly, so it never exercises the path where the checkpoint computes it by default.
+
+## Claims that hold up
+
+The code matches these: loss and gradient checks run before the optimizer step (#1); special-token literals are rejected (#4); fingerprints are stored and checked, with a warning for legacy checkpoints (#5); the manifest fields (#8); candidate tokens are scored in one batch (#13); fsync before rename. The readiness report's statement that no real-corpus or production claim is supported is consistent with this code.

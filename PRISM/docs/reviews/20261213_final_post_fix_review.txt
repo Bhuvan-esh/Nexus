@@ -1,0 +1,31 @@
+I found four real bugs, three wrong or unproven claims in the status doc, and a few minor issues. Everything below comes from reading the code. My attempts to run Python were blocked by the approval prompt, so I didn't run the test suite or reproduce anything. I didn't modify any files.
+
+## Bugs
+
+**1. The guard that stops repeated bad-gradient steps can never fire.** (`training.py:333-342`)
+Normal fp16 overflow gives a finite loss but bad gradients. So line 333 resets `consecutive_nonfinite = 0`, and the gradient branch then raises it to 1. It never gets past 1, so the `>= 100` check at line 341 can't trigger. If gradients keep overflowing, training never stops with an error; it keeps skipping steps until the scale collapses. Status finding #2 ("Repeated non-finite … termination: FIXED") is therefore wrong for the gradient path.
+
+**2. A bad loss under fp16 crashes instead of skipping the step.** (`training.py:324-331`)
+When the loss is NaN or infinite, the code calls `scaler.update()` without first calling `scaler.unscale_()` or `scaler.step()`. PyTorch's `GradScaler.update()` refuses that and raises an `AssertionError` ("No inf checks were recorded prior to update."). This applies on CUDA cards without bf16 support, so the claim that "fp16 overflow skips the update" (finding #1/#2) only holds for gradient overflow, not loss overflow. I'm going from my knowledge of PyTorch here; I couldn't check the installed version.
+
+**3. On GPU, every validation run resets the random numbers used for masking.** (`training.py:92-93, 119`)
+`torch.manual_seed(13)` also re-seeds the CUDA generators, but only the CPU state is saved and restored afterwards. During GPU training, `mask_tokens` draws from the CUDA generator. So after every validation, training masking restarts from the same seed-13 sequence, and mask patterns repeat across validation intervals.
+
+**4. Top-5 accuracy is reported as 0.0 when it couldn't be measured.** (`evaluation.py:36`)
+If no example has at least 5 candidates, the result says `top5_accuracy: 0.0` with `status: "measured"`. It should be null or "not measured".
+
+## Unsupported or inaccurate claims in the status doc
+
+- **#1/#2 (FIXED):** No test covers the bad-loss or bad-gradient paths, and bugs 1 and 2 show they don't work as described.
+- **#11 (resume):** Line 351 overwrites the `learning_rate` argument with the current scheduled rate. The checkpoint therefore stores whatever the rate was at that step, not the configured rate. On resume, neither `learning_rate` nor `weight_decay` is checked, and a different value passed in is silently ignored (the saved optimizer state wins).
+- **#3:** The code is a shuffle buffer, not "reservoir shuffling". "Across … sources" overstates it: the dataset reads a single text file.
+- **#5:** The tokenizer fingerprint checks exist, but no test checks that a mismatched tokenizer is rejected by scoring, resume, or evaluation.
+
+## Minor issues
+
+- `evaluation.py:97`: the `documents` count is actually the number of packed sequences, not documents.
+- `training.py:227-235`: resume compares `data_path` as a string, so a relative versus absolute path to the same file is rejected even when the data hash matches.
+- `training.py:400`: if a resumed run has already reached `max_steps`, it returns `output_dir/checkpoint-{step}.pt`, which may not exist there.
+- `training.py:447`: every checkpoint save re-hashes the whole training file, which will be slow on a large corpus. Because the hash is taken at save time rather than at start, it reflects the file as it is at the time of each save.
+
+The claimed test count of 18 matches the number of `def test` functions, but I couldn't confirm they pass. I found nothing to dispute in the doc's other findings, the low-severity list, or the parts it marks PARTIAL.

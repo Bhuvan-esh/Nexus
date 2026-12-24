@@ -1,0 +1,1 @@
+"""Structural Intelligence Engine package."""

@@ -1,0 +1,53 @@
+Running the tests needed approval, so I didn't run them. The findings below come from reading the code. The file count does match the claim of 26 tests: model 9, training 9, data 6, tokenizer 2.
+
+One thing to know first: `20261213_final_technical_verification_review.txt` describes an **older version of the code**. Several defects it lists have since been fixed, so it is now out of date. `20261213_final_technical_closure_review.txt` is an empty file.
+
+## What the review file reports vs. the code now
+
+| Review item | Current code |
+|---|---|
+| Top-5 counted when there are exactly 5 candidates | **Fixed.** It now uses `count > 5` (`evaluation.py:30`), and the test was updated. |
+| `max_steps` not checked on resume | **Fixed** (`training.py:247`). |
+| Sources alternated in 50k-row blocks | **Partly fixed.** It now alternates one record at a time (`data.py:124-162`). See defect 3 below. |
+| `prepare_parquet` missed control characters | **Fixed.** It now checks the raw value (`data.py:210`) and `iter_text` checks the raw line (`:258`). |
+| Tokenizer not reproducible / normalization not recorded | **Partly fixed.** Shuffling is off and `nmt_nfkc` is set explicitly, but there are new problems (defect 4). |
+| `has_joiners` unused | **Fixed.** It is now used for the joiner-position check (`data.py:52-57`). |
+| `documents` counts packed sequences | **Not fixed** (`evaluation.py:105,139-140`). |
+| Validation one sequence at a time; resume replays every batch | **Not fixed** (`training.py:99-119`, `:276-281`). |
+| `seed + epoch` overlap between runs | **Not fixed** (`training.py:48`). |
+| Ties broken alphabetically; average favours long candidates | **Not fixed** (`scoring.py:178-180`, `:133-158`). |
+| Resume into a new folder returns a checkpoint path that doesn't exist | **Not fixed** (`training.py:423`). |
+
+## Open defects
+
+1. **No test resumes and continues training.** Once `max_steps` started being checked, `test_resume_training_checkpoint` was changed so both runs use `max_steps=1`. The resumed run starts at step 1, so the training loop never runs. It also writes into the same folder as the first run, so `resumed.is_file()` passes on the file the first run wrote. This test can no longer catch any resume bug, including the "cross-run loader-random-state exactness" the status doc says still needs a test.
+
+2. **Missing (`None`) parquet values are turned into the text `"None"`** (`data.py:161`). The `str(values[index])` call means the `isinstance(value, str)` check at `data.py:207` is never false. A missing value becomes the string `"None"`, is rejected as `no-kannada-script`, and is never counted under `non-string-record`. The manifest's rejection counts are wrong for any source with missing values.
+
+3. **Sources are still not mixed in proportion.** Alternating one record at a time takes equal numbers from each source. A small source is over-represented until it runs out. After that, the rest of `train.txt` comes from the largest source only, and the 8,192-line shuffle buffer is far too small to fix that. Two smaller points:
+   - The test named `test_prepare_preserves_source_round_robin…` checks neither the order nor the control-character path through `prepare_parquet`. It only calls `filter_text_record` directly.
+   - Possible edge case, not confirmed: if a source returns an empty batch while it is the only source left, `active` stays `False` and the loop stops early, dropping that source's remaining batches.
+
+4. **Tokenizer training silently drops long documents and loads the whole corpus into memory** (`tokenizer.py:32-33`).
+   - `prepare_parquet` writes one whole document per line. SentencePiece's default `max_sentence_length` is 4192 bytes and it skips longer lines. Kannada uses 3 bytes per character in UTF-8, so any document over about 1,400 characters never reaches the tokenizer.
+   - `input_sentence_size=0` with no `train_extremely_large_corpus` loads every line into memory, which may not fit for a real corpus.
+   - Encoding uses NFKC (`nmt_nfkc`), but the manifest still records `"normalization": "NFC"`. It also doesn't record that BOM, zero-width spaces and soft hyphens are stripped and whitespace is collapsed.
+
+5. **`evaluate_mlm` doesn't restore the random state when it fails.** The restore at `evaluation.py:130-132` isn't in a `try/finally`, unlike `validation_loss`. If `ValueError("…no eligible masked tokens")` is raised, the global random generator stays reseeded to 13.
+
+6. **The resume checkpoint is loaded from disk twice** (`training.py:221` and `:283`). On top of hashing the full corpus and replaying every batch, this makes resume slower as the run grows.
+
+7. **Resume requires the data to stay at the same path** (`training.py:242`). It compares the resolved `data_path`, so moving a file with an identical hash blocks resume.
+
+8. **Packing lets attention cross documents.** Documents are joined with `[SEP]` and attention isn't masked between them. That's a reasonable design choice, but it isn't documented, and evaluation numbers depend on it.
+
+## Claims the code doesn't support
+
+- **Test count is out of date everywhere.** `PRISM_FINAL_READINESS_REPORT.md:21`, `PRISM_MASTER_PROGRESS.md:41` and status item 14 say 19 tests. `PRISM_EVALUATION_REPORT.md:5` says 10. The review file says 25. None say 26.
+- **Status item 7 marks ranking "FIXED".** Alphabetical tie-breaking means ties are decided by spelling, and averaging the score over tokens favours candidates split into more tokens. Nothing tests `evaluate_candidate_ranking` or `score_sentence`.
+- **Status item 11 and `PRISM_FINAL_READINESS_REPORT.md:43-44` say resume issues were "corrected".** There is no evidence for this. The only resume test trains for zero steps (defect 1).
+- **Status item 6, "Reproducible evaluation: FIXED".** MLM metrics still depend on `batch_size`, so the same model scored with different batch sizes gets different numbers. They also won't match the in-training validation loss, which processes one sequence at a time.
+- **Status item 8, "Dataset manifest: FIXED".** The rejection counts are wrong (defect 2) and the recorded normalization is wrong (defect 4). The manifest itself says `split_overlap_check: "not-run"` and that near-duplicate removal isn't implemented, so validation and test splits can contain near-copies of training text.
+- **The test assertions are still weak.** The validation test only asserts `loss == loss` (not NaN). The scoring test only checks return types and that duplicates are dropped.
+
+Overall, the readiness claims still go further than the code and tests support. The most urgent fixes are the empty resume test (1), `None` becoming `"None"` (2) and the tokenizer dropping long documents (4). After those, the test counts and "FIXED" labels in the status and readiness docs need updating.

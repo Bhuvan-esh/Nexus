@@ -1,0 +1,38 @@
+I read both files, plus the code that calls them (`scoring.py`, `training.py`, `cli.py`, `tests/test_model.py`) to check behaviour end to end. I modified nothing. I tried to run a short script to confirm the masking and NaN behaviour, but that command wasn't approved. Everything below comes from reading the code and has not been run.
+
+## Bugs, most severe first
+
+**1. `from_checkpoint` ignores the device you ask for** (`model.py:93-96`)
+`map_location` only controls where the checkpoint tensors are loaded. The model itself is always built on the CPU, and `load_state_dict` copies the weights into those CPU parameters. Nothing moves the model to the requested device afterwards. `scoring.py:27` passes `selected_device` expecting a GPU model, and then puts inputs and accumulators on `self.device`. With `device="cuda"`, the model stays on the CPU while the inputs are on the GPU, so you get a device-mismatch error. Fix: `model.to(map_location)`, or tell callers to call `.to()` themselves.
+
+**2. Loss is NaN when a batch has no masked positions** (`model.py:121-125`)
+`F.cross_entropy(..., ignore_index=-100)` with the default `reduction="mean"` returns NaN if every label is -100, because it divides 0 by 0. Short sequences or a low masking rate can produce such a batch. The NaN then reaches `backward()` and the optimizer. AMP's GradScaler skips steps with non-finite gradients, but fp32 training has no such guard. Fix: check `(labels != -100).any()`, or sum the loss and divide by `max(count, 1)`.
+
+**3. Sequences that are entirely padding can produce NaN** (`model.py:35-43`, `148`)
+If a row in the batch is all padding, every key for every query in it is masked, so softmax over all -inf can give NaN. Whether it does depends on your PyTorch version and attention backend. Even if that row's labels are all -100, the NaN can leak into the gradients during the backward pass. `encode` checks that the sequence length is greater than 0, but not that each row has at least one real token. This only bites if the data pipeline can emit an all-padding row; either reject such rows or let one position always attend.
+
+**4. The model can't load checkpoints whose config has different fields** (`model.py:94`)
+`ModelConfig(**checkpoint["config"])` raises `TypeError` if the saved config has a field the current class doesn't. A config missing a field silently gets today's default instead. So adding, removing or renaming a `ModelConfig` field breaks every older checkpoint. There is also no format-version key in the saved file. Fix: filter the dict to known fields, store a schema version, or both.
+
+**5. Checkpoints saved from a wrapped model won't load**
+`from_checkpoint` and the resume path in `training.py:144` both use strict `load_state_dict`. Nothing strips the `_orig_mod.` prefix (`torch.compile`) or the `module.` prefix (DDP/DataParallel). The training code doesn't wrap the model today, so this is latent. If you add either wrapper later, the checkpoints it saves stop loading.
+
+## Smaller issues and things that could trip you up
+
+- **The padding mask is inverted twice under misleading names.** `encode` builds `padding_mask` where True means padding. `SelfAttention` then names it `attention_mask` while it still means padding, and finally passes `~attention_mask` to SDPA, where True means "attend". The result is correct, but one future edit to either inversion silently flips the masking. Use one convention, such as passing `key_padding_mask` and inverting once.
+- **An additive float mask would be read backwards.** If a caller passes a mask of 0.0 / -inf values, as Hugging Face-style code often does, `.to(torch.bool)` turns -inf into True ("attend") and 0 into False ("ignore"). Only 0/1 masks are handled correctly. Check the dtype or document the expected format.
+- **The padding token's embedding isn't zeroed.** `nn.Embedding` has no `padding_idx`, and `_initialize` gives row `pad_token_id` random values that will keep training. This is harmless while padding is masked as a key, but those padding positions still produce hidden states and logits. It's worth knowing about if you ever pool over those outputs without the mask.
+- **No depth-scaled initialization for residual output layers.** `attention.output` and the second feed-forward linear use the same `std=0.02` as everything else. That's fine at 4–6 layers; it's only a stability concern if you go much deeper.
+- **`from_checkpoint` returns the model in training mode.** Current callers all call `.eval()`, but the API doesn't do it for them.
+- **`config.py` doesn't validate everything.** `layer_norm_eps > 0` and `initializer_range > 0` aren't checked. The `to_dict` return type is `dict[str, int | float]`, which is fine for now but won't fit any future string or boolean field.
+
+## Checked and correct
+
+- **Tensor shapes:** splitting into heads with `view` then `transpose(1, 2)`, and merging back with `transpose`, `.contiguous()`, `.view(B, S, H)`, are consistent. `head_size` is safe because the config requires the hidden size to divide evenly by the number of heads.
+- **Mask broadcasting:** the `[B,1,1,S]` mask broadcasts correctly over heads and queries, and the final True-means-attend direction matches what SDPA expects.
+- **Normalization and residuals:** the layer norm sits before attention and before the feed-forward, each sub-layer is a residual with dropout, and there is a final layer norm. That's the standard pre-LN layout.
+- **Dropout:** SDPA's dropout is switched off in eval via `self.training`.
+- **Positions:** position IDs are bounded by `max_position_embeddings`.
+- **MLM head:** dense → GELU → LayerNorm, then an output layer that reuses the token-embedding weights plus a separate bias. That's the BERT-style head. Because the weights are reused via `F.linear` instead of being a second parameter, the state dict has no duplicate key and loading is clean.
+- **Initialization:** linear and embedding weights are drawn from N(0, `initializer_range`), biases start at zero, layer norm starts at 1/0, and `output_bias` starts at zero.
+- **Loss shapes:** flattening logits to `[B*S, V]` and labels to `[B*S]` is correct.

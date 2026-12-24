@@ -1,0 +1,75 @@
+I read both files plus the code they depend on (`data.py`, `model.py`, `tokenizer.py`) and changed nothing. The padding mask passed to SDPA is correct: `model.py` inverts it twice, which is hard to read but works. The 80/10/10 mask split, the warmup/cosine math and the weight-decay grouping are also correct. The real problems are below, most severe first.
+
+## Will crash or silently break
+
+**1. Resuming on a GPU crashes when restoring the random state** (`training.py:141`, `:150`)
+`torch.load(..., map_location=selected_device)` moves every tensor in the checkpoint to CUDA, including the saved CPU random state. `torch.random.set_rng_state` only accepts a CPU byte tensor, so it raises an error. Every resume on CUDA fails at this line. Fix: load with `map_location="cpu"`, or call `.cpu()` on the state before setting it.
+
+**2. The GPU random state is never saved or restored** (`training.py:257-260`)
+Only the CPU random state is checkpointed. When training runs on CUDA, the mask choices (`torch.bernoulli`/`randint` run on `input_ids.device`) and dropout both draw from the CUDA generator. So a resumed run uses different masks than an uninterrupted one, even though the checkpoint looks like it captures the random state.
+
+**3. Loading the scaler fails when moving between precision setups** (`training.py:151-152`)
+`"scaler" in checkpoint` is always true. Suppose a checkpoint was saved with the scaler off: on CPU, or on a bf16 GPU. Resuming it on a GPU that needs fp16 calls `scaler.load_state_dict({})`, which raises because the dict is empty. A value of `None` (allowed by `save_checkpoint`'s default) would crash the same way. Check that the value is truthy, not just that the key exists.
+
+**4. The fallback for `batches_seen` counts the wrong thing** (`training.py:153`)
+`start_step * batch_size` counts samples, but the skip loop counts batches. Each step uses `gradient_accumulation_steps` batches. With the defaults (16 and 4), resuming an older checkpoint without this field skips 4× too much data. It should be `start_step * gradient_accumulation_steps`.
+
+**5. Changed run settings are silently accepted on resume** (`training.py:125-146`)
+- The schedule lambda reads the *current* `max_steps` and `warmup_ratio`, and `LambdaLR` doesn't save the lambda. Passing a different `max_steps` on resume makes the learning rate jump.
+- `optimizer.load_state_dict` and `scheduler.load_state_dict` overwrite `lr` and `base_lrs`, so a new `--learning-rate` is silently ignored.
+- The data skip assumes the same `batch_size`, `max_sequence_length` and data file, but none of these are saved or checked.
+
+Save these settings in the checkpoint and validate them on resume.
+
+**6. Resuming when `start_step >= max_steps` returns a path that may not exist** (`training.py:233`)
+The loop never runs, and the function returns `output_dir/checkpoint-{start_step}.pt`. That file may not exist if `resume_from` lives in another directory.
+
+## Mixed precision and the optimizer
+
+**7. The scheduler advances on steps the scaler skipped** (`training.py:204-208`)
+In fp16, when gradients overflow, `scaler.step` skips the optimizer step. But `scheduler.step()` and `step += 1` still run. That triggers PyTorch's "scheduler.step() before optimizer.step()" warning and burns warmup steps on updates that never happened. The usual fix is to compare `scaler.get_scale()` before and after `update()`.
+
+**8. Nothing guards against non-finite values in bf16/fp32** (`training.py:203`)
+Without fp16 the scaler is off, so nothing catches NaN or inf. `clip_grad_norm_`'s result is thrown away, and a single NaN batch spreads NaN into all the weights. One way that can happen is a batch with no eligible tokens: `cross_entropy` averages over zero labels and returns NaN. Log the gradient norm and skip the step when it isn't finite.
+
+**9. Short batches count as much as full ones** (`training.py:199`)
+Each micro-batch loss is divided by a fixed `gradient_accumulation_steps`. The smaller final batch of each pass through the data (`drop_last=False`) therefore gets the same weight as a full one. This is minor; `drop_last=True` or weighting by token count fixes it.
+
+## Data iteration
+
+**10. Resume re-reads all the data already consumed** (`training.py:160-165`)
+The skip loop tokenizes and packs every batch already trained on. Deep into a run, that can take hours. Also, if the dataset is empty, the inner `next(iterator)` raises a bare `StopIteration`, not the friendlier `RuntimeError` used at line 184.
+
+**11. No shuffling, so every pass sees the same order** (`training.py:158`, `data.py`)
+The `IterableDataset` streams the file in order and the `DataLoader` doesn't shuffle. Every pass sees identical sequences in the same order and with the same document boundaries; only the masks differ. This isn't a crash, but it hurts training quality.
+
+**12. Workers would duplicate data**
+`PackedTextDataset.__iter__` doesn't shard by worker. It's safe today because `num_workers` defaults to 0, but setting `num_workers>0` would make every worker yield the full dataset.
+
+## Masking (`masking.py`)
+
+**13. Slow work on every micro-batch** (`masking.py:25-27`, `:40-44`)
+- The fallback that forces at least one masked token per row is a Python loop over rows, using `.tolist()` and `randint` per row on GPU tensors. That forces the CPU to wait for the GPU.
+- `safe_ids` is rebuilt with a Python comprehension over the whole vocabulary (about 16k) on every call. Compute it once.
+- `float(loss.detach())` at `training.py:201` also forces a GPU sync on every micro-step.
+
+**14. The function changes its input in place** (`masking.py:33`, `:50`)
+It writes into `input_ids`. The training loop passes a `.clone()`, so this is safe today, but any other caller will get its batch corrupted unless this is documented or the function clones internally.
+
+**15. The forced selection raises the mask rate slightly**
+Forcing one masked token into each row with no selection pushes the effective rate a little above 15% for short or mostly-padded rows. It's harmless, but worth knowing when comparing perplexity numbers.
+
+## Checkpoint writes (`training.py:264-273`)
+
+**16. The write isn't durable or well-permissioned**
+- The temp-file plus `os.replace` approach is atomic, but there's no `fsync` on the file or the directory. After a power loss, the renamed checkpoint can end up empty or cut short.
+- `mkstemp` creates the file with mode `0600`, so checkpoints aren't group-readable regardless of umask.
+- Old checkpoints are never deleted, so disk use keeps growing.
+
+**17. Resume uses an unsafe loader** (`training.py:141`)
+`weights_only=False` runs arbitrary pickle code, so only resume from checkpoints you trust. The checkpoint contents (Python random state as a tuple of ints, plus strings) would load fine with `weights_only=True`, as `model.py:93` already does.
+
+**18. Metrics get duplicate step entries after a resume**
+`metrics.jsonl` is opened in append mode. Resuming from an earlier checkpoint writes step numbers that are already in the file.
+
+The quickest wins are #1, #3 and #4: each is a one-line fix and each breaks resume outright. Fixing #2 and #5 is what makes a resume actually reproduce the original run.

@@ -1,0 +1,64 @@
+I found 7 unresolved defects and 4 claims the code doesn't support. I changed no files. Running the tests needed approval, so everything below comes from reading the code; nothing was executed.
+
+## Fixes from the previous review, checked against current code
+
+| Earlier defect | Status now |
+|---|---|
+| 1. Random state restored before the data loader replay | **Fixed.** The DataLoader now has its own `generator=` (`training.py:271-273`), and the replay runs before the random state is restored (`:274-287`). |
+| 2. Wrong learning rate saved; new rate ignored on resume | **Fixed.** The scheduled rate is kept in its own variable (`:371`), the configured peak is saved, and resume checks `learning_rate` (`:249`). |
+| 3. Sources not mixed | **Partly fixed.** See defect 3 below. |
+| 4. Whole corpus re-hashed on every save | **Fixed.** It is hashed once at startup (`:219`). |
+| 5. `documents` counts packed sequences | **Not fixed.** A `packed_sequences` key was added, but `documents` still reports the same wrong number (`evaluation.py:103,134`). |
+| 6. Evaluation doesn't check sequence length | **Fixed** (`evaluation.py:54`). |
+
+## Unresolved defects
+
+**1. Top-5 counts as a sure hit when an example has exactly 5 candidates** (`evaluation.py:30`)
+Examples are counted for top-5 when `count >= 5`. With exactly 5 candidates the correct one is always in the top 5, so each such example adds a free hit. The test bakes this in: `ranking_metrics([1, 6], [5, 6])` expects 0.5, and that 0.5 comes entirely from the 5-candidate example. The condition should be `count > 5`.
+
+**2. Resume doesn't check `max_steps`, so the learning-rate schedule changes without warning** (`training.py:237-252`, `:204-211`)
+The schedule depends on `max_steps`. `LambdaLR` doesn't save a plain function in its state, so on resume the schedule is rebuilt from the new `max_steps`. `test_resume_training_checkpoint` shows this: it trains with `max_steps=1`, which ends at a learning-rate factor of 0, then resumes with `max_steps=2`, which uses a factor of 0.5 at step 1. This contradicts item 11's claim that "`max_steps`/warmup settings are checked."
+
+**3. Sources are still not mixed in proportion** (`data.py:156-200`)
+`prepare_parquet` now alternates between sources in blocks of up to 50,000 rows. That block is about 6 times the 8,192-line shuffle buffer, so the training stream still runs one source at a time. The alternation goes by block, not by source size: once a small source runs out, the rest of `train.txt` comes from the large source alone. `test_prepare_preserves_source_round_robin_and_control_filter` never checks the order. Each source fits in a single block, and it only asserts that the count is 40.
+
+**4. `prepare_parquet` still never rejects control characters** (`data.py:180`, `:229`)
+The raw-text check was added inside `filter_text_record` (`:43`). But `prepare_parquet` and `iter_text` normalize the text before calling it, and `str.split()` has already turned `\x0B`, `\x0C` and `\x1C`–`\x1F` into spaces by then. The manifest's `control-characters` count still under-reports. The test only calls `filter_text_record` directly, so it misses this.
+
+**5. Validation and resume are expensive at scale**
+- `validation_loss` runs one forward pass per packed sequence (batch size 1) over the whole validation file, at every validation interval (`training.py:99-119`). The default split makes validation 5% of the corpus.
+- Resume replays and re-tokenizes every batch the run had already consumed (`:275-280`), on top of hashing the full corpus.
+- Both can take longer than the training itself on a real corpus.
+
+**6. Tokenizer training isn't reproducible, and its normalization isn't recorded** (`tokenizer.py:18-35`)
+- `shuffle_input_sentence=True` with `input_sentence_size=1_000_000` samples the input randomly, and no SentencePiece random seed is set. On corpora over 1M lines, each retrain gives a different model and a different fingerprint.
+- `normalization_rule_name` isn't set, so SentencePiece applies its default `nmt_nfkc` on every encode. The manifest only records `"normalization": "NFC"`.
+
+**7. Seeds overlap across runs** (`training.py:48`)
+The shuffle seed is `seed + epoch`, so seed 13 at epoch 2 shuffles exactly like seed 14 at epoch 1. Runs meant as independent repeats share their data orders, shifted by one epoch.
+
+## Claims the code doesn't support
+
+- **Item 11, "`max_steps`/warmup settings are checked":** `warmup_ratio` is checked but `max_steps` is not (defect 2).
+- **Item 9, "joiners … implemented":** `has_joiners` (`data.py:52`) is still computed and never used. There is still no joiner policy.
+- **Item 14, "19 tests … full resume, validation and real scoring tests remain":** the count is out of date. There are 25 tests (model 9, training 9, data 5, tokenizer 2). The resume, validation and scoring tests that now exist only smoke-test:
+  - the resume test only asserts that the file exists;
+  - the validation test only asserts `loss == loss` (that is, not NaN);
+  - the scoring test only checks return types and that duplicates are dropped.
+
+  Nothing compares a resumed run with an uninterrupted one, and nothing calls `evaluate_candidate_ranking` or `score_sentence`.
+- **Item 7, ranking marked "FIXED":** besides defect 1, the method still has two open problems:
+  - **Ties:** they are broken alphabetically (`scoring.py:178-180`), so when the correct answer ties, top-1 and MRR depend on spelling.
+  - **Mixed token counts:** averaging the score over a candidate's tokens tends to favour candidates split into more tokens. While one piece is masked, the model can still see its sibling pieces. Comparing candidates with different token counts is untested.
+
+## Smaller issues
+- `evaluate_mlm` masking depends on `batch_size`, so metrics from different batch sizes aren't comparable. They also won't match the in-training `validation_loss`, which uses batch size 1 and seed 13. It also reseeds PyTorch's global random generator and never restores it.
+- The CLI's `encode` and `count-tokens` skip `normalize_text`, and `encode` has no length check. The status doc already lists the normalization part.
+- Resuming with `start_step >= max_steps` into a new `output_dir` returns a checkpoint path that doesn't exist (`training.py:422`).
+
+## Checked and found accurate
+- The padding mask is inverted twice between `encode` and `SelfAttention`, and comes out right for `scaled_dot_product_attention`.
+- `pack_token_ids` can't loop forever when a separator fills the buffer.
+- The S and M parameter counts match the architecture. I recomputed S as 7,468,928.
+- Tokenizer fingerprints are checked in scoring, resume and evaluation.
+- Checkpoints are written to a temp file, fsynced, then renamed into place.

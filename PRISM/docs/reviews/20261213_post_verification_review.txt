@@ -1,0 +1,38 @@
+I couldn't run the probe scripts because they needed approval, so these findings come from reading the code. Each one points to the exact line.
+
+# Post-verification challenge: open defects and unsupported claims
+
+The count of 26 tests is right (data 6, model 9, tokenizer 2, training 9). But several claims in the readiness report go beyond what those tests show, and some defects are still open.
+
+## Readiness report: unsupported or inconsistent claims
+
+1. **Two test counts in one report.** `docs/PRISM_FINAL_READINESS_REPORT.md:21` says 26 tests pass. Line 45 says the remediation fixes are "covered by the 18-test suite." One of the two is stale.
+2. **"Ranking, resume, fp16 overflow, and packing issues were corrected and covered" (lines 44–45) is not backed by tests:**
+   - **fp16 overflow:** no test uses `GradScaler`, CUDA or autocast, and nothing tests the non-finite loss or gradient branches (`training.py:341-363`). Your own `docs/reviews/20261213_remediation_status.md` rates findings 1 and 2 PARTIAL and says they still need a CUDA hardware test.
+   - **Resume:** `test_resume_training_checkpoint` resumes a run with `max_steps=1` from a checkpoint already at step 1. So the training loop never runs after resuming. It doesn't check that the optimizer, RNG and data position are restored correctly. The remediation status admits this (finding 11 is PARTIAL).
+   - **Ranking:** `evaluate_candidate_ranking` (`evaluation.py:147`) is never called by any test. Only the `ranking_metrics` helper is tested.
+   - **Packing:** `pack_token_ids` has no direct test for its edge cases (a separator filling a buffer, a document longer than `sequence_length`, final padding). It is only touched indirectly by the shuffle test.
+3. **"Existing step-5 and step-10 checkpoints load successfully" (line 22):** no test loads `artifacts/checkpoints/checkpoint-{5,10}.pt`, and the report gives no command or log as evidence.
+4. **"Atomic checkpoint save" (line 25):** the code syncs the temp file but never syncs the directory after `os.replace` (`training.py:493-495`). So the rename isn't guaranteed to survive a crash. The remediation status lists this as an open item, and the readiness report doesn't mention it.
+5. **"Valid findings on … shuffled streaming were fixed" (line 40):** the remediation status rates shuffling (finding 3) PARTIAL. Sources larger than the 8,192-line buffer are not mixed with each other.
+
+## Code defects
+
+6. **`train()` can return a path that doesn't exist** (`training.py:423`). If you resume with `start_step >= max_steps` into a new `output_dir`, no step runs and no checkpoint is saved. The function still returns `output_dir/checkpoint-{step}.pt`. The resume test only passes because it reuses the same directory.
+7. **Text normalization doesn't match between the data pipeline and the tokenizer.** The corpus is normalized to NFC (`data.py:23`), and the manifest records `"normalization": "NFC"`. But `train_tokenizer` uses `normalization_rule_name="nmt_nfkc"` (`tokenizer.py:34`). The model therefore sees NFKC text, which the manifest doesn't say.
+8. **Mostly non-Kannada text gets through the filter.** `prepare_parquet` calls `filter_text_record(value)` with its defaults (`data.py:213`): at least 1 Kannada character and a ratio of 0.0. A long English document with one Kannada letter is accepted. Neither `prepare_parquet` nor the CLI lets you set the ratio or minimum count.
+9. **`evaluate_mlm` reports a wrong document count** (`evaluation.py:105, 142-143`). `documents` actually counts packed sequences and is always equal to `packed_sequences`.
+10. **`evaluate_mlm` can leave the global random seed changed.** It seeds torch at line 53. If the vocabulary or fingerprint check then fails (lines 56-65), or anything in the loop raises, the RNG state is never restored. Nothing wraps it in `try/finally`, unlike `validation_loss`.
+11. **Ties in candidate ranking are broken alphabetically** (`scoring.py:178-180`). Tied candidates are ordered by string, so the top-1 and MRR numbers depend on spelling order. Line 178 in `evaluation.py` is a fallback that can never run, because line 171 already guarantees the correct answer is in the list.
+12. **Candidate scoring only works when the candidate comes at the end.** The candidate is always appended after the context (`scoring.py:107`), so any text to the right of the slot is ignored. If a context runs past 512 tokens, it is cut from the front, so the beginning of the context is lost silently (`scoring.py:112-113`). Neither limit is mentioned in the readiness report.
+
+## Remaining blockers (the report states these correctly)
+
+- No licensed Kannada corpus has been obtained.
+- No real-corpus training has been run.
+- No held-out MLM or ranking metrics exist.
+- Nothing has been run on a GPU.
+
+The report's "Not complete" section (line 32) describes these accurately.
+
+No files were modified.

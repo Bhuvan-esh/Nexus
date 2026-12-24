@@ -1,0 +1,79 @@
+I found two high-severity bugs and several medium ones. The current code and docs don't support a "ready" claim beyond what the readiness report already says is incomplete. This was a static review only: the sandbox didn't approve running the test suite or my probe scripts, so I haven't re-checked the "12 tests passing" claim. No files were modified.
+
+## High severity
+
+**1. Training can apply NaN updates and then loop forever** (`src/prism/training.py:216-225`)
+- The loss check (`isfinite(accumulated_loss)`) runs *after* `scaler.step(optimizer)`.
+- On CPU, or CUDA with bf16, the GradScaler is disabled, so `step()` always updates the weights. One NaN or inf batch makes every parameter NaN.
+- `continue` then skips `step += 1`. Every later loss is also NaN, so `while step < max_steps` never ends, never saves a checkpoint and never raises an error.
+- The check should run before the optimizer step, and repeated non-finite losses should stop training with an error.
+
+**2. Training data is never shuffled** (`training.py:22-47, 172`; `data.py:138-161`)
+- `PackedTextDataset` reads `train.txt` in file order, and every epoch repeats the same order and packing.
+- `prepare_parquet` writes documents source by source, in the order the parquet files were given. Training therefore sees one source after another rather than a mix, so later sources dominate the final weights.
+
+## Medium severity: data integrity
+
+**3. The docs claim corpus filtering that doesn't exist.** `PRISM_MASTER_PROGRESS.md:17` says "corpus text reject[s] literal special-token strings". Only the scorer does this (`scoring.py:39-44`); `filter_text_record` and `iter_text` don't. Since `[CLS]`, `[SEP]` and `[MASK]` are user-defined SentencePiece symbols, a literal `[MASK]` in the corpus becomes the real mask id. It is then excluded from masking and teaches the model that `[MASK]` is part of normal text.
+
+**4. A different tokenizer of the same size goes undetected.**
+- `PrismScorer` checks only vocabulary size (`scoring.py:28`), and `evaluate_mlm` and the CLI `encode` command don't check anything.
+- The checkpoint stores `tokenizer_path`, but nothing compares it, and there is no hash. Two different 16k tokenizers would pass and produce meaningless scores.
+
+**5. The prepare step has no provenance record.** `manifest.json` (`data.py:123-124`) is written before processing. It records only the seed: no source files, filter settings, per-split counts or rejection counts. Rejected records are dropped silently.
+
+**6. The filter has naming and over-rejection problems** (`data.py:25-52`):
+- `max_kannada_ratio` actually works as a *minimum* ratio.
+- `has_joiners` is never used.
+- `isprintable()` rejects a whole document if it contains a BOM (`U+FEFF`), zero-width space (`U+200B`) or soft hyphen, which are common in scraped Kannada.
+- `<[^>]+>` rejects any text containing `a < b > c`.
+
+**7. Deduplication is exact-match only.** Splits are assigned by hashing the exact normalised text, so near-duplicates (different punctuation, boilerplate variants) can land in both train and test.
+
+## Medium severity: evaluation
+
+**8. MLM metrics aren't reproducible.** `evaluate_mlm` masks tokens with the global random generator and never sets a seed, so loss, perplexity and accuracy change between runs on the same checkpoint. Also, `documents` actually counts packed sequences, not documents.
+
+**9. Candidate ranking can silently inflate or deflate results** (`evaluation.py:108-120`):
+- Rankings contain the *normalised* candidate strings, but `correct` is compared un-normalised. A gold answer with different whitespace or a different Unicode form counts as a miss.
+- If `correct` isn't among the candidates at all, it's counted as wrong instead of raising an error.
+- The sort is stable, so tied scores keep their input order. If the gold answer is usually listed first, a model that scores everything the same gets inflated top-1.
+- Top-5 is automatically true when there are 5 or fewer candidates.
+- This function isn't available from the CLI and has no tests.
+
+## Medium severity: training and resume
+
+**10. Resuming isn't exactly reproducible.**
+- Creating `iter(loader)` draws from the global torch random generator. Resume creates a new iterator right after restoring the saved random state, so masking diverges from an uninterrupted run.
+- `max_steps` isn't checked on resume, and the schedule is a lambda that isn't saved, so changing it silently changes the learning-rate curve.
+- `data_path` is compared as a raw string, so a relative vs. absolute path triggers a false mismatch.
+
+**11. Resume can duplicate metrics or return a missing file.**
+- `metrics.jsonl` is opened in append mode. Steps logged after the last checkpoint but before a crash appear twice after resume.
+- If `start_step >= max_steps`, `train()` returns `checkpoint-{step}.pt`, which may not exist.
+
+**12. No validation during training.** There's no held-out loss, early stopping or best-checkpoint selection.
+
+## Low severity: model and scoring
+
+- **In-place mask mutation** (`model.py:162-165`): `encode` modifies the caller's `attention_mask` when it's already a bool tensor. The per-row `.any()` loop also forces a GPU sync per row.
+- **Attention masking looks correct:** the double inversion between `encode` and `SelfAttention` gives `True` = "may attend", as SDPA expects.
+- **Single-row scoring:** both PLL loops (`scoring.py:111-169`) run one forward pass per token at batch size 1. This is correct but slow; batching the masked copies would fix it.
+- **Duplicated logic:** `score_candidate` and `score_candidate_details` repeat the same code, and the `isinstance` check at line 83 can never fail.
+- **CLI `encode`** doesn't normalise or validate its input, unlike the scorer. **`count-tokens`** uses `strip()` instead of `normalize_text`.
+- **No fsync before rename** in `save_checkpoint`: the write is atomic, but not guaranteed to survive a power cut.
+
+## Tests
+
+The 12 tests don't cover the training loop, resume, packing, `evaluate_mlm`, candidate ranking, or any actual scoring.
+- `test_forward_loss_and_padding_attention` never checks that padding tokens are ignored.
+- The overfit test uses unmasked `labels=input_ids`, so the model only has to copy its input.
+- `test_mlm_masking_never_randomizes_special_ids` passes without checking anything when no token happens to be randomised.
+
+## Docs
+
+- **Status contradiction:** Architecture is "PARTIALLY COMPLETE" in the master progress file but "COMPLETE with limitations" in the readiness report.
+- **"12 tests passing"** is a claim I couldn't verify here.
+- **The 300-piece tokenizer is called "verified", but it's essentially byte-level.** 256 byte pieces plus 5 special tokens leave about 39 real pieces, and each Kannada character is 3 bytes. Checkpoints trained with it (step 5 and step 10) don't show the architecture works on real data. The parameter count 3,434,028 does check out.
+
+**Fix first:** #1 (NaN loop), #2 (shuffling), #3 (special-token filtering, and correct the doc claim), #4 (tokenizer hash in checkpoints), #8 and #9 (evaluation reproducibility and ranking). Then add tests for training, resume and evaluation before any real-corpus run.
