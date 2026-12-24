@@ -434,3 +434,4 @@ Following successful validation of the core English-to-Kannada engine, NEXUS may
 * **Department**: AI & ML, AI & DS  
 * **Date**: October 2026  
 # Nexus-PRISM
+# Nexus-PRISM
