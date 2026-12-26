@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Copy, Check, RotateCw, Star, Shuffle, MessageSquarePlus, X, AlertTriangle } from "lucide-react";
+import { Copy, Check, RotateCw, Star, Shuffle, MessageSquarePlus, X, AlertTriangle, FileText, Download } from "lucide-react";
 import { InterlinearView } from "./InterlinearView";
 import { HonestyStrip } from "./HonestyStrip";
 
@@ -63,13 +63,26 @@ export function ChatMessage({
   if (message.role === "user") {
     return (
       <div className="flex justify-end my-4 animate-fade-in">
-        <div className="max-w-[85%] sm:max-w-xl bg-code border border-ink/8 rounded-card px-4 py-3 shadow-2xs">
-          <span className="block text-[9px] font-mono tracking-wider uppercase text-ink/40 mb-1">
-            Source English
+        <div className="max-w-[85%] sm:max-w-xl bg-code border border-ink/8 rounded-card px-4 py-3 shadow-2xs space-y-2">
+          <span className="block text-[9px] font-mono tracking-wider uppercase text-ink/40">
+            {message.attachment ? "Source Document" : "Source English"}
           </span>
-          <p className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap font-sans">
-            {message.text}
-          </p>
+          {message.attachment && (
+            <div className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-card border border-ink/10 text-xs">
+              <FileText className="w-3.5 h-3.5 text-accent flex-shrink-0" />
+              <span className="font-mono text-[11px] font-medium text-ink">
+                {message.attachment.name}
+              </span>
+              <span className="text-[10px] font-mono text-ink/45">
+                {(message.attachment.size / 1024).toFixed(1)} KB
+              </span>
+            </div>
+          )}
+          {message.text && (
+            <p className="text-[15px] text-ink leading-relaxed whitespace-pre-wrap font-sans">
+              {message.text}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -88,7 +101,9 @@ export function ChatMessage({
               <span className="font-kannada text-ink text-[11px] ml-0.5">ಕ</span>
             </div>
             <span className="text-[10px] font-mono font-bold tracking-wider uppercase text-ink/60">
-              Kannada Output
+              {message.pdfInfo
+                ? `Kannada PDF Output · ${message.pdfInfo.pagesWithText}/${message.pdfInfo.totalPages} pages`
+                : "Kannada Output"}
             </span>
           </div>
 
@@ -178,9 +193,17 @@ export function ChatMessage({
             <span className="font-sans leading-relaxed break-words">{message.text}</span>
           </div>
         ) : (
-          <div className="font-kannada text-3xl font-medium text-ink my-2.5 leading-[1.8] break-words">
+          <div
+            className={`font-kannada font-medium text-ink my-2.5 leading-[1.8] break-words whitespace-pre-wrap ${
+              message.pdfInfo ? "text-xl" : "text-3xl"
+            }`}
+          >
             {message.text || (message.isStreaming ? (
-              <span className="text-ink/30 italic text-xl font-sans">Resolving phonetics...</span>
+              <span className="text-ink/30 italic text-xl font-sans">
+                {message.sourceText?.toLowerCase().endsWith(".pdf")
+                  ? "Extracting & transliterating PDF..."
+                  : "Resolving phonetics..."}
+              </span>
             ) : "")}
           </div>
         )}

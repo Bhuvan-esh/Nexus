@@ -1,7 +1,6 @@
 # NEXUS: English-to-Kannada Transliteration System
 
-> **Document Control Version**: 2.0 (PRD) & 1.0 (Implementation Plan) | **Date**: October 2026  
-> **Under the Guidance of**: Dr.Girish L  
+> **Document Control Version**: 2.0 (PRD) & 1.0 (Implementation Plan) | **Under the Guidance of**: Dr. Girish L
 
 ---
 
@@ -37,19 +36,16 @@ NEXUS performs **phonetic transliteration**, **NOT semantic translation**:
 
 ### Core Objectives
 1. **Phonetic Fidelity**: Faithfully render spoken English sounds in Kannada script without substituting semantic equivalents.
-2. **Context & Span Handling**: Process isolated words, multi-word phrases, and full sentences while preserving token sequence, spacing, and punctuation.
-3. **Specialized Vocabulary**: Consistently handle proper nouns, personal names, geographical entities, technical terms, and acronyms.
-4. **Disambiguation & Fallback**: Resolve context-dependent pronunciations using surrounding evidence; provide graceful fallbacks and uncertainty indicators for low-confidence or out-of-vocabulary (OOV) inputs.
-5. **Unicode Normalization**: Prevent broken combining sequences and ensure standard, render-safe Kannada Unicode output.
-6. **Empirical Benchmarking**: Quantify performance against held-out test sets using standardized metrics (CER, WER, Exact Match).
+2. **Context & Span Handling**: Process isolated words, multi-word phrases, and full sentences while preserving token sequence, spacing, punctuation, URLs, emails, and code spans.
+3. **Structured Entity Grounding (STAIR)**: Consistently resolve proper nouns, personal names, geographical entities, and domain terms via a hierarchical Table of Contents (ToC) retrieval index.
+4. **Disambiguation & Confidence Routing**: Combine rule-based phonetics, STAIR retrieval, and contextual scoring to auto-accept high-confidence outputs, surface alternatives, or flag low-confidence tokens.
+5. **Safe Adaptive Learning (Kafka + 3-Gate Quarantine)**: Capture user corrections non-blockingly and validate them through phonetic sanity, multi-session consensus, and ToC slot resolution before hot-updating the lexicon.
+6. **Unicode Normalization & Benchmarking**: Enforce render-safe Kannada NFC output and quantify performance using CER, WER, Top-1/Top-3 Accuracy, and p50/p95 Latency.
 
-### Explicit Non-Goals (Phase 1)
+### Explicit Non-Goals
 * Semantic English-to-Kannada translation.
-* Kannada-to-English translation or transliteration.
-* Romanized Kannada (Kanglish) to Kannada script conversion.
-* Speech recognition (ASR), text-to-speech (TTS), or real-time voice translation.
-* Image OCR transliteration.
-* Automated unverified online learning from user inputs.
+* Speech recognition (ASR), text-to-speech (TTS), or image OCR transliteration.
+* Unverified online learning directly from raw user inputs without quarantine validation.
 
 ---
 
@@ -60,11 +56,11 @@ English spelling does not map one-to-one to pronunciation. Letter combinations p
 | Challenge | Illustrative Pattern | Potential Failure / Risk | NEXUS Handling Strategy |
 | :--- | :--- | :--- | :--- |
 | **Multiple Pronunciations** | `"read"` (present /riːd/ vs. past /rɛd/) | Contextual mismatch | Sentence-level context modeling ($X(k, \text{ctx})$) |
-| **Silent Letters** | `"know"`, `"write"`, `"psychology"` | Naive phonetic artifacts (`"ಕ್ನೋವ್"`) | Grapheme-to-Phoneme (G2P) analysis & dictionary lookup |
+| **Silent Letters** | `"know"`, `"write"`, `"psychology"` | Naive phonetic artifacts (`"ಕ್ನೋವ್"`) | Grapheme-to-Phoneme (G2P) analysis (CMUdict + `g2p-en`) & dictionary lookup |
 | **Digraphs** | `"sh"`, `"ch"`, `"ph"`, `"th"` | Character-by-character distortion | Multi-character subword / phoneme tokenization |
 | **Vowel Variations** | `"a"` in `"cat"`, `"car"`, `"call"`, `"about"` | Unintended vowel diacritics | Lexical and acoustic phonetic representation |
-| **Proper Nouns & Names** | Non-standard or foreign spellings | Inconsistent or mangled renderings | Curated name lexicon & canonical spelling policy |
-| **Loanword Conventions** | Established vs. phonetic place names | Discrepancy between phonetics & conventions | Documented canonical preference hierarchy |
+| **Proper Nouns & Names** | Non-standard or foreign spellings | Inconsistent or mangled renderings | STAIR ToC hierarchical entity retrieval & canonical aliases |
+| **Protected Spans** | `https://example.com`, `user@domain.com` | Corrupted URLs or email addresses | Byte-exact protected span isolation before transliteration |
 
 ---
 
@@ -73,19 +69,19 @@ English spelling does not map one-to-one to pronunciation. Letter combinations p
 | Input Type | English Input | Illustrative Kannada Output | Policy / Notes |
 | :--- | :--- | :--- | :--- |
 | **Common Word** | `Hello` | `ಹೆಲ್ಲೋ` | Phonetic rendering; strictly not `"ನಮಸ್ಕಾರ"` |
-| **Technical Vocabulary** | `Machine learning` | `ಮಷೀನ್ ಲರ್ನಿಂಗ್` | Documented technical vocabulary policy |
+| **Technical Vocabulary** | `Machine learning` | `ಮಷೀನ್ ಲರ್ನಿಂಗ್` | G2P + phoneme-to-Kannada mapping |
 | **Borrowed / Loanword** | `Computer` | `ಕಂಪ್ಯೂಟರ್` | Standard conventional borrowing |
 | **Multi-Word Phrase** | `Good morning` | `ಗುಡ್ ಮಾರ್ನಿಂಗ್` | Preserves word sequence and spacing |
 | **Full Sentence** | `The school is open.` | `ದ ಸ್ಕೂಲ್ ಈಸ್ ಓಪನ್.` | Punctuation and structure retained |
 | **Proper Noun (City)** | `Bangalore` | `ಬ್ಯಾಂಗಲೋರ್` | Strict phonetic (vs. conventional `"ಬೆಂಗಳೂರು"`) |
 | **Personal Name** | `Bhuvanesh` | `ಭುವನೇಶ್` | Dedicated name transliteration handling |
-| **Protected Spans** | `https://example.com` | `https://example.com` | URLs, emails, and code spans preserved |
+| **Protected Spans** | `https://example.com` | `https://example.com` | URLs, emails, and code spans preserved verbatim |
 
 ---
 
 ## 🏗️ System Architecture & Pipeline
 
-NEXUS uses a modular NLP architecture designed for independent unit testing, benchmarking, and maintainability.
+NEXUS uses a modular NLP architecture designed for independent unit testing, real-time streaming, benchmarking, and safe adaptive updates.
 
 ```mermaid
 flowchart TD
@@ -102,135 +98,155 @@ flowchart TD
     J --> K[Final Kannada Transliteration Output]
 ```
 
-### Detailed Pipeline Stages
+### Detailed Pipeline Stages (`app/pipeline/orchestrator.py`)
 
-1. **Input Layer & Validation**: Verifies Latin-script input, checks boundary length limits, rejects empty inputs, and isolates protected spans (URLs, code, emails).
-2. **Preprocessing & Normalization**: Strips excessive whitespace while preserving semantic casing metadata and punctuation.
-3. **Tokenization / Segmentation**: Breaks input into sentences, words, subwords, and punctuation tokens.
-4. **Pronunciation Analysis (G2P)**: Maps graphemic patterns into phonetic representations using CMU Pronouncing Dictionary and G2P engines (e.g., `g2p-en` / `Phonetisaurus`).
-5. **Candidate Generation**: Generates viable Kannada-script representations combining lexicon lookups and phonetic rule synthesis.
-6. **Candidate Ranking & Selection**: Evaluates candidate validity using weighted acoustic, lexical, and contextual scoring.
-7. **Post-Processing & Output Normalization**: Enforces Unicode Kannada block consistency, handles virama / vowel-modifier rules, and reconstructs spacing and punctuation.
+1. **Unicode Normalization & Guardrails (`KannadaNormalizer`)**: Cleans whitespace, removes orphan zero-width characters while preserving valid ZWJ sequences, and normalizes Unicode to NFC.
+2. **Language & Script Detection (`LanguageDetector`)**: Classifies input as English (`en`), Romanized Kannada (`kn-Latn`), native Kannada (`kn`), or Code-Mixed (`mixed`), passing native Kannada through directly.
+3. **Akshara & Protected Span Tokenization (`AksharaTokenizer`)**: Segments text into transliterable words, punctuation, whitespace, and non-transliterable protected spans (URLs, emails, code tokens).
+4. **Tri-Branch Structural Intelligence (`TriBranchCoordinator`)**:
+   * **Branch 1 — Rule-Based & Sandhi Engine**: Applies phonetic mapping rules, Kannada Sandhi transformations (Lopa, Aadesha, Aagama), and Akshara orthographic validation (`PhoneticValidator`).
+   * **Branch 2 — STAIR Retrieval (`STAIRRetriever` & `StructuredToCTree`)**: Queries a hierarchical Table of Contents (ToC) tree via an inverted alias index (`0.98` confidence on exact alias match, `0.85` on prefix match), supporting zero-downtime hot updates (`register_verified_node`).
+   * **Branch 3 — Contextual Attention Engine**: Disambiguates polyphonic/context-dependent tokens and exposes the inference hook (`models/checkpoints/`) for upcoming neural model weights.
+5. **Candidate Fusion (`CandidateFusion`)**: Merges outputs across all three branches using Weighted Reciprocal Rank Fusion (RRF) with cross-branch consensus bonuses.
+6. **Confidence Calibration & Verification Routing (`ConfidenceScorer`, `VerificationRouter`)**:
+   * **High ($\ge 0.85$)**: `accept` — auto-resolved primary output.
+   * **Medium ($0.50 \le c < 0.85$)**: `alternatives` — primary output with top-3 ranked alternatives.
+   * **Low ($< 0.50$)**: `manual_verification` — flagged for user inspection.
+7. **Post-Processing & Output Reconstruction**: Reconstructs spacing, punctuation, and protected spans with final Kannada NFC normalization.
 
 ### 🖥️ End-to-End Pipeline Execution Trace
-
-The CLI execution trace below illustrates how an English token flows through each modular stage of the pipeline in real-time:
 
 ```text
 Enter English text: hello
 
-INPUT:
-hello
-
-VALIDATION:
-Input accepted
-
-NORMALIZATION:
-hello
-
-TOKENIZATION:
-['hello']
-
-PRONUNCIATION ANALYSIS:
-hello: no configured multi-letter pattern; individual-letter rules will be used
-
-CANDIDATE GENERATION:
-hello: dictionary, phonetic rules -> ಹೆಲ್ಲೋ
-
-CANDIDATE SELECTION:
-hello -> ಹೆಲ್ಲೋ (score 150, dictionary, phonetic rules)
-
-POST-PROCESSING:
-ಹೆಲ್ಲೋ
-
-FINAL OUTPUT:
-ಹೆಲ್ಲೋ
+INPUT:                  hello
+VALIDATION:             Input accepted
+NORMALIZATION:          hello
+TOKENIZATION:           ['hello']
+PRONUNCIATION ANALYSIS: hello -> [CMUdict / G2P phoneme sequence]
+CANDIDATE GENERATION:   hello: dictionary, phonetic rules -> ಹೆಲ್ಲೋ
+CANDIDATE SELECTION:    hello -> ಹೆಲ್ಲೋ
+POST-PROCESSING:        ಹೆಲ್ಲೋ
+FINAL OUTPUT:           ಹೆಲ್ಲೋ
 ```
 
 ---
 
-## 🧮 Proposed Hybrid Algorithmic Formulation
+## 🧮 Hybrid Algorithmic Formulation
 
-NEXUS employs a hybrid architecture pairing a high-precision lexicon dictionary with an adaptable phonetic rule engine.
-
-### 1. Candidate Generation Formula
-For any English token $w$, let $D(w)$ denote candidates from the curated dictionary and $R(w)$ denote candidates synthesized by phonetic rules:
+### 1. Candidate Generation
+For any English token $w$, let $D(w)$ denote candidates from the curated lexicon / STAIR ToC and $R(w)$ denote candidates synthesized by phonetic rules:
 
 $$C(w) = D(w) \cup R(w)$$
 
 If $C(w) = \emptyset$, the token is routed to the unknown-word fallback module.
 
-### 2. Candidate Scoring & Selection Formula
+### 2. Candidate Scoring & Selection
 Each candidate $k \in C(w)$ is evaluated using a weighted multi-factor objective:
 
 $$\text{Score}(k \mid w, \text{ctx}) = \alpha \cdot P(k, w) + \beta \cdot L(k, w) + \gamma \cdot X(k, \text{ctx})$$
 
 Where:
 * $P(k, w) \in [0, 1]$: Phonetic correspondence score between source sound units and candidate $k$.
-* $L(k, w) \in [0, 1]$: Lexical evidence score based on dictionary frequency and approved status.
+* $L(k, w) \in [0, 1]$: Lexical evidence score based on dictionary/STAIR frequency and verified status.
 * $X(k, \text{ctx}) \in [0, 1]$: Contextual fit score given surrounding tokens $\text{ctx}$.
-* $\alpha, \beta, \gamma \ge 0$: Non-negative weights tuned on validation data (for context-free baseline: $\gamma = 0, \alpha + \beta = 1$).
+* $\alpha, \beta, \gamma \ge 0$: Non-negative weights (context-free baseline: $\alpha = 0.5, \beta = 0.5, \gamma = 0.0$).
 
 ### 3. Selection & Fallback Decision
 $$k^* = \arg\max_{k \in C(w)} \text{Score}(k \mid w, \text{ctx})$$
 
 $$\text{Output}(w) = \begin{cases} k^* & \text{if } \text{Score}(k^* \mid w, \text{ctx}) \ge \tau \\ \text{Fallback}(w) & \text{if } \text{Score}(k^* \mid w, \text{ctx}) < \tau \end{cases}$$
 
-Where $\tau$ is the empirically calibrated confidence threshold.
+---
+
+## ⚙️ Backend Architecture (`app/` & `src/`)
+
+NEXUS runs a production FastAPI backend (`app/main.py`) with dual route mounting (`/api/v1/*` and `/api/*`) alongside the `src/` G2P engine (`src/api.py`, `src/pronunciation.py`, `src/phoneme_mapping.py`) and `nexus/` standalone stdlib CLI prototype.
+
+### 1. API & Real-Time Streaming (`app/api/v1/endpoints/`)
+* **Transliteration (`transliterate.py`, `stream.py`)**: REST single/batch endpoints and real-time WebSocket streaming (`/ws/transliterate`) emitting stage progress, token candidates, and completion events.
+* **Authentication (`auth.py`, `app/core/security.py`)**: JWT + bcrypt authentication, email verification flow, Google login auto-provisioning, and profile updates.
+* **Persistence (`history.py`, `phrases.py`, `user_settings.py`, `feedback.py`)**: Chat history, saved phrasebook CRUD, display preferences, and user correction logging.
+* **Evaluation (`evaluation.py`)**: Serves live benchmark reports and metrics to the frontend dashboard.
+
+### 2. Caching & Storage (`app/db/`)
+* **Hot Cache (`cache.py`)**: Async Redis cache (`REDIS_CACHE_TTL=86400`) with automatic in-memory LRU fallback when Redis is unavailable or in test mode.
+* **Database (`database.py`)**: Unified persistence supporting PostgreSQL (Supabase via `asyncpg`/`psycopg2`) with automatic local SQLite (`nexus.db`) fallback.
+
+### 3. Kafka Quarantine & 3-Gate Adaptive Learning (`app/adaptive_learning/`)
+User corrections are never written directly into the live dictionary. Instead, they flow through an asynchronous quarantine pipeline:
+* **Non-Blocking Producer (`QuarantineProducer`)**: Publishes raw user corrections (`<1ms`) to the Kafka topic `raw-corrections-quarantine` (with an in-memory buffer fallback for offline/dev environments).
+* **3-Gate Validation Worker (`QuarantineValidator`)**:
+  1. **Gate A — Phonetic & Orthographic Sanity**: Verifies legal Kannada Unicode/Akshara structure via `PhoneticValidator` and checks consonant skeletal overlap (`>= 0.35` or matching initial consonant) to reject spam or vandalism.
+  2. **Gate B — Multi-User Consensus**: Tracks distinct `session_id` confirmations and requires `consensus_threshold >= 2` before promotion.
+  3. **Gate C — STAIR ToC Slot Resolution**: Classifies verified terms into hierarchical paths (e.g., `geography/places/verified`, `culture/festivals/verified`, `lexicon/general/user_verified`).
+* **Knowledge Updater (`KnowledgeUpdater` & `stair-toc-sync`)**: Hot-updates the live `STAIRRetriever` ToC tree without restarting the server.
+
+---
+
+## 📱 Frontend Architecture (`frontend/`)
+
+Built with **React 18**, **Vite 6**, **Tailwind CSS 3**, and **Lucide Icons** around the **"Warm paper, living voice"** design system (`#F5F1EA` tactile paper canvas, strict 60/30/10 token discipline, and 1px borders at 8% ink).
+
+* **Chat Workspace (`pages/Chat.jsx`, `components/Orb.jsx`, `components/ChatMessage.jsx`)**:
+  * Connects to `/ws/transliterate` for live stage-by-stage token resolution.
+  * Features the 4-state **NEXUS Orb** (Idle, Typing, Thinking, Resolved), interlinear English-above-Kannada alignment, and protected-span integrity badges.
+* **Interactive Lab (`pages/Lab.jsx`)**:
+  * Live transliteration playground inspecting the fail-closed confidence threshold $\tau$ against backend pipeline weights ($\alpha=0.5, \beta=0.5, \gamma=0.0$).
+* **Evaluation Dashboard (`pages/Evaluation.jsx`)**:
+  * Displays CER, WER, Top-1/Top-3 Accuracy, and p50/p95 Latency pulled from backend benchmark runs.
+* **Features & Inspector Panel (`components/FeaturesPanel.jsx`, `components/TokenInspector.jsx`)**:
+  * **Proof**: Displays pipeline stage trace and candidate ranking scores.
+  * **Batch**: Multi-line batch transliteration with instant results.
+  * **Token Inspector**: Click any token to inspect its phonetic source, candidate list, and submit corrections.
+* **Navigation, Auth & Productivity (`pages/Auth.jsx`, `components/Sidebar.jsx`, `components/CommandPalette.jsx`, `components/SettingsModal.jsx`)**:
+  * Email/Google authentication, searchable/pinnable chat history, saved phrasebook, display preferences, and a `Ctrl+K` Command Palette.
+* **Design Specifications**: See [docs/frontend_design.md](docs/frontend_design.md) and [docs/NEXUS_Frontend_Design_Specification.md](docs/NEXUS_Frontend_Design_Specification.md).
 
 ---
 
 ## 💻 Repository Structure
 
-```
+```text
 NEXUS/
-├── app/                     # Production Modular FastAPI Engine & Services
-│   ├── api/                 # API routers, dependency injection & REST endpoints
-│   │   └── v1/endpoints/    # auth, transliterate, stream, history, phrases, feedback, evaluation
-│   ├── core/                # System settings, security (JWT/bcrypt), constants, telemetry
-│   ├── db/                  # SQLite fallback + Supabase PostgreSQL session management & caching
-│   ├── pipeline/            # 7-stage transliteration & tri-branch structural engine
-│   │   ├── extraction/      # Akshara segmentation & entity tokenization
-│   │   ├── preprocessor/    # Normalization, language detection, base phonetics
-│   │   ├── postprocessor/   # Weighted RRF Candidate Fusion, confidence scorer, verification
-│   │   └── structural_intelligence/ # Rule-based Sandhi, STAIR TOC retriever, Attention engine
-│   ├── adaptive_learning/   # Kafka quarantine buffer, 3-gate validation worker, knowledge updater
-│   └── main.py              # Application entrypoint & WebSocket handler
-├── frontend/                # Production React + Vite Single Page Application
-│   ├── src/components/      # Orb, CommandPalette, FeaturesPanel, Sidebar, Navbar, Settings
-│   ├── src/pages/           # Chat, Lab (Interactive Transliteration), Evaluation (Benchmark metrics)
-│   ├── src/services/api.js  # Unified API client bridging backend endpoints & WebSockets
-│   └── tailwind.config.js   # "Warm paper, living voice" design tokens
-├── eval/                    # Automated Benchmarking Harness & Evaluation Dataset
-│   ├── benchmark.py         # CER, WER, Top-1/Top-3 accuracy & p50/p95 latency profiler
-│   ├── data/                # Kannada transliteration evaluation pairs
-│   └── results/             # Generated JSON evaluation reports
-├── tests/                   # 63 unit, integration, and live smoke test suites
-│   ├── smoke_test_live.py   # Live end-to-end service verification script
-│   └── test_*.py            # Modular test cases covering all pipeline components
-├── data/                    # Corpus datasets, IndicCorp subsets & lexicons
-├── docs/                    # Design specifications & system architecture guides
-├── Dockerfile               # Containerization definition for backend
-├── docker-compose.yml       # Full stack local orchestration (Postgres, Redis, Kafka, API)
-├── main.py                  # CLI execution trace runner
-├── run_tests.py             # One-click test runner
-├── requirements.txt         # Merged backend and evaluation dependencies
-└── README.md                # Comprehensive documentation
+├── app/                              # Modular FastAPI Backend & Adaptive Learning
+│   ├── adaptive_learning/            # Kafka QuarantineProducer, 3-Gate QuarantineValidator, KnowledgeUpdater
+│   ├── api/v1/endpoints/             # auth, transliterate, stream, history, phrases, feedback, evaluation, health
+│   ├── core/                         # Config, constants (thresholds/Unicode), JWT/bcrypt security, telemetry
+│   ├── db/                           # PostgreSQL/SQLite persistence & Redis/LRU hot cache
+│   ├── pipeline/                     # 7-stage orchestrator: extraction, preprocessor, postprocessor, structural_intelligence (STAIR, Sandhi, Attention)
+│   ├── schemas/                      # Pydantic request/response, auth, chat, and feedback models
+│   ├── workers/                      # Background quarantine worker entrypoint
+│   └── main.py                       # FastAPI app & WebSocket server
+├── src/                              # Core G2P & Phoneme Mapping Engine
+│   ├── pronunciation.py              # CMUdict + g2p-en + NLTK pronunciation analyzer
+│   ├── phoneme_mapping.py            # ARPAbet-to-Kannada phonetic mapping
+│   ├── candidate_generator.py        # Dictionary & phoneme candidate synthesis
+│   ├── candidate_ranker.py           # Multi-factor candidate ranking
+│   ├── transliteration.py            # Streaming pipeline orchestrator
+│   └── api.py                        # FastAPI REST & normalized WebSocket server
+├── nexus/                            # Standalone Python stdlib CLI prototype
+├── frontend/                         # React 18 + Vite + Tailwind CSS SPA
+│   ├── src/components/               # Orb, ChatMessage, FeaturesPanel, TokenInspector, Sidebar, CommandPalette, SettingsModal
+│   ├── src/pages/                    # Chat, Lab, Evaluation, Auth
+│   └── src/services/                 # api.js, stream.js, text.js
+├── eval/                             # Automated Benchmarking Harness
+│   ├── benchmark.py                  # CER, WER, Top-1/Top-3 Accuracy & p50/p95 Latency profiler
+│   ├── run_eval.py                   # G2P dataset evaluation runner
+│   ├── data/                         # kannada_benchmark.json
+│   └── results/                      # Generated JSON benchmark reports
+├── tests/                            # Unit, Integration & Live Smoke Tests
+│   ├── smoke_test_live.py            # End-to-end live server smoke tests
+│   └── test_*.py                     # Pipeline, STAIR, Kafka quarantine, G2P, API, Auth & WebSocket tests
+├── data/                             # Corpus datasets & lexicons
+├── docs/                             # Design specifications & architecture documentation
+├── Dockerfile                        # Backend container definition
+├── docker-compose.yml                # Full-stack local orchestration (API, Postgres, Redis, Kafka)
+├── main.py                           # CLI execution trace runner
+├── run_tests.py                      # Unified test runner
+├── requirements.txt                  # Python dependencies
+└── README.md                         # Project documentation
 ```
-
----
-
-## 📱 User Interface (Frontend)
-
-NEXUS features a tactile, responsive UI designed around the **"Warm paper, living voice"** design system:
-* **Tactile Paper Canvas**: `#F5F1EA` paper background with procedural grain texture, strict 60/30/10 token discipline, and 1px borders at 8% ink.
-* **The Living Voice (NEXUS Orb)**: Primary interactive control with 4 distinct states (Idle breathing, Typing ripple, Thinking with orbiting stage particles, and Resolved emerald pulse).
-* **Interactive Lab & Playground**: Dedicated live testing playground with real-time stage inspectability and token resolution.
-* **Evaluation Dashboard**: Live benchmark visualization showing CER, WER, accuracy metrics, and latency percentiles.
-* **Batch Transliteration**: Multi-line and tabular transliteration processing with instant export.
-* **Protected-Span Integrity**: Visual `#EFEBE2` badge with lock glyph and verified SHA-256 byte-exact match for URLs, emails, and code snippets.
-* **Full Specification**: See [docs/frontend_design.md](docs/frontend_design.md) and [docs/NEXUS_Frontend_Design_Specification.md](docs/NEXUS_Frontend_Design_Specification.md).
-
 
 ---
 
@@ -238,15 +254,15 @@ NEXUS features a tactile, responsive UI designed around the **"Warm paper, livin
 
 | Domain | Tool / Library | Purpose |
 | :--- | :--- | :--- |
-| **Backend Framework** | FastAPI, Uvicorn, WebSockets | Async REST endpoints and keystroke streaming |
-| **Frontend Framework** | React 19, Vite, Tailwind CSS, Lucide | Modern, performant UI with custom design system |
-| **Language** | Python 3.10+ | Core language for development and evaluation |
-| **Text & Unicode** | `unicodedata`, `regex` | Unicode normalization (NFC) & Akshara syllabic token handling |
-| **Data & Storage** | SQLAlchemy, PostgreSQL (Supabase), SQLite | Unified fallback persistence for auth, history, and phrases |
-| **Caching & Streaming**| In-memory LRU, Redis, Kafka | Real-time keystroke caching and quarantine learning queue |
-| **Evaluation Metrics** | `editdistance`, `jiwer`, Custom Levenshtein | Character Error Rate (CER), Word Error Rate (WER), Latency |
-| **Testing** | `unittest`, `pytest`, `httpx` | Automated unit, integration, and live smoke test suites |
-| **Containerization** | Docker, Docker Compose | Reproducible production and local deployment |
+| **Backend API** | FastAPI, Uvicorn, WebSockets | Async REST endpoints and real-time keystroke streaming |
+| **Frontend UI** | React 18, Vite 6, Tailwind CSS 3, Lucide | Responsive SPA with custom Warm Paper design system |
+| **Phonetics & G2P** | `cmudict`, `g2p-en`, `nltk` | English grapheme-to-phoneme conversion & syllable mapping |
+| **Unicode & Text** | `unicodedata`, `regex` | NFC normalization & Akshara syllabic tokenization |
+| **Persistence** | SQLAlchemy, PostgreSQL (`asyncpg`/`psycopg2`), SQLite | Unified user, history, phrasebook, and feedback storage |
+| **Caching & Streaming** | Redis, In-memory LRU, Kafka (`aiokafka`) | Low-latency caching, telemetry, and 3-gate quarantine queue |
+| **Security** | JWT, `bcrypt` | Password hashing, token auth, and email/Google verification |
+| **Evaluation & Testing** | `editdistance`, `jiwer`, `unittest`, `pytest`, `httpx` | CER/WER/Latency benchmarking and automated regression suites |
+| **Containerization** | Docker, Docker Compose | Reproducible multi-service local and production deployment |
 
 ---
 
@@ -260,7 +276,6 @@ cd Nexus
 
 ### 2. Set Up a Virtual Environment & Install Dependencies
 ```bash
-# Set up Python virtual environment
 python -m venv venv
 
 # Windows (PowerShell)
@@ -269,16 +284,20 @@ python -m venv venv
 # Linux / macOS
 source venv/bin/activate
 
-# Install dependencies
 pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+*(Optional for offline G2P demos)* Pre-download NLTK corpora:
+```bash
+python -m nltk.downloader averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
 ```
 
 ### 3. Start the FastAPI Backend Server
 ```bash
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-API docs available at: `http://127.0.0.1:8000/docs`
+Interactive API docs: `http://127.0.0.1:8000/docs`
 
 ### 4. Start the React Frontend
 ```bash
@@ -286,19 +305,25 @@ cd frontend
 npm install
 npm run dev
 ```
-Open your browser at: `http://localhost:5173`
+Open in browser: `http://localhost:5173`
 
-### 5. Run the Test Suites
+### 5. Run with Docker Compose *(Optional Full Stack: API + Postgres + Redis + Kafka)*
 ```bash
-# Run all 63 unit and integration tests
-python run_tests.py
-
-# Run live smoke tests against running server
-python tests/smoke_test_live.py
+docker compose up --build
 ```
 
-### 6. Run the Benchmark Evaluation
+### 6. Run Tests & Benchmarks
 ```bash
+# Run unit & integration test suite
+python run_tests.py
+
+# Run pytest across all test modules
+pytest tests/
+
+# Run live smoke tests (requires backend running on port 8000)
+python tests/smoke_test_live.py
+
+# Run benchmark evaluation
 python eval/benchmark.py
 ```
 
@@ -310,18 +335,15 @@ python eval/benchmark.py
 1. **Character Error Rate (CER)**: Normalized Levenshtein distance at character level:
    $$\text{CER} = \frac{S + D + I}{N}$$
 2. **Word Error Rate (WER)**: Token-level substitution, deletion, and insertion rate.
-3. **Exact Match Accuracy (EMA)**: Proportion of predictions identical to the preferred reference.
-4. **Qualitative Phonetic Accuracy**: Human inspection of pronunciation fidelity on ambiguous samples.
-5. **Latency (Median & p95)**: Inference responsiveness per token and per sentence.
+3. **Top-1 & Top-3 Accuracy**: Exact match against reference Kannada renderings.
+4. **Latency (p50 & p95)**: Inference responsiveness per token and per sentence.
 
 ### Evaluation Test Set Categories
 * Common vocabulary with regular phonetic spelling.
 * Words with silent letters and irregular English orthography (`"knife"`, `"doubt"`).
 * Vowel digraphs and polyphonic consonants (`"ch"`, `"th"`, `"ph"`).
-* Multi-syllable and compound words.
-* Full sentences with punctuation and contractions.
-* Personal, geographical, and organizational proper nouns.
-* Technical and academic vocabulary.
+* Multi-syllable words, full sentences, punctuation, and protected spans.
+* Personal, geographical, and organizational proper nouns (STAIR ToC entities).
 * Out-of-vocabulary (OOV) and low-confidence test cases.
 
 ---
@@ -330,44 +352,30 @@ python eval/benchmark.py
 
 | Error Category | Root Cause | Diagnostic & Mitigation Strategy |
 | :--- | :--- | :--- |
-| **G2P Mismatch** | English spelling incorrectly mapped to phonemes | Review phonetic transcription in pronunciation module |
-| **P2G Mismatch** | Correct phonemes rendered with wrong Kannada glyphs | Audit Kannada orthographic synthesis mapping table |
-| **Syllabification Defect** | Misplaced consonant clusters or missing virama | Inspect conjunct formation and halant (`್`) placement |
-| **Lexicon Divergence** | System overrides preferred conventional spelling | Adjust lexical weight $\beta$ relative to phonetic weight $\alpha$ |
-| **Contextual Error** | Polyphonic word misclassified | Incorporate local bi-gram / n-gram context features |
-| **Unicode Malformation** | Malformed combining character sequence | Enforce NFC normalization via `unicodedata.normalize('NFC', text)` |
+| **G2P Mismatch** | English spelling incorrectly mapped to phonemes | Review CMUdict/`g2p-en` transcription in `src/pronunciation.py` |
+| **P2G Mismatch** | Correct phonemes rendered with wrong Kannada glyphs | Audit phoneme-to-Kannada mapping table in `src/phoneme_mapping.py` |
+| **Syllabification Defect** | Misplaced consonant clusters or missing virama | Inspect conjunct formation and halant (`್`) validation in `PhoneticValidator` |
+| **Lexicon / STAIR Divergence** | System overrides preferred conventional spelling | Adjust RRF fusion weights or register canonical node in `STAIRRetriever` |
+| **Contextual Error** | Polyphonic word misclassified | Incorporate local context features in Attention Branch (`models/checkpoints/`) |
+| **Unicode Malformation** | Malformed combining character sequence | Enforce NFC normalization via `KannadaNormalizer.normalize()` |
 
 ---
 
-## 📅 Development Roadmap & Milestones
+## 📅 Development Status & Roadmap
 
-| Phase | Milestone | Duration | Target Deliverables |
+| Phase | Milestone | Status | Summary |
 | :---: | :--- | :---: | :--- |
-| **Phase 1** | Scope & Setup | Week 1 | Repository setup, documentation, development environment |
-| **Phase 2** | Data Audit & Acquisition | Week 2 | Transliteration corpus acquisition, licence review, data inventory |
-| **Phase 3** | Data Preparation | Week 3 | Data cleaning, Unicode validation, train/val/test splits |
-| **Phase 4** | Baseline Development | Week 4 | Simple rule-based G2P mapping, initial CER/WER benchmark |
-| **Phase 5** | Core Modules | Weeks 5–6 | Pronunciation analyzer, candidate generator, ranking engine |
-| **Phase 6** | Integration & Testing | Week 7 | Pipeline assembly, unit tests, edge-case and regression tests |
-| **Phase 7** | Evaluation & Demo | Week 8 | Final evaluation report, held-out benchmarking, Streamlit prototype |
-
----
-
-## 🔮 Future Enhancements (Phase 2)
-
-Following successful validation of the core English-to-Kannada engine, NEXUS may be expanded to support:
-* **Multilingual Input Handling**: Robust handling of code-mixed text and non-English Latin words.
-* **Noisy Text Resolution**: Graceful handling of phonetic typos, SMS lingo, and informal spellings.
-* **Cross-Script Normalization**: Support for reverse transliteration and Romanized Kannada (Kanglish).
-* **Named Entity Recognition (NER)**: Automated entity detection for context-aware name vs. word disambiguation.
-* **Low-Latency REST API**: Containerized microservice deployment for external integrations.
+| **Phase 1–2** | Foundation & Core Engine | ✅ Done | Preprocessing, Akshara tokenizer, G2P, Sandhi & Phonetic rules, STAIR ToC retriever |
+| **Phase 3–4** | Fusion, Streaming & Caching | ✅ Done | Weighted RRF fusion, confidence routing, Redis/LRU cache, WebSocket streaming |
+| **Phase 5** | Adaptive Learning Loop | ✅ Done | Kafka quarantine producer, 3-gate validation worker, live STAIR ToC hot-updates |
+| **Phase 6** | Full-Stack Bridge & Eval | ✅ Done | React 18 SPA (Chat, Lab, Evaluation, Batch, Auth), Postgres/SQLite DB, `eval/benchmark.py`, test suites |
+| **Phase 7** | Custom ML Model Integration | 🔄 Next | Hook trained neural weights into `model_runner.py`, calibrate fusion weights, benchmark CER/WER |
 
 ---
 
 ## 👥 Project Team & Academic Governance
 
 * **Project**: NEXUS
-* **Author / Developer**: J Bhuvanesh, S.Md.Naqeeb, Nitin S
-* **Under the Guidance of**: Dr.Girish L  
-* **Department**: AI & ML, AI & DS  
-* **Date**: October 2026  
+* **Authors / Developers**: J Bhuvanesh, S. Md. Naqeeb, Nitin S
+* **Under the Guidance of**: Dr. Girish L
+* **Department**: AI & ML, AI & DS

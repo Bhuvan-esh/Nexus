@@ -42,6 +42,8 @@ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: O
     }))
 
     # Stage 3: Tokenization & Protected Spans
+    lang_hint = source_lang if source_lang == "kn-Latn" else "en"
+
     tokens = AksharaTokenizer.tokenize_text(normalized)
     tok_ms = max(1, int((time.perf_counter() - start_time) * 1000))
     await websocket.send_text(json.dumps({
@@ -59,8 +61,12 @@ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: O
 
     for idx, token_data in enumerate(tokens):
         val = token_data["value"]
+        if token_data.get("type") == "whitespace":
+            processed_words.append(val)
+            continue
+
         if not token_data.get("transliterable", False):
-            # Protected span or whitespace
+            # Protected span (URL, email, number, punctuation)
             is_url = "://" in val or "www." in val
             is_num = val.isdigit()
             kind = "url" if is_url else ("number" if is_num else "punctuation")
@@ -81,7 +87,8 @@ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: O
         eval_result = orchestrator.coordinator.evaluate_token(
             token=val,
             sentence_tokens=word_tokens,
-            token_index=word_idx
+            token_index=word_idx,
+            language=lang_hint
         )
         fused = CandidateFusion.fuse(eval_result)
         p_text, p_conf, c_tier, a_tier, alts = VerificationRouter.route(fused)
@@ -144,7 +151,7 @@ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: O
         "totalMs": total_ms,
         "summary": {
             "tokens": len(token_results),
-            "protected": sum(1 for t in tokens if not t.get("transliterable")),
+            "protected": sum(1 for t in tokens if t.get("type") != "whitespace" and not t.get("transliterable")),
             "altered": 0,
             "low_confidence": sum(1 for t in token_results if not t["confident"])
         }

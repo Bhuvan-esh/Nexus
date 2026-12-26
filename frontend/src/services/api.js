@@ -41,6 +41,23 @@ export async function transliterateBatch(texts) {
   return await res.json();
 }
 
+export async function transliteratePdf(file, sourceLanguage = null) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (sourceLanguage) {
+    formData.append("source_language", sourceLanguage);
+  }
+  const res = await fetch(`${BASE_URL}/api/transliterate/pdf`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "PDF transliteration failed");
+  }
+  return await res.json();
+}
+
 export async function getEvaluationMetrics() {
   try {
     const res = await fetch(`${BASE_URL}/api/evaluation/metrics`);
