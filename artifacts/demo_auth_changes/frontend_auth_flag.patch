@@ -1,0 +1,163 @@
+--- artifacts/demo_auth_changes/original/App.jsx	2026-12-26 11:09:33.757835727 +0530
++++ frontend/src/App.jsx	2026-12-26 11:09:34.396797437 +0530
+@@ -10,10 +10,12 @@
+ import { streamTransliteration } from "./services/stream";
+ import { joinTokenText } from "./services/text";
+ import { getCurrentUser } from "./services/api";
++import { AUTH_ENABLED, DEMO_USER } from "./config";
+ 
+ export default function App() {
+-  // Auth State
++  // Auth State (with AUTH_ENABLED off, the app opens directly as a local demo user)
+   const [currentUser, setCurrentUser] = useState(() => {
++    if (!AUTH_ENABLED) return DEMO_USER;
+     try {
+       const savedUser = localStorage.getItem("nexus_user");
+       return savedUser ? JSON.parse(savedUser) : null;
+@@ -95,6 +97,7 @@
+ 
+   // Verify auth session on load
+   useEffect(() => {
++    if (!AUTH_ENABLED) return;
+     if (authToken && !currentUser) {
+       getCurrentUser(authToken).then((res) => {
+         if (res?.user) {
+@@ -491,8 +494,8 @@
+     setInspectedToken((prev) => (prev ? { ...prev, kannada: candidateKannada } : null));
+   };
+ 
+-  // If user is not authenticated, show real login / signup
+-  if (!currentUser || !authToken) {
++  // If user is not authenticated, show real login / signup (only when AUTH_ENABLED)
++  if (AUTH_ENABLED && (!currentUser || !authToken)) {
+     return <Auth onAuthSuccess={handleAuthSuccess} />;
+   }
+ 
+@@ -586,6 +589,7 @@
+         authToken={authToken}
+         onUpdateUser={handleUpdateUser}
+         onLogout={handleLogout}
++        authEnabled={AUTH_ENABLED}
+         displayPreferences={displayPreferences}
+         onUpdateDisplayPreferences={setDisplayPreferences}
+       />
+--- artifacts/demo_auth_changes/original/SettingsModal.jsx	2026-12-26 11:09:33.757982143 +0530
++++ frontend/src/components/SettingsModal.jsx	2026-12-26 11:09:50.117702622 +0530
+@@ -21,6 +21,7 @@
+   authToken,
+   onUpdateUser,
+   onLogout,
++  authEnabled = true,
+   displayPreferences = {
+     showPipeline: true,
+     showConfidenceFlags: true,
+@@ -130,7 +131,16 @@
+           </div>
+         )}
+ 
+-        {/* 1. Profile Section */}
++        {/* Local demo mode notice (authentication disabled) */}
++        {!authEnabled && (
++          <div className="flex items-center gap-2 p-3 rounded-lg bg-paper border border-ink/8 text-xs text-ink/70">
++            <ShieldCheck className="w-4 h-4 text-accent flex-shrink-0" />
++            <span>Local demo mode: no login required. Accounts and Google sign-in are deferred to a future version.</span>
++          </div>
++        )}
++
++        {/* 1. Profile Section (authentication only) */}
++        {authEnabled && (
+         <form onSubmit={handleSaveProfile} className="space-y-4">
+           <div className="flex items-center gap-4 p-3 bg-paper rounded-xl border border-ink/8">
+             <div className="w-12 h-12 rounded-full bg-accent text-card font-serif font-bold text-xl flex items-center justify-center shadow-xs">
+@@ -193,6 +203,7 @@
+             </button>
+           </div>
+         </form>
++        )}
+ 
+         {/* 2. Display Toggles (§3.F.5) */}
+         <div className="p-3.5 bg-paper rounded-xl border border-ink/8 space-y-3 text-xs">
+@@ -274,7 +285,8 @@
+           </div>
+         </div>
+ 
+-        {/* 3. System Architecture Card */}
++        {/* 3. System Architecture Card (account storage / e-mail: authentication only) */}
++        {authEnabled && (
+         <div className="p-3 bg-code/50 rounded-xl border border-ink/8 space-y-2 text-[11px] font-mono text-ink/70">
+           <div className="flex items-center justify-between">
+             <span className="flex items-center gap-1.5 font-semibold text-ink">
+@@ -291,8 +303,10 @@
+             <span className="text-protected font-bold">Gmail SMTP (Active)</span>
+           </div>
+         </div>
++        )}
+ 
+-        {/* 4. Session & Logout Area */}
++        {/* 4. Session & Logout Area (authentication only) */}
++        {authEnabled && (
+         <div className="pt-3 border-t border-ink/8 flex items-center justify-between">
+           <div>
+             <span className="text-xs font-semibold text-ink block">Session Actions</span>
+@@ -310,6 +324,7 @@
+             Log Out
+           </button>
+         </div>
++        )}
+       </div>
+     </div>
+   );
+--- artifacts/demo_auth_changes/original/Sidebar.jsx	2026-12-26 11:09:33.758074469 +0530
++++ frontend/src/components/Sidebar.jsx	2026-12-26 11:10:02.156953482 +0530
+@@ -1,4 +1,5 @@
+ import React, { useState, useMemo } from "react";
++import { AUTH_ENABLED } from "../config";
+ import {
+   Plus,
+   Search,
+@@ -316,7 +317,7 @@
+               <button
+                 onClick={onOpenSettings}
+                 className="w-8 h-8 rounded-full bg-accent/15 text-accent font-bold text-xs flex items-center justify-center hover:scale-105 transition-transform"
+-                title="Settings & Profile"
++                title={AUTH_ENABLED ? "Settings & Profile" : "Settings"}
+               >
+                 {currentUser?.username?.[0]?.toUpperCase() || "U"}
+               </button>
+@@ -580,7 +581,7 @@
+                 <button
+                   onClick={onOpenSettings}
+                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
+-                  title="Open Settings & Profile"
++                  title={AUTH_ENABLED ? "Open Settings & Profile" : "Open Settings"}
+                 >
+                   <div className="w-7 h-7 rounded-full bg-accent text-card font-serif font-bold text-xs flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                     {currentUser?.username?.[0]?.toUpperCase() || "U"}
+@@ -598,7 +599,7 @@
+                 <button
+                   onClick={onOpenSettings}
+                   className="p-1.5 rounded-lg text-ink/40 hover:text-ink hover:bg-paper transition-colors"
+-                  title="Settings & Log Out"
++                  title={AUTH_ENABLED ? "Settings & Log Out" : "Settings"}
+                 >
+                   <Settings className="w-4 h-4" />
+                 </button>
+--- artifacts/demo_auth_changes/original/CommandPalette.jsx	2026-12-26 11:09:33.758176526 +0530
++++ frontend/src/components/CommandPalette.jsx	2026-12-26 11:10:02.156414760 +0530
+@@ -1,4 +1,5 @@
+ import React, { useState, useEffect, useRef } from "react";
++import { AUTH_ENABLED } from "../config";
+ import {
+   Search,
+   Plus,
+@@ -123,8 +124,8 @@
+     {
+       id: "open-settings",
+       category: "Settings",
+-      title: "Settings & Profile",
+-      subtitle: "Update username, view DB status, or sign out",
++      title: AUTH_ENABLED ? "Settings & Profile" : "Settings",
++      subtitle: AUTH_ENABLED ? "Update username, view DB status, or sign out" : "Display preferences and confidence flags",
+       icon: Settings,
+       run: () => {
+         onOpenSettings();

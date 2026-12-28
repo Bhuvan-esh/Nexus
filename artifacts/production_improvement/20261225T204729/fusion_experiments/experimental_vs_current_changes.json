@@ -1,0 +1,74 @@
+[
+ {
+  "english": "reticulata",
+  "gold": "ರೆಟಿಕುಲೇಟ",
+  "in_lexicon": false,
+  "current_weights": "ರೆಟಿಕ್ಯುಲಾಟಾ",
+  "experimental_weights": "ರೇತಿಕುಲತ",
+  "outcome": "neutral"
+ },
+ {
+  "english": "fiaba",
+  "gold": "ಫಿಯಾಬ",
+  "in_lexicon": false,
+  "current_weights": "ಫಿಯಾಬಾ",
+  "experimental_weights": "ಫಿಯಾಬ",
+  "outcome": "correction"
+ },
+ {
+  "english": "Prahlad",
+  "gold": "ಪ್ರಹ್ಲಾದ್",
+  "in_lexicon": true,
+  "current_weights": "ಪ್ರಹ್ಲಾದ್",
+  "experimental_weights": "ಪ್ರಹ್ಲಾದ",
+  "outcome": "regression"
+ },
+ {
+  "english": "Pan",
+  "gold": "ಪ್ಯಾನ್",
+  "in_lexicon": true,
+  "current_weights": "ಪಾನ್",
+  "experimental_weights": "ಪ್ಯಾನ್",
+  "outcome": "correction"
+ },
+ {
+  "english": "Estrogen",
+  "gold": "ಈಸ್ಟ್ರೊಜೆನ್",
+  "in_lexicon": true,
+  "current_weights": "ಈಸ್ಟ್ರೊಜೆನ್",
+  "experimental_weights": "ಈಸ್ಟ್ರೋಜೆನ್",
+  "outcome": "regression"
+ },
+ {
+  "english": "Ganymede",
+  "gold": "ಗ್ಯಾನಿಮೀಡ್",
+  "in_lexicon": false,
+  "current_weights": "ಗ್ಯಾನಿಮಿಡ್",
+  "experimental_weights": "ಗ್ಯಾನಿಮೀಡ್",
+  "outcome": "correction"
+ },
+ {
+  "english": "Corona",
+  "gold": "ಕೊರೊನಾ",
+  "in_lexicon": true,
+  "current_weights": "ಕೊರೋನಾ",
+  "experimental_weights": "ಕೊರೊನಾ",
+  "outcome": "correction"
+ },
+ {
+  "english": "Priyank",
+  "gold": "ಪ್ರಿಯಾಂಕ್",
+  "in_lexicon": true,
+  "current_weights": "ಪ್ರಿಯಾಂಕ್",
+  "experimental_weights": "ಪ್ರಿಯಾಂಕ",
+  "outcome": "regression"
+ },
+ {
+  "english": "Rishabh",
+  "gold": "ರಿಷಭ್",
+  "in_lexicon": true,
+  "current_weights": "ರಿಷಭ್",
+  "experimental_weights": "ರಿಷಬ್",
+  "outcome": "regression"
+ }
+]

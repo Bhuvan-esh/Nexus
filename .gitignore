@@ -87,3 +87,19 @@ PRISM/datasets/aksharantar/
 
 # These are Git LFS pointer files, not corpus payloads. The payloads are unavailable.
 data/corpus/*.parquet
+
+# Added 2026-12-26 (final submission audit)
+# Local env files in any folder (.env.* above already covers them; listed explicitly)
+**/.env.local
+# Key and certificate material
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+# Pickled engine evaluations: large, regenerable, and unsafe to load from untrusted sources
+artifacts/**/*.pkl
+# Local SQLite journals
+*.sqlite
+*.sqlite3

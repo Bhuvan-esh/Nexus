@@ -16,6 +16,21 @@
   the candidates' mean pseudo-log-likelihoods ``s``; 1 for PRISM's favourite,
   smaller for less plausible spellings. ``T`` is a tuned temperature.
 
+Support-aware STAIR evidence (v1.0, off when ``stair_support_beta = 0``): an
+*attested* spelling (corpus gloss, not curated) is discounted when its support
+is weak and Kannada writers rarely use it compared with the most-used
+candidate in the pool::
+
+    s = min(1, log(1 + attestations) / log(1 + 20))           # attestation support
+    u = log(1 + freq(spelling)) / log(1 + max freq in pool)    # relative corpus usage
+    L' = L * u ** (beta * (1 - s))        ("power" mode)
+    L' = L * (s + (1 - s) * u ** beta)    ("linear" mode)
+
+Strong attestations (s -> 1) and spellings that are themselves the most used
+(u = 1) are unchanged; verified and exonym entries are never discounted.
+Example: Einstein -> ಐನ್ಸೆನ್ is attested twice (2 of 4 glosses) but used 3 times
+in the corpus, while ಐನ್ಸ್ಟೈನ್ is used 243 times.
+
 Engines that are unavailable (PRISM checkpoint missing, nothing retrieved for
 this word is *not* "unavailable") drop out and the remaining weights are
 renormalized. Ties are broken by L, then P, then the candidate text, so the
@@ -55,6 +70,12 @@ class FusionWeights:
     # candidate's phonetic plausibility P, so a frequent but unrelated Kannada
     # word cannot win on frequency or fluency alone.
     gate_by_phonetic: bool = True
+    # Support-aware STAIR evidence (see module docstring). 0 = original behaviour.
+    stair_support_beta: float = 0.0
+    stair_support_mode: str = "power"
+    # Only competitors at least this phonetically plausible (relative phonetic
+    # score) count for the usage ratio; 0 = every candidate in the pool.
+    stair_support_min_p: float = 0.0
     provenance: Dict[str, Any] = field(default_factory=lambda: {"status": "untuned baseline"})
 
     @classmethod
@@ -87,6 +108,19 @@ def _char_similarity(a: str, b: str) -> float:
             current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
         previous = current
     return max(0.0, 1.0 - previous[-1] / max(len(a), len(b)))
+
+
+ATTESTATION_SATURATION = 20
+
+
+def _support_discount(l: float, attestations: int, frequency: int, frequency_max: int, w: "FusionWeights") -> float:
+    if frequency_max <= 0:
+        return l
+    support = min(1.0, math.log1p(max(0, attestations)) / math.log1p(ATTESTATION_SATURATION))
+    usage = min(1.0, math.log1p(frequency) / math.log1p(frequency_max))
+    if w.stair_support_mode == "linear":
+        return l * (support + (1.0 - support) * usage ** w.stair_support_beta)
+    return l * usage ** (w.stair_support_beta * (1.0 - support))
 
 
 class CandidateFusion:
@@ -167,6 +201,13 @@ class CandidateFusion:
         prism_max = max((prism_scores.get(t, -math.inf) for t in stats), default=-math.inf)
         frequency_available = use_stair and bool(frequency_counts)
         frequency_max = max((frequency_counts.get(t, 0) for t in stats), default=0)
+        support_max = frequency_max
+        if w.stair_support_beta > 0 and w.stair_support_min_p > 0 and best_phonetic > 0:
+            # Usage is compared with phonetically plausible competitors only, so a
+            # frequent but unrelated word (CEAT -> ಸೀಟ್ "seat") cannot discount evidence.
+            support_max = max([frequency_counts.get(t, 0) for t in stats
+                               if t in stair_scores or phonetic_scores.get(t, 0.0) / best_phonetic >= w.stair_support_min_p]
+                              or [0])
 
         for text, item in stats.items():
             if text in phonetic_scores and best_phonetic > 0:
@@ -179,6 +220,9 @@ class CandidateFusion:
             else:
                 p = 0.0
             l = stair_scores.get(text, 0.0) if use_stair else 0.0
+            if l and w.stair_support_beta > 0 and stair_detail.get(text, {}).get("tier") == "attested":
+                l = _support_discount(l, stair_detail[text].get("evidence_count", 0), frequency_counts.get(text, 0),
+                                      support_max, w)
             if text in stair_detail and use_stair:
                 item["provenance"]["stair"] = {**stair_detail[text], "confidence": round(l, 4)}
             x = 0.0

@@ -85,6 +85,14 @@ MATRA = {
     "e": "ೆ", "ee": "ೇ", "ai": "ೈ", "o": "ೊ", "oo": "ೋ", "au": "ೌ",
 }
 
+# Kannada words end in a vowel. Romanized Indian names and place names often drop
+# it (Sagar -> ಸಾಗರ, Kovind -> ಕೋವಿಂದ, Basavaraj -> ಬಸವರಾಜ; -ur/-ul place names
+# take -u: Kittur -> ಕಿತ್ತೂರು). A word-final consonant therefore also gets the
+# inherent vowel and, after r/l, -u as penalized options (virama stays the default).
+# Penalties chosen on the train split (eval/candidate_analysis.py), never on dev/test.
+FINAL_INHERENT_A_PENALTY = 1.3
+FINAL_U_PENALTY = 1.5
+
 _CONSONANT_KEYS = sorted(CONSONANTS, key=len, reverse=True)
 _VOWEL_KEYS = sorted(VOWELS, key=len, reverse=True)
 _WORD = re.compile(r"^[a-z]+$")
@@ -149,6 +157,11 @@ def parse(word: str) -> list[Unit]:
         else:
             units.append(Unit("C", tuple(options), consonant))
         i += len(consonant)
+    if len(units) >= 2 and units[-1].kind == "C":
+        options = [("", 0.0), ("a", FINAL_INHERENT_A_PENALTY)]
+        if units[-1].latin in ("r", "l"):
+            options.append(("u", FINAL_U_PENALTY))
+        units.append(Unit("V", tuple(options), ""))
     return units
 
 

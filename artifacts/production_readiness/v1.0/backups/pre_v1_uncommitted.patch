@@ -1,0 +1,535 @@
+diff --git a/app/api/v1/endpoints/stream.py b/app/api/v1/endpoints/stream.py
+index 97e34be..8da373b 100644
+--- a/app/api/v1/endpoints/stream.py
++++ b/app/api/v1/endpoints/stream.py
+@@ -4,12 +4,10 @@ import hashlib
+ from typing import Optional, List, Dict, Any
+ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+ from starlette.concurrency import run_in_threadpool
+-from app.core.constants import LanguageCode
+ from app.pipeline.orchestrator import orchestrator
+ from app.db.cache import cache
+ from app.core.telemetry import telemetry
+ from app.pipeline.preprocessor.normalizer import KannadaNormalizer
+-from app.pipeline.preprocessor.language_detector import LanguageDetector
+ from app.pipeline.extraction.tokenizer import AksharaTokenizer
+ from app.pipeline.postprocessor.fusion import CandidateFusion
+ from app.pipeline.postprocessor.verification import VerificationRouter
+@@ -37,14 +35,17 @@ def _pipeline_events(text: str, source_lang: Optional[str] = None) -> List[Dict[
+         return [{"type": "error", "message": "Input is empty after normalization."}]
+     stage("validation", "Input Validation & Guardrails", "Input accepted")
+     stage("normalization", "Preprocessing & Normalization", normalized)
+-    detected, _ = LanguageDetector.detect(normalized)
+     tokens = AksharaTokenizer.tokenize_text(normalized)
+     stage("tokenization", "Tokenizer & Protected Spans", [t["value"] for t in tokens if t["type"] != "whitespace"])
++    # Token-level routing (same as the REST path): Kannada words are preserved,
++    # Latin-script words are transliterated even inside Kannada sentences.
++    _, _, profile, route_warnings = orchestrator.route(normalized, tokens, source_lang)
+ 
+-    if detected == LanguageCode.KANNADA:
+-        outputs, words, warnings = [t["value"] for t in tokens], [], ["input-already-kannada: preserved unchanged"]
++    if not profile.needs_transliteration and profile.kannada_words:
++        outputs, words, warnings = [t["value"] for t in tokens], [], route_warnings + ["input-already-kannada: preserved unchanged"]
+     else:
+         outputs, words, warnings = orchestrator.transliterate_tokens(tokens)
++        warnings = route_warnings + warnings
+     by_index = {w.index: w for w in words}
+     prism_status = orchestrator.coordinator.prism.status()
+     stage("pronunciation", "Pronunciation Analysis (G2P)", {
+diff --git a/app/db/cache.py b/app/db/cache.py
+index 1450ea7..2aea7f7 100644
+--- a/app/db/cache.py
++++ b/app/db/cache.py
+@@ -1,5 +1,6 @@
+ import json
+ import logging
++import unicodedata
+ from collections import OrderedDict
+ from typing import Optional, Dict, Any
+ from app.core.config import settings
+@@ -48,11 +49,22 @@ class HotCache:
+             await self.redis_client.close()
+             self._redis_connected = False
+ 
++    # Bump when pipeline behaviour changes so stale cached responses (in the
++    # LRU or a shared Redis) are never served. v2: token-level mixed-language
++    # routing (Kannada sentences with English words are transliterated).
++    KEY_VERSION = "v2"
++
+     @staticmethod
+     def make_key(text: str, source_lang: Optional[str] = None) -> str:
++        """Cache key of one request.
++
++        The text is NFC-normalized and stripped but *not* case-folded: the
++        pipeline is case-sensitive (``DNA`` is read letter by letter, ``dna``
++        as a word), so folding case would return the wrong cached answer.
++        """
+         lang_str = (source_lang or "auto").lower()
+-        cleaned = text.strip().lower()
+-        return f"trans:{lang_str}:{cleaned}"
++        cleaned = unicodedata.normalize("NFC", text.strip())
++        return f"trans:{HotCache.KEY_VERSION}:{lang_str}:{cleaned}"
+ 
+     async def get(self, key: str) -> Optional[Dict[str, Any]]:
+         # 1. Check local in-memory LRU cache
+diff --git a/app/main.py b/app/main.py
+index 06d910a..0042849 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -1,3 +1,5 @@
++import asyncio
++import os
+ from contextlib import asynccontextmanager
+ from fastapi import FastAPI
+ from fastapi.middleware.cors import CORSMiddleware
+@@ -14,6 +16,15 @@ async def lifespan(app: FastAPI):
+     await db.initialize()
+     await cache.initialize()
+     await quarantine_producer.initialize()
++    # Warm the transliteration engines so the first request is not a cold start
++    # (measured ~5.4 s -> warm latency). Disable with NEXUS_WARMUP=0.
++    if not settings.TESTING and os.getenv("NEXUS_WARMUP", "1").lower() not in ("0", "false", "no"):
++        from app.pipeline.orchestrator import orchestrator
++        try:
++            timings = await asyncio.to_thread(orchestrator.warm_up)
++            print(f"Engines warmed up: {timings}")
++        except Exception as error:  # warm-up must never prevent startup
++            print(f"Engine warm-up skipped: {error}")
+     yield
+     # Shutdown: Clean up connections
+     print(f"Shutting down {settings.PROJECT_NAME}...")
+diff --git a/app/pipeline/orchestrator.py b/app/pipeline/orchestrator.py
+index 31ed1da..b3f9108 100644
+--- a/app/pipeline/orchestrator.py
++++ b/app/pipeline/orchestrator.py
+@@ -8,6 +8,12 @@ Normalization -> language/script detection -> tokenization (protected spans)
+ Context for PRISM is built in two passes: words to the left use their final
+ spellings, words to the right use provisional (phonetic + STAIR) spellings.
+ Input already in Kannada script is preserved and also used as context.
++
++Routing is token-level (``LanguageDetector.profile_tokens``): Kannada-script
++words are never changed, every Latin-script word is transliterated, and
++protected spans (numbers, URLs, e-mails, punctuation) pass through. A text is
++returned unchanged only when it contains no Latin-script word at all, so a
++Kannada sentence with English names (code-mixed) is transliterated word by word.
+ """
+ 
+ from __future__ import annotations
+@@ -16,10 +22,10 @@ import time
+ import unicodedata
+ from typing import Any, Dict, List, Optional
+ 
+-from app.core.constants import ActionTier, ConfidenceTier, LanguageCode, THRESHOLD_HIGH, THRESHOLD_MEDIUM
++from app.core.constants import ActionTier, ConfidenceTier, KANNADA_VIRAMA, LanguageCode, THRESHOLD_HIGH, THRESHOLD_MEDIUM, ZWNJ
+ from app.pipeline.extraction.tokenizer import AksharaTokenizer
+ from app.pipeline.postprocessor.fusion import CandidateFusion
+-from app.pipeline.preprocessor.language_detector import LanguageDetector
++from app.pipeline.preprocessor.language_detector import LanguageDetector, TokenLanguageProfile
+ from app.pipeline.preprocessor.normalizer import KannadaNormalizer
+ from app.pipeline.structural_intelligence.coordinator import TriBranchCoordinator, TriBranchEvaluation
+ from app.schemas.response import TransliterationCandidate, TransliterationResponse, WordResult
+@@ -49,11 +55,58 @@ def _clean_context(text: str) -> str:
+     return " ".join(unicodedata.normalize("NFC", text).split())
+ 
+ 
++def _is_kannada_word(token: Dict[str, Any]) -> bool:
++    return token.get("type") == "word" and token.get("script") == "kn"
++
++
+ class PipelineOrchestrator:
+     def __init__(self, coordinator: Optional[TriBranchCoordinator] = None):
+         self.coordinator = coordinator or TriBranchCoordinator()
+ 
+     # ------------------------------------------------------------------
++    @staticmethod
++    def route(normalized: str, tokens: List[Dict[str, Any]], source_language: Optional[str] = None
++              ) -> tuple[LanguageCode, float, TokenLanguageProfile, List[str]]:
++        """Token-level language routing shared by the REST and streaming paths.
++
++        Returns (reported language, confidence, token profile, warnings). A valid
++        ``source_language`` hint is reported as the language, but it never stops
++        Latin-script words from being transliterated: Kannada-script words are
++        preserved in every case, so transliterating the Latin words is safe.
++        """
++        profile = LanguageDetector.profile_tokens(tokens, normalized)
++        language, confidence = profile.language, profile.confidence
++        warnings: List[str] = []
++        if source_language:
++            try:
++                language, confidence = LanguageCode(source_language), 1.0
++            except ValueError:
++                warnings.append(f"invalid-language-hint: {source_language!r} ignored")
++            else:
++                if language == LanguageCode.KANNADA and profile.needs_transliteration:
++                    warnings.append("language-hint-kn-with-latin-words: Kannada words preserved, Latin-script words transliterated")
++        return language, confidence, profile, warnings
++
++    def warm_up(self) -> Dict[str, float]:
++        """Load lazily initialized resources before the first user request.
++
++        Profiling showed a ~5.4 s first request: PRISM load and first forward
++        pass, the STAIR word-frequency lexicon (737k types) and the g2p-en
++        model (first out-of-vocabulary word). Returns per-step seconds.
++        """
++        timings: Dict[str, float] = {}
++        started = time.perf_counter()
++        self.coordinator.prism.status()
++        timings["prism_load"] = round(time.perf_counter() - started, 2)
++        started = time.perf_counter()
++        self.coordinator.retriever.stats()  # loads the word-frequency lexicon
++        timings["stair_frequencies"] = round(time.perf_counter() - started, 2)
++        started = time.perf_counter()
++        # An out-of-vocabulary Latin word (g2p-en) inside Kannada context (PRISM forward pass).
++        self.process("ನಮ್ಮ Zyxwarmupa ಪರೀಕ್ಷೆ")
++        timings["first_inference"] = round(time.perf_counter() - started, 2)
++        return timings
++
+     def engine_status(self) -> Dict[str, Any]:
+         return {
+             "phonetic": {"available": True, "component": "CMUdict/g2p-en/rules + Indian romanization"},
+@@ -135,6 +188,14 @@ class PipelineOrchestrator:
+             for warning in evaluation.warnings:
+                 if warning.startswith("prism-unavailable") and warning not in warnings:
+                     warnings.append(warning)
++        # A transliterated word ending in virama followed directly (no space) by a
++        # Kannada suffix ("Rahulನ") would otherwise fuse into a conjunct
++        # (ರಾಹುಲ್ನ); ZWNJ keeps the word visually intact (ರಾಹುಲ್‌ನ), as in
++        # standard Kannada spelling of loanwords with case suffixes.
++        for i in latin:
++            if (i + 1 < len(tokens) and _is_kannada_word(tokens[i + 1])
++                    and outputs[i].endswith(KANNADA_VIRAMA) and not outputs[i + 1].startswith(ZWNJ)):
++                outputs[i] = outputs[i] + ZWNJ
+         return outputs, results, warnings
+ 
+     # ------------------------------------------------------------------
+@@ -150,25 +211,21 @@ class PipelineOrchestrator:
+                 warnings=["empty-input"],
+             )
+ 
+-        if source_language:
+-            try:
+-                detected_lang, lang_confidence = LanguageCode(source_language), 1.0
+-            except ValueError:
+-                detected_lang, lang_confidence = LanguageDetector.detect(normalized)
+-        else:
+-            detected_lang, lang_confidence = LanguageDetector.detect(normalized)
+-
+         tokens = AksharaTokenizer.tokenize_text(normalized)
+-        if detected_lang == LanguageCode.KANNADA:
++        detected_lang, lang_confidence, profile, route_warnings = self.route(normalized, tokens, source_language)
++        if not profile.needs_transliteration and profile.kannada_words:
++            # Kannada words only (plus protected spans): nothing to transliterate.
+             return TransliterationResponse(
+                 input_text=text, normalized_text=normalized, detected_language=detected_lang,
+                 language_confidence=lang_confidence, primary_output=normalized, confidence=0.98,
+                 confidence_tier=ConfidenceTier.HIGH, action=ActionTier.ACCEPT, alternatives=[],
+                 tokens=tokens, latency_ms=round((time.perf_counter() - start_time) * 1000, 2),
+-                warnings=["input-already-kannada: preserved unchanged"],
++                engines={"routing": profile.as_dict()},
++                warnings=route_warnings + ["input-already-kannada: preserved unchanged"],
+             )
+ 
+         outputs, words, warnings = self.transliterate_tokens(tokens)
++        warnings = route_warnings + warnings
+         primary = unicodedata.normalize("NFC", "".join(outputs))
+         if words:
+             confidence = round(sum(w.confidence for w in words) / len(words), 4)
+@@ -195,6 +252,7 @@ class PipelineOrchestrator:
+                 "prism_available": self.coordinator.prism.available,
+                 "stair_entries": self.coordinator.retriever.stats()["keys"],
+                 "fusion_weights_status": CandidateFusion.weights.provenance.get("status", "unknown"),
++                "routing": profile.as_dict(),
+             },
+             warnings=warnings,
+         )
+diff --git a/app/pipeline/preprocessor/language_detector.py b/app/pipeline/preprocessor/language_detector.py
+index eb2c732..e52b6ca 100644
+--- a/app/pipeline/preprocessor/language_detector.py
++++ b/app/pipeline/preprocessor/language_detector.py
+@@ -1,11 +1,43 @@
+ import re
+-from typing import Dict, Tuple
++from dataclasses import dataclass
++from typing import Any, Dict, List, Tuple
+ from app.core.constants import (
+     LanguageCode,
+     KANNADA_RANGE_START,
+     KANNADA_RANGE_END,
+ )
+ 
++
++@dataclass(frozen=True)
++class TokenLanguageProfile:
++    """Token-level language summary of one tokenized input.
++
++    Routing is decided per token, not per text: Kannada-script words are
++    always preserved, Latin-script words are always transliterated, and
++    protected spans (numbers, URLs, e-mails, punctuation) pass through. A
++    Kannada sentence containing English names is therefore ``CODE_MIXED`` and
++    its English words still reach the transliteration engines.
++    """
++
++    language: LanguageCode
++    confidence: float
++    kannada_words: int
++    latin_words: int
++    protected_tokens: int
++
++    @property
++    def needs_transliteration(self) -> bool:
++        return self.latin_words > 0
++
++    def as_dict(self) -> Dict[str, Any]:
++        return {
++            "language": self.language.value,
++            "confidence": self.confidence,
++            "kannada_words": self.kannada_words,
++            "latin_words": self.latin_words,
++            "protected_tokens": self.protected_tokens,
++        }
++
+ class LanguageDetector:
+     """
+     Ultra-low-latency, rule & heuristic-based Language and Script Detector.
+@@ -128,3 +160,62 @@ class LanguageDetector:
+                 return LanguageCode.ENGLISH, round(conf, 2)
+ 
+         return LanguageCode.UNKNOWN, 0.30
++
++    # ------------------------------------------------------------------
++    # Token-level identification (used for routing)
++    # ------------------------------------------------------------------
++
++    @classmethod
++    def latin_word_language(cls, word: str) -> LanguageCode:
++        """Best-effort label of one Latin-script word: romanized Kannada or English.
++
++        Informational only: both readings are generated by the phonetic engine,
++        so the label never decides whether a word is transliterated.
++        """
++        lower = word.lower()
++        if lower in cls.KANGLISH_MARKERS:
++            return LanguageCode.ROMANIZED_KANNADA
++        if lower in cls.ENGLISH_STOPWORDS:
++            return LanguageCode.ENGLISH
++        if any(lower.endswith(s) and len(lower) > len(s) + 2 for s in cls.KANGLISH_SUFFIXES):
++            return LanguageCode.ROMANIZED_KANNADA
++        return LanguageCode.ENGLISH
++
++    @classmethod
++    def profile_tokens(cls, tokens: List[Dict[str, Any]], text: str = "") -> TokenLanguageProfile:
++        """Label every word token (``token["lang"]``) and summarize the input.
++
++        * Kannada words only            -> ``KANNADA`` (input preserved)
++        * Latin words only              -> text-level ``detect`` (English / romanized Kannada)
++        * Kannada and Latin words       -> ``CODE_MIXED`` (Latin words transliterated)
++        * no words (numbers, punctuation) -> ``UNKNOWN``
++        """
++        kannada = latin = protected = 0
++        for token in tokens:
++            if token.get("type") == "whitespace":
++                continue
++            if token.get("type") != "word" or not token.get("transliterable", False):
++                protected += 1
++                continue
++            if token.get("script") == "kn":
++                token["lang"] = LanguageCode.KANNADA.value
++                kannada += 1
++            elif token.get("script") == "latn":
++                token["lang"] = cls.latin_word_language(token["value"]).value
++                latin += 1
++        if kannada and latin:
++            # Confidence reflects how clearly both scripts are present.
++            share = min(kannada, latin) / (kannada + latin)
++            return TokenLanguageProfile(LanguageCode.CODE_MIXED, round(0.85 + 0.15 * min(1.0, 2 * share), 2),
++                                        kannada, latin, protected)
++        if kannada:
++            language, confidence = cls.detect(text) if text else (LanguageCode.KANNADA, 1.0)
++            if language != LanguageCode.KANNADA:
++                language, confidence = LanguageCode.KANNADA, 0.9
++            return TokenLanguageProfile(language, confidence, kannada, latin, protected)
++        if latin:
++            language, confidence = cls.detect(text) if text else (LanguageCode.ENGLISH, 0.5)
++            if language in (LanguageCode.KANNADA, LanguageCode.CODE_MIXED, LanguageCode.UNKNOWN):
++                language, confidence = LanguageCode.ENGLISH, 0.5
++            return TokenLanguageProfile(language, confidence, kannada, latin, protected)
++        return TokenLanguageProfile(LanguageCode.UNKNOWN, 0.0, kannada, latin, protected)
+diff --git a/app/pipeline/structural_intelligence/phonetic/indic_romanization.py b/app/pipeline/structural_intelligence/phonetic/indic_romanization.py
+index 2255255..287fc2a 100644
+--- a/app/pipeline/structural_intelligence/phonetic/indic_romanization.py
++++ b/app/pipeline/structural_intelligence/phonetic/indic_romanization.py
+@@ -85,6 +85,14 @@ MATRA = {
+     "e": "ೆ", "ee": "ೇ", "ai": "ೈ", "o": "ೊ", "oo": "ೋ", "au": "ೌ",
+ }
+ 
++# Kannada words end in a vowel. Romanized Indian names and place names often drop
++# it (Sagar -> ಸಾಗರ, Kovind -> ಕೋವಿಂದ, Basavaraj -> ಬಸವರಾಜ; -ur/-ul place names
++# take -u: Kittur -> ಕಿತ್ತೂರು). A word-final consonant therefore also gets the
++# inherent vowel and, after r/l, -u as penalized options (virama stays the default).
++# Penalties chosen on the train split (eval/candidate_analysis.py), never on dev/test.
++FINAL_INHERENT_A_PENALTY = 1.3
++FINAL_U_PENALTY = 1.5
++
+ _CONSONANT_KEYS = sorted(CONSONANTS, key=len, reverse=True)
+ _VOWEL_KEYS = sorted(VOWELS, key=len, reverse=True)
+ _WORD = re.compile(r"^[a-z]+$")
+@@ -149,6 +157,11 @@ def parse(word: str) -> list[Unit]:
+         else:
+             units.append(Unit("C", tuple(options), consonant))
+         i += len(consonant)
++    if len(units) >= 2 and units[-1].kind == "C":
++        options = [("", 0.0), ("a", FINAL_INHERENT_A_PENALTY)]
++        if units[-1].latin in ("r", "l"):
++            options.append(("u", FINAL_U_PENALTY))
++        units.append(Unit("V", tuple(options), ""))
+     return units
+ 
+ 
+diff --git a/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py b/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
+index b20f9cb..e8efe5b 100644
+--- a/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
++++ b/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
+@@ -9,6 +9,9 @@ Two pronunciation hypotheses are generated for every Latin-script word:
+   readings of "read") are kept as separate candidates.
+ * **Indian-romanization reading** -- the word read as a romanized Indian word
+   or personal name (``indic_romanization``).
++* **Spelling-informed English reading** -- the English pronunciation with
++  reduced vowels restored to the written vowel, as Kannada loanword spelling
++  does (Bipolar -> ಬೈಪೋಲಾರ್, medicine -> ಮೆಡಿಸಿನ್; ``spelling_reading``).
+ 
+ The reliability of each reading depends on the evidence: a CMUdict hit means
+ the word is a known English word, so the English reading is trusted more; a
+@@ -29,7 +32,9 @@ from functools import lru_cache
+ from typing import Any
+ 
+ from app.pipeline.structural_intelligence.phonetic.indic_romanization import romanized_candidates
+-from src.candidate_generator import _p2k_candidates
++from app.pipeline.structural_intelligence.phonetic.spelling_reading import spelling_readings
++from src.candidate_generator import SOURCE_RELIABILITY, _p2k_candidates
++from src.phoneme_mapping import P2KOptions, phonemes_to_kannada
+ from src.pronunciation import pronounce
+ 
+ WORD = re.compile(r"^[A-Za-z][A-Za-z'\-]*$")
+@@ -60,6 +65,11 @@ class PhoneticConfig:
+     acronym_score: float = 1.0
+     max_candidates: int = 12
+     max_indic_candidates: int = 8
++    # Spelling-informed English reading (score factor relative to the G2P reading).
++    spelling_factor: float = 0.93
++    spelling_o_factor: float = 0.9
++    spelling_final_factor: float = 0.93
++    spelling_enabled: bool = True
+ 
+ 
+ @dataclass
+@@ -140,6 +150,23 @@ def _analyze_cached(word: str, config: PhoneticConfig) -> PhoneticAnalysis:
+             source,
+             {"reading": "english", "variant": candidate["variant"], "coverage": candidate["coverage"]},
+         )
++    if config.spelling_enabled and pronunciation.phonemes:
++        reliability = SOURCE_RELIABILITY.get(pronunciation.source, 0.5)
++        for label, phonemes in spelling_readings(word, tuple(pronunciation.phonemes)):
++            factor = {"spelling": config.spelling_factor, "spelling_o": config.spelling_o_factor,
++                      "spelling_final": config.spelling_final_factor}[label]
++            options = [("primary", P2KOptions(), 1.0)]
++            if any(p[:-1] in ("IY", "UW") and p[-1:] in "12" for p in phonemes):
++                options.append(("tense_vowel_short", P2KOptions(tense_vowel_length="short"), 0.95))
++            for variant, p2k_options, variant_factor in options:
++                result = phonemes_to_kannada(phonemes, p2k_options)
++                if result.text:
++                    add(
++                        result.text,
++                        result.coverage * reliability * factor * variant_factor * english_prior,
++                        f"english_spelling:{pronunciation.source}",
++                        {"reading": label, "variant": variant, "coverage": result.coverage},
++                    )
+     spelled = acronym_spelling(word)
+     if spelled:
+         # All-capitals tokens are usually read letter by letter; word readings stay as alternatives.
+diff --git a/app/pipeline/structural_intelligence/retrieval/stair_retriever.py b/app/pipeline/structural_intelligence/retrieval/stair_retriever.py
+index cf210cb..91ab5f8 100644
+--- a/app/pipeline/structural_intelligence/retrieval/stair_retriever.py
++++ b/app/pipeline/structural_intelligence/retrieval/stair_retriever.py
+@@ -116,6 +116,9 @@ class STAIRRetriever:
+         self.frequency_source: Optional[str] = None
+         self._frequencies: Optional[Dict[str, int]] = None
+         self._frequency_path = Path(os.getenv("STAIR_WORD_FREQUENCIES", DEFAULT_WORD_FREQUENCIES))
++        # stats() walks every entry; it is reported on every request, so cache it
++        # and invalidate whenever an entry is added (profiling: ~7 ms/request).
++        self._stats_cache: Optional[Dict[str, Any]] = None
+         self._build_index()
+         self._load_curated()
+         if load_attested:
+@@ -154,6 +157,7 @@ class STAIRRetriever:
+             nodes.append(node)
+ 
+     def _add_entry(self, key: str, entry: _Entry) -> None:
++        self._stats_cache = None
+         key = _lexicon_key(key.strip())
+         if not key:
+             return
+@@ -338,14 +342,18 @@ class STAIRRetriever:
+         return min(frequencies.get(word, 0) for word in words)
+ 
+     def stats(self) -> Dict[str, Any]:
++        if self._stats_cache is not None and self._frequencies is not None:
++            return {**self._stats_cache, "entries_by_tier": dict(self._stats_cache["entries_by_tier"])}
+         tiers: Dict[str, int] = {}
+         for entries in self._entries.values():
+             for entry in entries:
+                 tiers[entry.tier] = tiers.get(entry.tier, 0) + 1
+-        return {
++        result = {
+             "keys": len(self._entries),
+             "entries_by_tier": tiers,
+             "attested_source": self.attested_source,
+             "attested_confidence": ATTESTED_CONFIDENCE_VERSION,
+             "kannada_word_types": len(self._load_frequencies()),
+         }
++        self._stats_cache = result
++        return {**result, "entries_by_tier": dict(tiers)}
+diff --git a/tests/test_cache.py b/tests/test_cache.py
+index a256014..5f55867 100644
+--- a/tests/test_cache.py
++++ b/tests/test_cache.py
+@@ -7,8 +7,17 @@ class TestHotCache(unittest.TestCase):
+         self.cache = HotCache(max_lru_size=2)
+ 
+     def test_make_key(self):
++        # Stripped, versioned, and case-preserving (the pipeline is case-sensitive).
+         key = self.cache.make_key("  Namaskara  ", "kn-Latn")
+-        self.assertEqual(key, "trans:kn-latn:namaskara")
++        self.assertEqual(key, f"trans:{HotCache.KEY_VERSION}:kn-latn:Namaskara")
++
++    def test_make_key_distinguishes_acronyms_from_words(self):
++        self.assertNotEqual(self.cache.make_key("DNA"), self.cache.make_key("dna"))
++
++    def test_make_key_is_nfc_normalized(self):
++        composed = "ಕೊ"            # ಕೊ (NFC: vowel sign O)
++        decomposed = "ಕೊ"    # ಕ + E + UU, canonically equivalent
++        self.assertEqual(self.cache.make_key(composed), self.cache.make_key(decomposed + "  "))
+ 
+     def test_lru_set_and_get(self):
+         async def run_test():
+diff --git a/tests/test_stair_retriever.py b/tests/test_stair_retriever.py
+index d170f1b..c2a77cd 100644
+--- a/tests/test_stair_retriever.py
++++ b/tests/test_stair_retriever.py
+@@ -35,3 +35,17 @@ class TestSTAIRRetriever(unittest.TestCase):
+ 
+ if __name__ == "__main__":
+     unittest.main()
++
++
++class StairStatsCacheTests(unittest.TestCase):
++    def test_stats_cache_is_invalidated_by_hot_updates(self):
++        from app.pipeline.structural_intelligence.retrieval.stair_retriever import STAIRRetriever
++
++        retriever = STAIRRetriever(load_attested=False)
++        before = retriever.stats()
++        self.assertEqual(retriever.stats(), before)  # cached, identical
++        retriever.register_verified_node("test/cache", "ಪರೀಕ್ಷಾಪದ", ["zzcachetestword"])
++        after = retriever.stats()
++        self.assertEqual(after["keys"], before["keys"] + 1)
++        after["entries_by_tier"]["verified"] = -1  # callers cannot corrupt the cache
++        self.assertNotEqual(retriever.stats()["entries_by_tier"]["verified"], -1)

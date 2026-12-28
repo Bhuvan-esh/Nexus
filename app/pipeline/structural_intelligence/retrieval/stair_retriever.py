@@ -116,6 +116,9 @@ class STAIRRetriever:
         self.frequency_source: Optional[str] = None
         self._frequencies: Optional[Dict[str, int]] = None
         self._frequency_path = Path(os.getenv("STAIR_WORD_FREQUENCIES", DEFAULT_WORD_FREQUENCIES))
+        # stats() walks every entry; it is reported on every request, so cache it
+        # and invalidate whenever an entry is added (profiling: ~7 ms/request).
+        self._stats_cache: Optional[Dict[str, Any]] = None
         self._build_index()
         self._load_curated()
         if load_attested:
@@ -154,6 +157,7 @@ class STAIRRetriever:
             nodes.append(node)
 
     def _add_entry(self, key: str, entry: _Entry) -> None:
+        self._stats_cache = None
         key = _lexicon_key(key.strip())
         if not key:
             return
@@ -338,14 +342,18 @@ class STAIRRetriever:
         return min(frequencies.get(word, 0) for word in words)
 
     def stats(self) -> Dict[str, Any]:
+        if self._stats_cache is not None and self._frequencies is not None:
+            return {**self._stats_cache, "entries_by_tier": dict(self._stats_cache["entries_by_tier"])}
         tiers: Dict[str, int] = {}
         for entries in self._entries.values():
             for entry in entries:
                 tiers[entry.tier] = tiers.get(entry.tier, 0) + 1
-        return {
+        result = {
             "keys": len(self._entries),
             "entries_by_tier": tiers,
             "attested_source": self.attested_source,
             "attested_confidence": ATTESTED_CONFIDENCE_VERSION,
             "kannada_word_types": len(self._load_frequencies()),
         }
+        self._stats_cache = result
+        return {**result, "entries_by_tier": dict(tiers)}

@@ -1,0 +1,27 @@
+{
+  "url": "http://127.0.0.1:8771",
+  "levels": [
+    {
+      "concurrency": 32,
+      "requests": 64,
+      "statuses": {
+        "503": 58,
+        "200": 6
+      },
+      "throughput_rps": 4.22,
+      "wall_s": 1.42,
+      "latency_ms": {
+        "mean": 840.4,
+        "p50": 756.4,
+        "p95": 1393.2,
+        "max": 1418.0
+      },
+      "server_cpu_cores": 4.31,
+      "server_rss_mb": {
+        "max": 804.2,
+        "end": 735.7
+      }
+    }
+  ],
+  "isolation": null
+}

@@ -1,0 +1,121 @@
+== 2026-12-25T21:57:43+05:30 clean install (fresh HOME, fresh uv cache, Python 3.12)
+Using CPython 3.12.16
+Creating virtual environment at: /tmp/claude-1000/-home-s-md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-07bab48d6d3c/scratchpad/clean/venv
+Activate with: source /tmp/claude-1000/-home-s-md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-07bab48d6d3c/scratchpad/clean/venv/bin/activate
+
+real	0m0.140s
+user	0m0.082s
+sys	0m0.042s
+Using Python 3.12.16 environment at: /tmp/claude-1000/-home-s-md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-07bab48d6d3c/scratchpad/clean/venv
+Resolved 10 packages in 1.62s
+Downloading setuptools (1.2MiB)
+Downloading networkx (2.0MiB)
+ Downloaded setuptools
+Downloading sympy (6.0MiB)
+Downloading torch (212.7MiB)
+ Downloaded torch
+ Downloaded networkx
+ Downloaded sympy
+Prepared 10 packages in 36.43s
+Installed 10 packages in 116ms
+ + filelock==4.6.1
+ + fsspec==2026.9.0
+ + jinja2==3.1.6
+ + markupsafe==3.0.3
+ + mpmath==1.3.0
+ + networkx==3.7
+ + setuptools==78.1.0
+ + sympy==1.14.0
+ + torch==2.16.0+cpu
+ + typing-extensions==4.16.0
+
+real	0m38.294s
+user	0m4.974s
+sys	0m1.231s
+Using Python 3.12.16 environment at: /tmp/claude-1000/-home-s-md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-07bab48d6d3c/scratchpad/clean/venv
+Resolved 61 packages in 8.36s
+   Building distance==0.1.3
+Downloading uvloop (4.3MiB)
+Downloading numpy (15.0MiB)
+Downloading pygments (1.2MiB)
+Downloading nltk (1.6MiB)
+Downloading g2p-en (3.0MiB)
+Downloading pydantic-core (2.2MiB)
+Downloading sentencepiece (1.6MiB)
+      Built distance==0.1.3
+ Downloaded pygments
+ Downloaded nltk
+ Downloaded sentencepiece
+ Downloaded pydantic-core
+ Downloaded g2p-en
+ Downloaded uvloop
+ Downloaded numpy
+Prepared 51 packages in 40.16s
+Installed 51 packages in 18ms
+ + annotated-doc==0.0.7
+ + annotated-types==0.8.0
+ + anyio==4.16.0
+ + bcrypt==4.3.0
+ + certifi==2026.11.20
+ + click==8.5.1
+ + cloudpickle==3.1.3
+ + cmudict==1.1.3
+ + defusedxml==0.7.1
+ + distance==0.1.3
+ + fastapi==0.168.5
+ + g2p-en==2.1.0
+ + h11==0.16.0
+ + hiredis==3.5.0
+ + httpcore==1.0.9
+ + httptools==0.9.0
+ + httpx==0.29.0
+ + idna==3.22
+ + importlib-metadata==10.2.0
+ + importlib-resources==7.1.0
+ + inflect==7.6.0
+ + iniconfig==2.3.1
+ + jaraco-functools==4.6.0
+ + joblib==1.6.0
+ + lazy-importer==0.1.0
+ + more-itertools==11.2.1
+ + nltk==3.10.4
+ + numpy==2.5.5
+ + opentelemetry-api==1.46.2
+ + packaging==26.4
+ + pluggy==1.7.0
+ + pydantic==2.14.4
+ + pydantic-core==2.50.5
+ + pydantic-settings==2.16.4
+ + pygments==2.21.1
+ + pytest==9.2.0
+ + pytest-asyncio==1.5.0
+ + python-dotenv==1.2.4
+ + pyyaml==6.0.5
+ + redis==8.2.1
+ + regex==2026.12.23
+ + sentencepiece==0.2.3
+ + starlette==1.11.2
+ + tqdm==4.70.2
+ + typeguard==4.7.0
+ + typing-inspection==0.4.5
+ + uvicorn==0.58.0
+ + uvloop==0.24.0
+ + watchfiles==1.3.0
+ + websockets==17.4
+ + zipp==4.1.2
+
+real	0m48.604s
+user	0m2.970s
+sys	0m1.268s
+  File "/tmp/claude-1000/-home-s-md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-07bab48d6d3c/scratchpad/clean/venv/lib/python3.12/site-packages/nltk/pathsec.py", line 871, in validate_path
+    raise PermissionError(msg)
+PermissionError: Security Violation [downloader.lock]: Unauthorized path /tmp/claude-1000/-home-s-md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-07bab48d6d3c/scratchpad/clean/nltk_data/taggers/averaged_perceptron_tagger.zip.lock
+== retry nltk download with NLTK_DATA set (nltk>=3.10 path security)
+[nltk_data] Downloading package cmudict to /tmp/claude-1000/-home-s-
+[nltk_data]     md-naqeeb-Desktop-Nexus-main/63ae85f5-f2e8-45ef-97bc-
+[nltk_data]     07bab48d6d3c/scratchpad/clean/nltk_data...
+[nltk_data]   Unzipping corpora/cmudict.zip.
+== after adding pyarrow to requirements.txt
+Prepared 1 package in 34.20s
+Installed 1 package in 11ms
+ + pyarrow==27.0.0

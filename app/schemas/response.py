@@ -39,6 +39,7 @@ class TransliterationResponse(BaseModel):
     words: List[WordResult] = Field(default_factory=list, description="Per-word results with ranked alternatives and provenance")
     engines: Dict[str, Any] = Field(default_factory=dict, description="Availability of the phonetic, PRISM and STAIR engines")
     warnings: List[str] = Field(default_factory=list)
+    cache_hit: Optional[bool] = Field(None, description="True when served from the response cache")
 
 class HealthResponse(BaseModel):
     status: str = "ok"

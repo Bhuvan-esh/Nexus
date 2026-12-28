@@ -1,0 +1,39 @@
+{
+ "start_rss_mb": 620,
+ "rounds": [
+  {
+   "round": 1,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 59.4,
+   "rss_mb_after": 736
+  },
+  {
+   "round": 2,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 36.2,
+   "rss_mb_after": 738
+  },
+  {
+   "round": 3,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 36.9,
+   "rss_mb_after": 741
+  },
+  {
+   "round": 4,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 36.1,
+   "rss_mb_after": 743
+  }
+ ],
+ "cache": {
+  "lru_entries": 1580,
+  "lru_bytes": 35665328,
+  "lru_max_bytes": 67108864,
+  "hit_rate": 0.0
+ }
+}

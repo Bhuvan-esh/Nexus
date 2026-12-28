@@ -1,0 +1,118 @@
+{
+  "alpha_phonetic": 0.0,
+  "beta_stair": 0.8,
+  "gamma_prism": 0.05,
+  "delta_frequency": 0.15,
+  "prism_temperature": 2.0,
+  "stair_only_phonetic_factor": 0.0,
+  "confidence_temperature": 0.075,
+  "gate_by_phonetic": true,
+  "provenance": {
+    "status": "tuned on dev split",
+    "tool": "eval/fusion_eval.py tune",
+    "dev_file": "eval/data/translit_dev.jsonl",
+    "dev_sha256": "29c3edb00ec6419a610dfe1c629ccf8898b4e40edf30fc42fce902fb48a3d08f",
+    "dev_examples": 395,
+    "objective": "macro top-1 (mean of in-STAIR-lexicon and out-of-lexicon dev words), then MRR; confidence temperature by gold NLL",
+    "prism": {
+      "checkpoint": "/home/s-md-naqeeb/Desktop/PRISM/artifacts/prism-s-v1/best.pt",
+      "checkpoint_step": 1000,
+      "tokenizer": "/home/s-md-naqeeb/Desktop/PRISM/artifacts/tokenizer_v2/prism_kn16k.model",
+      "tokenizer_sha256": "2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56",
+      "parameters": 7468928,
+      "trained_sequence_length": 128
+    },
+    "prism_scoring_method": "masked_pll[word_l2r]/sum",
+    "tuned_at": "2026-12-23T22:04:37+0530",
+    "all_systems": {
+      "phonetic": {
+        "weights": {
+          "alpha_phonetic": 1.0,
+          "beta_stair": 0.0,
+          "gamma_prism": 0.0,
+          "delta_frequency": 0.0,
+          "prism_temperature": 1.0,
+          "stair_only_phonetic_factor": 0.8,
+          "confidence_temperature": 0.3,
+          "gate_by_phonetic": true
+        },
+        "dev": {
+          "examples": 395,
+          "top1": 0.2658,
+          "macro_top1": 0.2414,
+          "top3": 0.4354,
+          "top5": 0.5063,
+          "mrr": 0.3702,
+          "oracle_coverage": 0.5722,
+          "gold_nll": 1.566
+        }
+      },
+      "phonetic+prism": {
+        "weights": {
+          "alpha_phonetic": 0.0,
+          "beta_stair": 0.0,
+          "gamma_prism": 1.0,
+          "delta_frequency": 0.0,
+          "prism_temperature": 2.0,
+          "stair_only_phonetic_factor": 0.8,
+          "confidence_temperature": 0.2,
+          "gate_by_phonetic": true
+        },
+        "dev": {
+          "examples": 395,
+          "top1": 0.438,
+          "macro_top1": 0.377,
+          "top3": 0.5342,
+          "top5": 0.5544,
+          "mrr": 0.4884,
+          "oracle_coverage": 0.5722,
+          "gold_nll": 0.9428
+        }
+      },
+      "phonetic+stair": {
+        "weights": {
+          "alpha_phonetic": 0.2,
+          "beta_stair": 0.65,
+          "gamma_prism": 0.0,
+          "delta_frequency": 0.15,
+          "prism_temperature": 1.0,
+          "stair_only_phonetic_factor": 1.0,
+          "confidence_temperature": 0.075,
+          "gate_by_phonetic": true
+        },
+        "dev": {
+          "examples": 395,
+          "top1": 0.7443,
+          "macro_top1": 0.6162,
+          "top3": 0.7873,
+          "top5": 0.7899,
+          "mrr": 0.7658,
+          "oracle_coverage": 0.7949,
+          "gold_nll": 0.2421
+        }
+      },
+      "combined": {
+        "weights": {
+          "alpha_phonetic": 0.0,
+          "beta_stair": 0.8,
+          "gamma_prism": 0.05,
+          "delta_frequency": 0.15,
+          "prism_temperature": 2.0,
+          "stair_only_phonetic_factor": 0.0,
+          "confidence_temperature": 0.075,
+          "gate_by_phonetic": true
+        },
+        "dev": {
+          "examples": 395,
+          "top1": 0.7494,
+          "macro_top1": 0.6226,
+          "top3": 0.7899,
+          "top5": 0.7949,
+          "mrr": 0.7696,
+          "oracle_coverage": 0.7949,
+          "gold_nll": 0.2727
+        }
+      }
+    }
+  }
+}

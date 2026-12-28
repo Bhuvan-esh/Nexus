@@ -10,10 +10,12 @@ import { Auth } from "./pages/Auth";
 import { streamTransliteration } from "./services/stream";
 import { joinTokenText } from "./services/text";
 import { getCurrentUser } from "./services/api";
+import { AUTH_ENABLED, DEMO_USER } from "./config";
 
 export default function App() {
-  // Auth State
+  // Auth State (with AUTH_ENABLED off, the app opens directly as a local demo user)
   const [currentUser, setCurrentUser] = useState(() => {
+    if (!AUTH_ENABLED) return DEMO_USER;
     try {
       const savedUser = localStorage.getItem("nexus_user");
       return savedUser ? JSON.parse(savedUser) : null;
@@ -95,6 +97,7 @@ export default function App() {
 
   // Verify auth session on load
   useEffect(() => {
+    if (!AUTH_ENABLED) return;
     if (authToken && !currentUser) {
       getCurrentUser(authToken).then((res) => {
         if (res?.user) {
@@ -491,8 +494,8 @@ export default function App() {
     setInspectedToken((prev) => (prev ? { ...prev, kannada: candidateKannada } : null));
   };
 
-  // If user is not authenticated, show real login / signup
-  if (!currentUser || !authToken) {
+  // If user is not authenticated, show real login / signup (only when AUTH_ENABLED)
+  if (AUTH_ENABLED && (!currentUser || !authToken)) {
     return <Auth onAuthSuccess={handleAuthSuccess} />;
   }
 
@@ -586,6 +589,7 @@ export default function App() {
         authToken={authToken}
         onUpdateUser={handleUpdateUser}
         onLogout={handleLogout}
+        authEnabled={AUTH_ENABLED}
         displayPreferences={displayPreferences}
         onUpdateDisplayPreferences={setDisplayPreferences}
       />

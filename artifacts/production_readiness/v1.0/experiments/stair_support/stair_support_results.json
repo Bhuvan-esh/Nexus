@@ -1,0 +1,380 @@
+{
+  "selection_data": "train sample, unique pairs, leave-one-out STAIR/frequency evidence, real PRISM",
+  "confirmation_data": "dev production evaluations (held out; used once)",
+  "decision_rule": "select on train-LOO by macro top-1, top-1, smaller beta; adopt iff train-LOO top-1 gain >= 0.3 pp, macro not lower, bootstrap 95% lower bound >= 0, and dev top-1 and macro not lower",
+  "baseline_train_loo": {
+    "examples": 3000,
+    "top1": 0.53,
+    "top3": 0.6223,
+    "mrr": 0.5778,
+    "macro_top1": 0.5476,
+    "top1_in_lexicon": 0.7299,
+    "n_in_lexicon": 1355,
+    "n_out_of_lexicon": 1645
+  },
+  "baseline_dev": {
+    "examples": 395,
+    "top1": 0.7646,
+    "top3": 0.8203,
+    "mrr": 0.7903,
+    "macro_top1": 0.6535,
+    "top1_in_lexicon": 0.8958,
+    "n_in_lexicon": 288,
+    "n_out_of_lexicon": 107
+  },
+  "grid_train_loo": {
+    "power_minp0.0_beta0.0": {
+      "examples": 3000,
+      "top1": 0.53,
+      "top3": 0.6223,
+      "mrr": 0.5778,
+      "macro_top1": 0.5476,
+      "top1_in_lexicon": 0.7299,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 0,
+      "regressions_vs_baseline": 0,
+      "top1_delta_bootstrap95": [
+        0.0,
+        0.0
+      ]
+    },
+    "power_minp0.0_beta0.5": {
+      "examples": 3000,
+      "top1": 0.527,
+      "top3": 0.6187,
+      "mrr": 0.5748,
+      "macro_top1": 0.5443,
+      "top1_in_lexicon": 0.7232,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 5,
+      "regressions_vs_baseline": 14,
+      "top1_delta_bootstrap95": [
+        -0.006,
+        -0.0003
+      ]
+    },
+    "power_minp0.0_beta1.0": {
+      "examples": 3000,
+      "top1": 0.5277,
+      "top3": 0.6187,
+      "mrr": 0.5752,
+      "macro_top1": 0.545,
+      "top1_in_lexicon": 0.7247,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 10,
+      "regressions_vs_baseline": 17,
+      "top1_delta_bootstrap95": [
+        -0.0057,
+        0.001
+      ]
+    },
+    "power_minp0.0_beta2.0": {
+      "examples": 3000,
+      "top1": 0.5263,
+      "top3": 0.6187,
+      "mrr": 0.5746,
+      "macro_top1": 0.5436,
+      "top1_in_lexicon": 0.7218,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 13,
+      "regressions_vs_baseline": 24,
+      "top1_delta_bootstrap95": [
+        -0.0077,
+        0.0003
+      ]
+    },
+    "power_minp0.0_beta3.0": {
+      "examples": 3000,
+      "top1": 0.526,
+      "top3": 0.6187,
+      "mrr": 0.5743,
+      "macro_top1": 0.5432,
+      "top1_in_lexicon": 0.721,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 19,
+      "regressions_vs_baseline": 31,
+      "top1_delta_bootstrap95": [
+        -0.0084,
+        0.0007
+      ]
+    },
+    "power_minp0.0_beta4.0": {
+      "examples": 3000,
+      "top1": 0.5243,
+      "top3": 0.6187,
+      "mrr": 0.5733,
+      "macro_top1": 0.5413,
+      "top1_in_lexicon": 0.7173,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 20,
+      "regressions_vs_baseline": 37,
+      "top1_delta_bootstrap95": [
+        -0.0103,
+        -0.001
+      ]
+    },
+    "power_minp0.0_beta6.0": {
+      "examples": 3000,
+      "top1": 0.524,
+      "top3": 0.6187,
+      "mrr": 0.573,
+      "macro_top1": 0.541,
+      "top1_in_lexicon": 0.7166,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 22,
+      "regressions_vs_baseline": 40,
+      "top1_delta_bootstrap95": [
+        -0.011,
+        -0.001
+      ]
+    },
+    "linear_minp0.0_beta0.0": {
+      "examples": 3000,
+      "top1": 0.53,
+      "top3": 0.6223,
+      "mrr": 0.5778,
+      "macro_top1": 0.5476,
+      "top1_in_lexicon": 0.7299,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 0,
+      "regressions_vs_baseline": 0,
+      "top1_delta_bootstrap95": [
+        0.0,
+        0.0
+      ]
+    },
+    "linear_minp0.0_beta0.5": {
+      "examples": 3000,
+      "top1": 0.5277,
+      "top3": 0.6223,
+      "mrr": 0.5767,
+      "macro_top1": 0.545,
+      "top1_in_lexicon": 0.7247,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 4,
+      "regressions_vs_baseline": 11,
+      "top1_delta_bootstrap95": [
+        -0.005,
+        0.0
+      ]
+    },
+    "linear_minp0.0_beta1.0": {
+      "examples": 3000,
+      "top1": 0.5287,
+      "top3": 0.6223,
+      "mrr": 0.5772,
+      "macro_top1": 0.5461,
+      "top1_in_lexicon": 0.7269,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 9,
+      "regressions_vs_baseline": 13,
+      "top1_delta_bootstrap95": [
+        -0.0043,
+        0.0017
+      ]
+    },
+    "linear_minp0.0_beta2.0": {
+      "examples": 3000,
+      "top1": 0.5283,
+      "top3": 0.6223,
+      "mrr": 0.577,
+      "macro_top1": 0.5458,
+      "top1_in_lexicon": 0.7262,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 11,
+      "regressions_vs_baseline": 16,
+      "top1_delta_bootstrap95": [
+        -0.005,
+        0.002
+      ]
+    },
+    "linear_minp0.0_beta3.0": {
+      "examples": 3000,
+      "top1": 0.5273,
+      "top3": 0.6223,
+      "mrr": 0.5765,
+      "macro_top1": 0.5447,
+      "top1_in_lexicon": 0.724,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 13,
+      "regressions_vs_baseline": 21,
+      "top1_delta_bootstrap95": [
+        -0.0064,
+        0.0013
+      ]
+    },
+    "linear_minp0.0_beta4.0": {
+      "examples": 3000,
+      "top1": 0.5273,
+      "top3": 0.6223,
+      "mrr": 0.5765,
+      "macro_top1": 0.5447,
+      "top1_in_lexicon": 0.724,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 15,
+      "regressions_vs_baseline": 23,
+      "top1_delta_bootstrap95": [
+        -0.0067,
+        0.0017
+      ]
+    },
+    "linear_minp0.0_beta6.0": {
+      "examples": 3000,
+      "top1": 0.527,
+      "top3": 0.6223,
+      "mrr": 0.5763,
+      "macro_top1": 0.5443,
+      "top1_in_lexicon": 0.7232,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 16,
+      "regressions_vs_baseline": 25,
+      "top1_delta_bootstrap95": [
+        -0.007,
+        0.0013
+      ]
+    },
+    "power_minp0.9_beta1.0": {
+      "examples": 3000,
+      "top1": 0.529,
+      "top3": 0.6193,
+      "mrr": 0.5761,
+      "macro_top1": 0.5465,
+      "top1_in_lexicon": 0.7277,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 9,
+      "regressions_vs_baseline": 12,
+      "top1_delta_bootstrap95": [
+        -0.004,
+        0.002
+      ]
+    },
+    "power_minp0.9_beta2.0": {
+      "examples": 3000,
+      "top1": 0.5277,
+      "top3": 0.6193,
+      "mrr": 0.5756,
+      "macro_top1": 0.545,
+      "top1_in_lexicon": 0.7247,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 12,
+      "regressions_vs_baseline": 19,
+      "top1_delta_bootstrap95": [
+        -0.006,
+        0.0013
+      ]
+    },
+    "power_minp0.9_beta4.0": {
+      "examples": 3000,
+      "top1": 0.526,
+      "top3": 0.6193,
+      "mrr": 0.5745,
+      "macro_top1": 0.5432,
+      "top1_in_lexicon": 0.721,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 18,
+      "regressions_vs_baseline": 30,
+      "top1_delta_bootstrap95": [
+        -0.0083,
+        0.0007
+      ]
+    },
+    "linear_minp0.9_beta1.0": {
+      "examples": 3000,
+      "top1": 0.5297,
+      "top3": 0.6223,
+      "mrr": 0.5777,
+      "macro_top1": 0.5473,
+      "top1_in_lexicon": 0.7292,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 9,
+      "regressions_vs_baseline": 10,
+      "top1_delta_bootstrap95": [
+        -0.0033,
+        0.0023
+      ]
+    },
+    "linear_minp0.9_beta2.0": {
+      "examples": 3000,
+      "top1": 0.5293,
+      "top3": 0.6223,
+      "mrr": 0.5775,
+      "macro_top1": 0.5469,
+      "top1_in_lexicon": 0.7284,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 11,
+      "regressions_vs_baseline": 13,
+      "top1_delta_bootstrap95": [
+        -0.0037,
+        0.0027
+      ]
+    },
+    "linear_minp0.9_beta4.0": {
+      "examples": 3000,
+      "top1": 0.5283,
+      "top3": 0.6223,
+      "mrr": 0.577,
+      "macro_top1": 0.5458,
+      "top1_in_lexicon": 0.7262,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 15,
+      "regressions_vs_baseline": 20,
+      "top1_delta_bootstrap95": [
+        -0.0054,
+        0.0023
+      ]
+    }
+  },
+  "selected": {
+    "mode": "power",
+    "beta": 0.0,
+    "min_p": 0.0,
+    "train_loo": {
+      "examples": 3000,
+      "top1": 0.53,
+      "top3": 0.6223,
+      "mrr": 0.5778,
+      "macro_top1": 0.5476,
+      "top1_in_lexicon": 0.7299,
+      "n_in_lexicon": 1355,
+      "n_out_of_lexicon": 1645,
+      "corrections_vs_baseline": 0,
+      "regressions_vs_baseline": 0,
+      "top1_delta_bootstrap95": [
+        0.0,
+        0.0
+      ]
+    },
+    "dev": {
+      "examples": 395,
+      "top1": 0.7646,
+      "top3": 0.8203,
+      "mrr": 0.7903,
+      "macro_top1": 0.6535,
+      "top1_in_lexicon": 0.8958,
+      "n_in_lexicon": 288,
+      "n_out_of_lexicon": 107
+    },
+    "dev_changes": []
+  },
+  "adopt": false
+}

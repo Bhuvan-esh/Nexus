@@ -35,3 +35,17 @@ class TestSTAIRRetriever(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StairStatsCacheTests(unittest.TestCase):
+    def test_stats_cache_is_invalidated_by_hot_updates(self):
+        from app.pipeline.structural_intelligence.retrieval.stair_retriever import STAIRRetriever
+
+        retriever = STAIRRetriever(load_attested=False)
+        before = retriever.stats()
+        self.assertEqual(retriever.stats(), before)  # cached, identical
+        retriever.register_verified_node("test/cache", "ಪರೀಕ್ಷಾಪದ", ["zzcachetestword"])
+        after = retriever.stats()
+        self.assertEqual(after["keys"], before["keys"] + 1)
+        after["entries_by_tier"]["verified"] = -1  # callers cannot corrupt the cache
+        self.assertNotEqual(retriever.stats()["entries_by_tier"]["verified"], -1)

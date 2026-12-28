@@ -1,0 +1,7 @@
+# Verification-only override (not part of the deployment): the host checkpoint
+# best.pt is mode 600 (owner uid 1000), so the image's appuser (uid 1001) cannot read it.
+services:
+  nexus-api:
+    user: "1000:1000"
+    environment:
+      - DATABASE_PATH=/tmp/nexus.db   # the nexus-var volume is owned by uid 1001

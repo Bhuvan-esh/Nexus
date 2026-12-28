@@ -1,0 +1,2410 @@
+diff --git a/Dockerfile b/Dockerfile
+index 7beba73..4f6fc3b 100644
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -1,45 +1,57 @@
+-# ==========================================
+-# Stage 1: Builder
+-# ==========================================
+-FROM python:3.11-slim AS builder
+-
++# NEXUS + PRISM, CPU-only production image (production readiness v1.0).
++#
++# The PRISM model is NOT baked into the image: the PRISM project (code +
++# checkpoint + tokenizer) is mounted read-only at runtime (see DOCKER.md), so
++# model updates need no rebuild and the 30 MB checkpoint is not duplicated in
++# image layers. Paths are configured with PRISM_HOME / PRISM_CHECKPOINT /
++# PRISM_TOKENIZER; nothing refers to a personal directory.
++
++# ---------- Stage 1: dependencies ----------
++FROM python:3.12-slim AS builder
++ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+ WORKDIR /build
+-
+-RUN apt-get update && apt-get install -y --no-install-recommends \
+-    build-essential \
+-    curl \
+-    && rm -rf /var/lib/apt/lists/*
+-
+-COPY requirements.txt .
+-RUN pip install --no-cache-dir --user -r requirements.txt
+-
+-# ==========================================
+-# Stage 2: Production Runtime
+-# ==========================================
+-FROM python:3.11-slim AS runtime
+-
+-# Security: Create non-root user
+-RUN groupadd -g 1001 appuser && \
+-    useradd -u 1001 -g appuser -m -s /bin/bash appuser
+-
+-WORKDIR /app
+-
+-# Copy installed dependencies from builder
+-COPY --from=builder /root/.local /home/appuser/.local
+-
+-# Ensure user binaries are on PATH
+-ENV PATH="/home/appuser/.local/bin:$PATH" \
++COPY requirements.txt requirements.lock.txt ./
++RUN python -m venv /opt/venv \
++ && /opt/venv/bin/pip install --upgrade pip \
++ # CPU build of torch first (the default index would pull CUDA wheels)
++ && /opt/venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu \
++        "$(grep -E '^torch==' requirements.lock.txt || echo 'torch>=2.4,<3')" \
++ && /opt/venv/bin/pip install -r requirements.txt -c requirements.lock.txt \
++ # g2p-en needs NLTK data; fetch it at build time so the container never downloads at runtime.
++ # nltk>=3.10 only writes inside NLTK_DATA (path security), so set it for the download.
++ && NLTK_DATA=/opt/nltk_data /opt/venv/bin/python -m nltk.downloader -d /opt/nltk_data \
++        averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
++
++# ---------- Stage 2: runtime ----------
++FROM python:3.12-slim AS runtime
++RUN groupadd -g 1001 appuser && useradd -u 1001 -g appuser -m -s /usr/sbin/nologin appuser
++COPY --from=builder /opt/venv /opt/venv
++COPY --from=builder /opt/nltk_data /opt/nltk_data
++ENV PATH="/opt/venv/bin:$PATH" \
+     PYTHONUNBUFFERED=1 \
+-    PYTHONDONTWRITEBYTECODE=1
+-
+-# Copy application source code
+-COPY --chown=appuser:appuser . /app
+-
++    PYTHONDONTWRITEBYTECODE=1 \
++    NLTK_DATA=/opt/nltk_data \
++    ENVIRONMENT=production \
++    DEBUG=False \
++    PRISM_HOME=/opt/prism \
++    PRISM_THREADS=4 \
++    DATABASE_PATH=/app/var/nexus.db \
++    HOST=0.0.0.0 \
++    PORT=8000
++WORKDIR /app
++# Only what the API needs at runtime (see .dockerignore)
++COPY --chown=appuser:appuser app ./app
++COPY --chown=appuser:appuser src ./src
++COPY --chown=appuser:appuser nexus ./nexus
++COPY --chown=appuser:appuser data/stair ./data/stair
++COPY --chown=appuser:appuser eval/__init__.py* eval/benchmark.py ./eval/
++COPY --chown=appuser:appuser scripts ./scripts
++RUN mkdir -p /app/var && chown appuser:appuser /app/var
+ USER appuser
+-
+ EXPOSE 8000
+-
+-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+-    CMD curl -f http://localhost:8000/api/v1/health || exit 1
+-
+-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
++# Liveness by default; compose uses the stricter readiness probe.
++HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
++    CMD python scripts/healthcheck.py --live || exit 1
++# One worker: PRISM inference is CPU-bound and serialized; every extra worker
++# would load another copy of the model (~300 MB RSS each). Scale with care.
++CMD ["sh", "-c", "python scripts/check_env.py --startup && exec uvicorn app.main:app --host ${HOST} --port ${PORT} --workers 1 --timeout-graceful-shutdown 30"]
+diff --git a/app/api/v1/endpoints/health.py b/app/api/v1/endpoints/health.py
+index 847aa86..a656386 100644
+--- a/app/api/v1/endpoints/health.py
++++ b/app/api/v1/endpoints/health.py
+@@ -1,26 +1,96 @@
+-from fastapi import APIRouter
+-from app.schemas.response import HealthResponse
++"""Health, readiness, engine status and metrics endpoints.
++
++* ``/health``        liveness: cheap, never loads a model, always 200 while the process serves.
++* ``/health/ready``  readiness: 200 when the engines can serve; 503 while warming up / draining,
++                     or when ``PRISM_REQUIRED=1`` and PRISM could not be loaded (no silent fallback).
++* ``/engines``       engine status without filesystem paths or exception text.
++* ``/metrics``       JSON counters (requests, latency, cache, PRISM, CPU/RAM); ``/metrics/prometheus``
++                     the same in Prometheus text format. Disabled by ``NEXUS_METRICS_ENABLED=0``.
++"""
++
++from fastapi import APIRouter, HTTPException
++from fastapi.responses import JSONResponse, PlainTextResponse
++
+ from app.core.config import settings
++from app.core.metrics import metrics
++from app.db.cache import cache
+ from app.pipeline.orchestrator import orchestrator
++from app.schemas.response import HealthResponse
++from app.services import transliteration_service as service
+ 
+ router = APIRouter()
++VERSION = "1.0.0"
++
++
++def _prism_state() -> str:
++    prism = orchestrator.coordinator.prism
++    if prism.loaded:
++        return "ready"
++    if not prism.config.enabled:
++        return "disabled (fallback active)"
++    if prism.load_attempted:
++        return "unavailable (fallback active)"
++    return "not loaded yet"
++
++
++_load_started = False
++
+ 
+-@router.get("/health", response_model=HealthResponse, summary="Service Health Check")
++def _start_background_load() -> None:
++    """Begin loading PRISM in a worker thread (idempotent; the adapter loads at most once)."""
++    global _load_started
++    if not _load_started:
++        _load_started = True
++        import threading
++
++        threading.Thread(target=lambda: orchestrator.coordinator.prism.available, name="prism-load", daemon=True).start()
++
++
++@router.get("/health", response_model=HealthResponse, summary="Liveness check (cheap; never loads models)")
+ async def health_check() -> HealthResponse:
+-    """Returns application status, version, and active environment."""
+     return HealthResponse(
+         status="ok",
+-        version="0.1.0",
++        version=VERSION,
+         environment=settings.ENVIRONMENT,
+         services={
+             "api": "healthy",
+             "phonetic_engine": "ready",
+             "stair": "ready",
+-            "prism": "ready" if orchestrator.coordinator.prism.available else "unavailable (fallback active)",
+-        }
++            "prism": _prism_state(),
++            "cache": "redis" if cache.snapshot()["redis_connected"] else "in-memory",
++        },
+     )
+ 
+ 
++@router.get("/health/ready", summary="Readiness check (503 when the service should not receive traffic)")
++async def readiness_check():
++    prism = orchestrator.coordinator.prism
++    reasons = []
++    if service.gate.draining:
++        reasons.append("shutting down")
++    if prism.config.enabled and not prism.load_attempted:
++        reasons.append("PRISM not loaded yet (warming up)")
++        _start_background_load()
++    if prism.config.required and not prism.loaded:
++        reasons.append("PRISM_REQUIRED=1 but PRISM is unavailable")
++    body = {"ready": not reasons, "version": VERSION, "prism": prism.public_status(), "reasons": reasons}
++    return JSONResponse(status_code=200 if not reasons else 503, content=body)
++
++
+ @router.get("/engines", summary="Status of the phonetic, PRISM and STAIR engines and the fusion weights")
+ async def engines_status() -> dict:
+     return orchestrator.engine_status()
++
++
++@router.get("/metrics", summary="Service metrics (no user text)")
++async def metrics_json() -> dict:
++    if not settings.METRICS_ENABLED:
++        raise HTTPException(status_code=404, detail="Metrics are disabled")
++    return metrics.snapshot(cache.snapshot())
++
++
++@router.get("/metrics/prometheus", summary="Service metrics in Prometheus text format", response_class=PlainTextResponse)
++async def metrics_prometheus() -> str:
++    if not settings.METRICS_ENABLED:
++        raise HTTPException(status_code=404, detail="Metrics are disabled")
++    return metrics.prometheus(cache.snapshot())
+diff --git a/app/api/v1/endpoints/stream.py b/app/api/v1/endpoints/stream.py
+index 97e34be..db19e24 100644
+--- a/app/api/v1/endpoints/stream.py
++++ b/app/api/v1/endpoints/stream.py
+@@ -3,14 +3,10 @@ import time
+ import hashlib
+ from typing import Optional, List, Dict, Any
+ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+-from starlette.concurrency import run_in_threadpool
+-from app.core.constants import LanguageCode
+ from app.pipeline.orchestrator import orchestrator
+-from app.db.cache import cache
++from app.core.config import settings
+ from app.core.telemetry import telemetry
+-from app.pipeline.preprocessor.normalizer import KannadaNormalizer
+-from app.pipeline.preprocessor.language_detector import LanguageDetector
+-from app.pipeline.extraction.tokenizer import AksharaTokenizer
++from app.services import transliteration_service as service
+ from app.pipeline.postprocessor.fusion import CandidateFusion
+ from app.pipeline.postprocessor.verification import VerificationRouter
+ 
+@@ -32,21 +28,24 @@ def _pipeline_events(text: str, source_lang: Optional[str] = None) -> List[Dict[
+         events.append({"type": "stage", "name": name, "label": label, "output": output,
+                        "ms": max(1, int((time.perf_counter() - start_time) * 1000))})
+ 
+-    normalized = KannadaNormalizer.normalize(text)
++    normalized, tokens = orchestrator.prepare(text)
+     if not normalized:
+         return [{"type": "error", "message": "Input is empty after normalization."}]
+     stage("validation", "Input Validation & Guardrails", "Input accepted")
+     stage("normalization", "Preprocessing & Normalization", normalized)
+-    detected, _ = LanguageDetector.detect(normalized)
+-    tokens = AksharaTokenizer.tokenize_text(normalized)
+     stage("tokenization", "Tokenizer & Protected Spans", [t["value"] for t in tokens if t["type"] != "whitespace"])
++    # Token-level routing (same as the REST path): Kannada words are preserved,
++    # Latin-script words are transliterated even inside Kannada sentences.
++    _, _, profile, route_warnings = orchestrator.route(normalized, tokens, source_lang)
+ 
+-    if detected == LanguageCode.KANNADA:
+-        outputs, words, warnings = [t["value"] for t in tokens], [], ["input-already-kannada: preserved unchanged"]
++    if not profile.needs_transliteration and profile.kannada_words:
++        outputs, words, warnings = [t["value"] for t in tokens], [], route_warnings + ["input-already-kannada: preserved unchanged"]
+     else:
+         outputs, words, warnings = orchestrator.transliterate_tokens(tokens)
++        warnings = route_warnings + warnings
+     by_index = {w.index: w for w in words}
+-    prism_status = orchestrator.coordinator.prism.status()
++    orchestrator.coordinator.prism.available  # resolve lazily (worker thread)
++    prism_status = orchestrator.coordinator.prism.public_status()  # no paths / exception text
+     stage("pronunciation", "Pronunciation Analysis (G2P)", {
+         w.source: (w.pronunciation.get("source"), " ".join(w.pronunciation.get("phonemes", [])))
+         for w in words
+@@ -130,12 +129,36 @@ def _pipeline_events(text: str, source_lang: Optional[str] = None) -> List[Dict[
+ ORIGIN_LABELS = {"phonetic": "Phonetic engine", "prism": "PRISM context", "stair": "STAIR retrieval"}
+ 
+ 
++def _parse_message(raw_msg: str) -> dict:
++    """Decode one WebSocket message: size limit, JSON object required."""
++    if len(raw_msg.encode("utf-8", "surrogatepass")) > settings.MAX_WS_MESSAGE_BYTES:
++        raise service.ServiceError("input_too_large", f"Message exceeds {settings.MAX_WS_MESSAGE_BYTES} bytes.", 413)
++    try:
++        data = json.loads(raw_msg)
++    except (json.JSONDecodeError, ValueError):
++        raise service.ServiceError("invalid_json", "Message is not valid JSON.", 400)
++    if not isinstance(data, dict):
++        raise service.ServiceError("invalid_input", "Message must be a JSON object with a 'text' field.", 422)
++    return data
++
++
++async def _send_error(websocket: WebSocket, error: service.ServiceError, request_id: str, frontend: bool) -> None:
++    payload = error.payload(request_id)
++    if frontend:
++        payload = {"type": "error", "message": error.message, "code": error.code, "request_id": request_id}
++    else:  # legacy key kept for clients that read "error" as a string
++        payload["error"]["detail"] = error.message
++    await websocket.send_text(json.dumps(payload, ensure_ascii=False))
++
++
+ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: Optional[str] = None):
+-    """Compute the pipeline (in a worker thread) and stream its events."""
++    """Compute the pipeline (shared service: validation, bounded concurrency, timeout) and stream its events."""
++    request_id = service.new_request_id()
+     try:
+-        events = await run_in_threadpool(_pipeline_events, text, source_lang)
+-    except Exception as exc:  # report, never leave the client hanging
+-        events = [{"type": "error", "message": f"Transliteration pipeline error: {exc}"}]
++        events = await service.stream_events(text, source_lang, _pipeline_events, request_id=request_id)
++    except service.ServiceError as error:
++        await _send_error(websocket, error, request_id, frontend=True)
++        return
+     for event in events:
+         await websocket.send_text(json.dumps(event, ensure_ascii=False))
+ 
+@@ -143,9 +166,8 @@ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: O
+ @router.websocket("/transliterate/ws")
+ async def websocket_transliterate_stream(websocket: WebSocket):
+     """
+-    WebSocket endpoint for transliteration.
+-    Returns full response object as first message (for API/test compatibility),
+-    and supports continuous streaming queries.
++    WebSocket endpoint returning the same response object as POST /transliterate
++    for every message (same validation, cache and pipeline).
+     """
+     await websocket.accept()
+     try:
+@@ -153,53 +175,31 @@ async def websocket_transliterate_stream(websocket: WebSocket):
+             raw_msg = await websocket.receive_text()
+             if not raw_msg:
+                 continue
+-
++            request_id = service.new_request_id()
+             try:
+-                data = json.loads(raw_msg)
+-            except json.JSONDecodeError:
+-                await websocket.send_text(json.dumps({"error": "Invalid JSON format"}))
++                data = _parse_message(raw_msg)
++                text = data.get("text", "")
++                if isinstance(text, str) and not text:
++                    await websocket.send_text(json.dumps({"primary_output": "", "alternatives": []}))
++                    continue
++                response_data = await service.transliterate(text, data.get("source_language"), "ws", request_id)
++            except service.ServiceError as error:
++                await _send_error(websocket, error, request_id, frontend=False)
+                 continue
+-
+-            text = data.get("text", "")
+-            source_lang = data.get("source_language", None)
+-            session_id = data.get("session_id", "ws-client")
+-
+-            if not text:
+-                await websocket.send_text(json.dumps({"primary_output": "", "alternatives": []}))
+-                continue
+-
+-            start_t = time.perf_counter()
+-            cache_key = cache.make_key(text, source_lang)
+-            cached_result = await cache.get(cache_key)
+-
+-            if cached_result:
+-                response_data = cached_result
+-                cache_hit = True
+-            else:
+-                resp = await run_in_threadpool(orchestrator.process, text, source_lang)
+-                response_data = resp.model_dump()
+-                await cache.set(cache_key, response_data)
+-                cache_hit = False
+-
+-            latency_ms = round((time.perf_counter() - start_t) * 1000, 2)
+-            response_data["latency_ms"] = latency_ms
+-            response_data["cache_hit"] = cache_hit
+-
+             telemetry.emit_transliteration_metric(
+                 input_text=text,
+                 detected_lang=response_data.get("detected_language", "unknown"),
+                 confidence=response_data.get("confidence", 0.0),
+                 confidence_tier=response_data.get("confidence_tier", "low"),
+-                latency_ms=latency_ms,
+-                cache_hit=cache_hit,
+-                session_id=session_id
++                latency_ms=response_data.get("latency_ms", 0.0),
++                cache_hit=bool(response_data.get("cache_hit")),
++                session_id=data.get("session_id", "ws-client") if isinstance(data.get("session_id"), str) else "ws-client",
+             )
+-
+-            await websocket.send_text(json.dumps(response_data))
+-
++            await websocket.send_text(json.dumps(response_data, ensure_ascii=False))
+     except WebSocketDisconnect:
+         pass
+ 
++
+ @router.websocket("/ws/transliterate")
+ async def websocket_frontend_streaming(websocket: WebSocket):
+     """
+@@ -212,19 +212,16 @@ async def websocket_frontend_streaming(websocket: WebSocket):
+             raw_msg = await websocket.receive_text()
+             if not raw_msg:
+                 continue
+-
++            request_id = service.new_request_id()
+             try:
+-                data = json.loads(raw_msg)
+-            except json.JSONDecodeError:
+-                await websocket.send_text(json.dumps({"error": "Invalid JSON"}))
++                data = _parse_message(raw_msg)
++            except service.ServiceError as error:
++                await _send_error(websocket, error, request_id, frontend=True)
+                 continue
+-
+-            text = data.get("text", "").strip()
+-            if not text:
+-                await websocket.send_text(json.dumps({"type": "done", "totalMs": 0}))
++            text = data.get("text", "")
++            if isinstance(text, str) and not text.strip():
++                await websocket.send_text(json.dumps({"type": "done", "final": "", "total_ms": 0, "summary": {}}))
+                 continue
+-
+             await stream_pipeline_events(websocket, text, data.get("source_language"))
+-
+     except WebSocketDisconnect:
+         pass
+diff --git a/app/api/v1/endpoints/transliterate.py b/app/api/v1/endpoints/transliterate.py
+index 61b368f..b699532 100644
+--- a/app/api/v1/endpoints/transliterate.py
++++ b/app/api/v1/endpoints/transliterate.py
+@@ -1,91 +1,80 @@
+-import time
++"""REST transliteration endpoints.
++
++Both endpoints delegate to ``app.services.transliteration_service`` (shared with
++the WebSocket endpoints): validation, size limits, cache, bounded concurrency,
++timeouts, metrics and sanitized errors are identical on every interface.
++"""
++
+ from typing import List
+-from fastapi import APIRouter, HTTPException, status
+-from starlette.concurrency import run_in_threadpool
+-from app.schemas.request import TransliterationRequest, BatchTransliterationRequest
+-from app.schemas.response import TransliterationResponse
+-from app.pipeline.orchestrator import orchestrator
+-from app.db.cache import cache
++
++from fastapi import APIRouter, Request, status
++from fastapi.responses import JSONResponse
++
+ from app.core.telemetry import telemetry
++from app.schemas.request import BatchTransliterationRequest, TransliterationRequest
++from app.schemas.response import TransliterationResponse
++from app.services import transliteration_service as service
+ 
+ router = APIRouter()
+ 
+-async def get_or_compute_transliteration(text: str, source_lang: str = None, session_id: str = None) -> TransliterationResponse:
+-    start_t = time.perf_counter()
+-    cache_key = cache.make_key(text, source_lang)
+-    cached = await cache.get(cache_key)
++ERROR_RESPONSES = {
++    413: {"description": "Text longer than NEXUS_MAX_INPUT_CHARS"},
++    422: {"description": "Invalid input (type, empty, malformed Unicode)"},
++    503: {"description": "At capacity or shutting down (see Retry-After)"},
++    504: {"description": "Processing timed out"},
++}
+ 
+-    if cached:
+-        cached["latency_ms"] = round((time.perf_counter() - start_t) * 1000, 2)
+-        telemetry.emit_transliteration_metric(
+-            input_text=text,
+-            detected_lang=cached["detected_language"],
+-            confidence=cached["confidence"],
+-            confidence_tier=cached["confidence_tier"],
+-            latency_ms=cached["latency_ms"],
+-            cache_hit=True,
+-            session_id=session_id
+-        )
+-        return TransliterationResponse(**cached)
+ 
+-    # Compute through the orchestrator in a worker thread so PRISM inference
+-    # does not block the event loop for other requests.
+-    result = await run_in_threadpool(orchestrator.process, text, source_lang)
+-    latency_ms = round((time.perf_counter() - start_t) * 1000, 2)
+-    result.latency_ms = latency_ms
++def error_response(error: service.ServiceError, request_id: str) -> JSONResponse:
++    headers = {"X-Request-ID": request_id}
++    if error.retry_after:
++        headers["Retry-After"] = str(error.retry_after)
++    return JSONResponse(status_code=error.status, content=error.payload(request_id), headers=headers)
+ 
+-    # Cache response
+-    await cache.set(cache_key, result.model_dump())
+ 
++def _emit(data: dict, session_id=None) -> None:
+     telemetry.emit_transliteration_metric(
+-        input_text=text,
+-        detected_lang=result.detected_language,
+-        confidence=result.confidence,
+-        confidence_tier=result.confidence_tier,
+-        latency_ms=latency_ms,
+-        cache_hit=False,
+-        session_id=session_id
++        input_text=data.get("input_text", ""), detected_lang=data.get("detected_language"),
++        confidence=data.get("confidence", 0.0), confidence_tier=data.get("confidence_tier"),
++        latency_ms=data.get("latency_ms", 0.0), cache_hit=bool(data.get("cache_hit")), session_id=session_id,
+     )
+ 
+-    return result
+ 
+ @router.post(
+     "/transliterate",
+     response_model=TransliterationResponse,
+     summary="Transliterate text to Kannada",
+     status_code=status.HTTP_200_OK,
++    responses=ERROR_RESPONSES,
+ )
+-async def transliterate_endpoint(payload: TransliterationRequest) -> TransliterationResponse:
+-    """
+-    Main transliteration pipeline endpoint with hot-cache acceleration (<2ms on cache hit).
+-    """
++async def transliterate_endpoint(payload: TransliterationRequest, request: Request):
++    """Main transliteration endpoint (cached; Kannada text is preserved, Latin words transliterated)."""
++    request_id = getattr(request.state, "request_id", service.new_request_id())
+     try:
+-        return await get_or_compute_transliteration(
+-            payload.text,
+-            payload.source_language,
+-            payload.session_id
+-        )
+-    except Exception as exc:
+-        raise HTTPException(
+-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+-            detail=f"Transliteration pipeline error: {str(exc)}"
+-        )
++        data = await service.transliterate(payload.text, payload.source_language, "rest", request_id)
++    except service.ServiceError as error:
++        return error_response(error, request_id)
++    _emit(data, payload.session_id)
++    return data
++
+ 
+ @router.post(
+     "/transliterate/batch",
+     response_model=List[TransliterationResponse],
+     summary="Batch transliteration",
+     status_code=status.HTTP_200_OK,
++    responses=ERROR_RESPONSES,
+ )
+-async def batch_transliterate_endpoint(payload: BatchTransliterationRequest) -> List[TransliterationResponse]:
+-    """Processes multiple sentences or tokens with cache lookups."""
+-    try:
+-        return [
+-            await get_or_compute_transliteration(t, payload.source_language)
+-            for t in payload.texts
+-        ]
+-    except Exception as exc:
+-        raise HTTPException(
+-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+-            detail=f"Batch transliteration pipeline error: {str(exc)}"
+-        )
++async def batch_transliterate_endpoint(payload: BatchTransliterationRequest, request: Request):
++    """Processes up to NEXUS_MAX_BATCH_ITEMS texts in order (each validated and cached like a single request)."""
++    request_id = getattr(request.state, "request_id", service.new_request_id())
++    results = []
++    for index, text in enumerate(payload.texts):
++        try:
++            data = await service.transliterate(text, payload.source_language, "rest_batch", f"{request_id}.{index}")
++        except service.ServiceError as error:
++            error.message = f"Item {index}: {error.message}"
++            return error_response(error, request_id)
++        _emit(data)
++        results.append(data)
++    return results
+diff --git a/app/core/config.py b/app/core/config.py
+index eb5a5ba..27639b9 100644
+--- a/app/core/config.py
++++ b/app/core/config.py
+@@ -41,6 +41,30 @@ class Settings(_ConfigBase):
+     REDIS_PORT: int = int(os.getenv("REDIS_PORT", "6379"))
+     REDIS_DB: int = int(os.getenv("REDIS_DB", "0"))
+     REDIS_CACHE_TTL: int = int(os.getenv("REDIS_CACHE_TTL", "86400"))
++    REDIS_ENABLED: bool = os.getenv("REDIS_ENABLED", "1").lower() not in ("0", "false", "no")
++    REDIS_RETRY_SECONDS: float = float(os.getenv("REDIS_RETRY_SECONDS", "30"))
++    # Response cache TTL (LRU and Redis); defaults to REDIS_CACHE_TTL.
++    CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", os.getenv("REDIS_CACHE_TTL", "86400")))
++    # In-process LRU memory budget (a cached response is ~20-35 KB; 64 MB ~ 2-3k entries).
++    CACHE_MAX_MB: float = float(os.getenv("NEXUS_CACHE_MAX_MB", "64"))
++
++    # Request limits and controlled concurrency (production readiness v1.0)
++    MAX_INPUT_CHARS: int = int(os.getenv("NEXUS_MAX_INPUT_CHARS", "5000"))
++    MAX_BATCH_ITEMS: int = int(os.getenv("NEXUS_MAX_BATCH_ITEMS", "100"))
++    MAX_WS_MESSAGE_BYTES: int = int(os.getenv("NEXUS_MAX_WS_MESSAGE_BYTES", "65536"))
++    # Pipeline computations running at once (PRISM inference itself is serialized
++    # by the adapter lock; extra slots let phonetic/STAIR work and cache misses for
++    # Kannada-only input proceed). Requests beyond MAX_CONCURRENCY + MAX_QUEUE are
++    # rejected with 503 instead of queueing without bound.
++    PIPELINE_MAX_CONCURRENCY: int = int(os.getenv("NEXUS_MAX_CONCURRENCY", "4"))
++    PIPELINE_MAX_QUEUE: int = int(os.getenv("NEXUS_MAX_QUEUE", "32"))
++    PIPELINE_QUEUE_TIMEOUT_S: float = float(os.getenv("NEXUS_QUEUE_TIMEOUT_S", "10"))
++    PIPELINE_REQUEST_TIMEOUT_S: float = float(os.getenv("NEXUS_REQUEST_TIMEOUT_S", "30"))
++
++    # Observability: metrics endpoint on by default; user text is never logged
++    # unless explicitly enabled for debugging.
++    METRICS_ENABLED: bool = os.getenv("NEXUS_METRICS_ENABLED", "1").lower() not in ("0", "false", "no")
++    LOG_INPUT_TEXT: bool = os.getenv("NEXUS_LOG_INPUT_TEXT", "0").lower() in ("1", "true", "yes")
+ 
+     @property
+     def REDIS_URL(self) -> str:
+diff --git a/app/db/cache.py b/app/db/cache.py
+index 1450ea7..2f932be 100644
+--- a/app/db/cache.py
++++ b/app/db/cache.py
+@@ -1,118 +1,243 @@
++"""Two-tier response cache (in-process LRU + optional Redis).
++
++Correctness rules (production readiness v1.0):
++
++* **Exact input.** The key hashes the exact request text (no strip, no case
++  folding, no Unicode normalization): the pipeline preserves the original
++  whitespace and code points and is case-sensitive (``DNA`` vs ``dna``), so any
++  folding could return another input's answer.
++* **No stale results after a model/config change.** Every key contains
++  ``KEY_VERSION`` and a *pipeline fingerprint* (PRISM checkpoint content hash,
++  tokenizer hash, PRISM availability and scoring method, fusion weights,
++  phonetic configuration, STAIR index state). Changing any of them changes
++  every key, so old entries are never served; they expire by TTL.
++* **TTL everywhere.** LRU entries expire after ``CACHE_TTL_SECONDS`` like Redis.
++* **Copies.** Values are stored as compact JSON and returned as fresh objects; callers may mutate them.
++* **Bounded memory.** The LRU is limited by entry count *and* by bytes
++  (``NEXUS_CACHE_MAX_MB``): a response is ~20-35 KB, so a count limit alone
++  could hold hundreds of MB.
++* **Safe fallback.** Redis errors never fail a request. A broken or missing
++  Redis is retried with backoff (``REDIS_RETRY_SECONDS``), so the cache recovers
++  when Redis comes back. ``clear()`` deletes only this cache's keys.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import sys
+ import json
+ import logging
++import threading
++import time
+ from collections import OrderedDict
+-from typing import Optional, Dict, Any
++from typing import Any, Callable, Dict, Optional, Tuple
++
+ from app.core.config import settings
+ 
+ logger = logging.getLogger("nexus.cache")
+ 
++KEY_PREFIX = "trans:"
++
++
+ class HotCache:
+-    """
+-    Two-Tier Caching Layer:
+-    - Tier 1: Fast in-memory LRU cache for ultra-low latency (<0.1ms).
+-    - Tier 2: Distributed Redis cache for shared cluster state (<2ms).
+-    Falls back gracefully to Tier 1 if Redis is unavailable.
+-    """
+-
+-    def __init__(self, max_lru_size: int = 10000):
++    # Bump when pipeline behaviour changes. v2: token-level mixed-language
++    # routing. v3: exact-text keys (whitespace/code points preserved in output)
++    # and the pipeline fingerprint.
++    KEY_VERSION = "v3"
++    # Set by the orchestrator module: returns a short hash of the active
++    # model/config state. Kept as a hook so this module has no pipeline imports.
++    fingerprint_provider: Optional[Callable[[], str]] = None
++
++    def __init__(self, max_lru_size: int = 10000, ttl_seconds: Optional[int] = None, max_bytes: Optional[int] = None):
+         self.max_lru_size = max_lru_size
+-        self._lru: OrderedDict[str, Dict[str, Any]] = OrderedDict()
++        self.ttl_seconds = ttl_seconds or settings.CACHE_TTL_SECONDS
++        self.max_bytes = int(max_bytes if max_bytes is not None else settings.CACHE_MAX_MB * 1024 * 1024)
++        self._bytes = 0
++        self._lru: "OrderedDict[str, Tuple[float, str, int]]" = OrderedDict()
++        self._lock = threading.Lock()
+         self.redis_client = None
+         self._redis_connected = False
+-
++        self._redis_enabled = False
++        self._last_redis_attempt = 0.0
++        self.stats = {"hits_lru": 0, "hits_redis": 0, "misses": 0, "sets": 0, "expired": 0,
++                      "redis_errors": 0, "redis_reconnects": 0}
++
++    # ------------------------------------------------------------------
++    # Redis connection management
++    # ------------------------------------------------------------------
+     async def initialize(self):
+-        """Attempts to connect to Redis instance."""
+-        if settings.TESTING:
++        """Connect to Redis if configured; otherwise (or on failure) run LRU-only."""
++        if settings.TESTING or not settings.REDIS_ENABLED:
++            self._redis_enabled = False
+             self._redis_connected = False
+-            logger.info("[HotCache] Running in test mode: bypassing Redis network connection.")
++            logger.info("[HotCache] Redis disabled (testing or REDIS_ENABLED=0): in-memory LRU only.")
+             return
++        self._redis_enabled = True
++        await self._connect()
+ 
++    async def _connect(self) -> bool:
++        self._last_redis_attempt = time.monotonic()
+         try:
+             import asyncio
+             import redis.asyncio as aioredis
+-            self.redis_client = aioredis.from_url(
+-                settings.REDIS_URL,
+-                decode_responses=True,
+-                socket_connect_timeout=0.5,
+-                socket_timeout=0.5
+-            )
++
++            if self.redis_client is None:
++                self.redis_client = aioredis.from_url(
++                    settings.REDIS_URL, decode_responses=True,
++                    socket_connect_timeout=0.5, socket_timeout=0.5,
++                )
+             await asyncio.wait_for(self.redis_client.ping(), timeout=0.8)
++            if not self._redis_connected:
++                logger.info("[HotCache] Connected to Redis at %s:%s", settings.REDIS_HOST, settings.REDIS_PORT)
+             self._redis_connected = True
+-            logger.info(f"[HotCache] Connected to Redis at {settings.REDIS_HOST}:{settings.REDIS_PORT}")
+-        except Exception as e:
++            return True
++        except Exception as error:  # Redis is optional
+             self._redis_connected = False
+-            logger.info(f"[HotCache] Redis unavailable ({e}). Running in In-Memory LRU Mode.")
++            logger.info("[HotCache] Redis unavailable (%s); in-memory LRU only, retrying in %ss.",
++                        type(error).__name__, settings.REDIS_RETRY_SECONDS)
++            return False
++
++    async def _redis_ready(self) -> bool:
++        """True when Redis can be used now; retries a lost connection with backoff."""
++        if not self._redis_enabled:
++            return False
++        if self._redis_connected:
++            return True
++        if time.monotonic() - self._last_redis_attempt >= settings.REDIS_RETRY_SECONDS:
++            if await self._connect():
++                self.stats["redis_reconnects"] += 1
++        return self._redis_connected
++
++    def _redis_failed(self, operation: str, error: Exception) -> None:
++        self.stats["redis_errors"] += 1
++        self._redis_connected = False
++        self._last_redis_attempt = time.monotonic()
++        logger.warning("[HotCache] Redis %s failed (%s); falling back to LRU.", operation, type(error).__name__)
+ 
+     async def close(self):
+         if self.redis_client:
+-            await self.redis_client.close()
+-            self._redis_connected = False
+-
+-    @staticmethod
+-    def make_key(text: str, source_lang: Optional[str] = None) -> str:
+-        lang_str = (source_lang or "auto").lower()
+-        cleaned = text.strip().lower()
+-        return f"trans:{lang_str}:{cleaned}"
++            try:
++                await self.redis_client.close()
++            except Exception:
++                pass
++        self._redis_connected = False
+ 
+-    async def get(self, key: str) -> Optional[Dict[str, Any]]:
+-        # 1. Check local in-memory LRU cache
+-        if key in self._lru:
++    # ------------------------------------------------------------------
++    # Keys
++    # ------------------------------------------------------------------
++    @classmethod
++    def current_fingerprint(cls) -> str:
++        provider = cls.fingerprint_provider
++        if provider is None:
++            return "nofp"
++        try:
++            return provider()
++        except Exception:  # never fail a request because of the fingerprint
++            return "nofp"
++
++    @classmethod
++    def make_key(cls, text: str, source_lang: Optional[str] = None, fingerprint: Optional[str] = None) -> str:
++        """Key of one request: version, pipeline fingerprint, language hint and a hash of the exact text."""
++        lang = (source_lang or "auto").lower()
++        digest = hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
++        return f"{KEY_PREFIX}{cls.KEY_VERSION}:{fingerprint or cls.current_fingerprint()}:{lang}:{digest}"
++
++    # ------------------------------------------------------------------
++    # Get / set
++    # ------------------------------------------------------------------
++    def _lru_get(self, key: str) -> Optional[Dict[str, Any]]:
++        with self._lock:
++            item = self._lru.get(key)
++            if item is None:
++                return None
++            expires, payload, size = item
++            if expires <= time.monotonic():
++                del self._lru[key]
++                self._bytes -= size
++                self.stats["expired"] += 1
++                return None
+             self._lru.move_to_end(key)
+-            return self._lru[key]
++        return json.loads(payload)
++
++    def _set_lru(self, key: str, value: Dict[str, Any], ttl: Optional[int] = None):
++        payload = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
++        size = sys.getsizeof(payload)
++        if size > self.max_bytes:
++            return  # larger than the whole budget: do not cache in-process
++        with self._lock:
++            old = self._lru.pop(key, None)
++            if old is not None:
++                self._bytes -= old[2]
++            self._lru[key] = (time.monotonic() + (ttl or self.ttl_seconds), payload, size)
++            self._bytes += size
++            while self._lru and (len(self._lru) > self.max_lru_size or self._bytes > self.max_bytes):
++                _, (_, _, evicted) = self._lru.popitem(last=False)
++                self._bytes -= evicted
+ 
+-        # 2. Check Redis if available
+-        if self._redis_connected and self.redis_client:
++    async def get(self, key: str) -> Optional[Dict[str, Any]]:
++        value = self._lru_get(key)
++        if value is not None:
++            self.stats["hits_lru"] += 1
++            return value
++        if await self._redis_ready():
+             try:
+                 raw = await self.redis_client.get(key)
+                 if raw:
+                     data = json.loads(raw)
+-                    # Backfill into local LRU
+                     self._set_lru(key, data)
++                    self.stats["hits_redis"] += 1
+                     return data
+-            except Exception as e:
+-                logger.debug(f"[HotCache] Redis get error: {e}")
+-
++            except Exception as error:
++                self._redis_failed("get", error)
++        self.stats["misses"] += 1
+         return None
+ 
+     async def set(self, key: str, value: Dict[str, Any], ttl: Optional[int] = None) -> bool:
+-        ttl = ttl or settings.REDIS_CACHE_TTL
+-
+-        # Update local in-memory LRU
+-        self._set_lru(key, value)
+-
+-        # Update Redis if connected
+-        if self._redis_connected and self.redis_client:
++        ttl = ttl or self.ttl_seconds
++        self._set_lru(key, value, ttl)
++        self.stats["sets"] += 1
++        if await self._redis_ready():
+             try:
+-                await self.redis_client.set(key, json.dumps(value), ex=ttl)
+-                return True
+-            except Exception as e:
+-                logger.debug(f"[HotCache] Redis set error: {e}")
+-
++                await self.redis_client.set(key, json.dumps(value, ensure_ascii=False), ex=ttl)
++            except Exception as error:
++                self._redis_failed("set", error)
+         return True
+ 
+-    def _set_lru(self, key: str, value: Dict[str, Any]):
+-        if key in self._lru:
+-            self._lru.move_to_end(key)
+-        self._lru[key] = value
+-        if len(self._lru) > self.max_lru_size:
+-            self._lru.popitem(last=False)
+-
+     async def delete(self, key: str) -> bool:
+-        if key in self._lru:
+-            del self._lru[key]
+-        if self._redis_connected and self.redis_client:
++        with self._lock:
++            old = self._lru.pop(key, None)
++            if old is not None:
++                self._bytes -= old[2]
++        if await self._redis_ready():
+             try:
+                 await self.redis_client.delete(key)
+-            except Exception:
+-                pass
++            except Exception as error:
++                self._redis_failed("delete", error)
+         return True
+ 
+     async def clear(self):
+-        self._lru.clear()
+-        if self._redis_connected and self.redis_client:
++        """Remove this cache's entries only (never FLUSHDB a shared Redis)."""
++        with self._lock:
++            self._lru.clear()
++            self._bytes = 0
++        if await self._redis_ready():
+             try:
+-                await self.redis_client.flushdb()
+-            except Exception:
+-                pass
++                async for key in self.redis_client.scan_iter(match=f"{KEY_PREFIX}*", count=500):
++                    await self.redis_client.delete(key)
++            except Exception as error:
++                self._redis_failed("clear", error)
++
++    def snapshot(self) -> Dict[str, Any]:
++        """Counters for the metrics endpoint (no keys or values)."""
++        hits = self.stats["hits_lru"] + self.stats["hits_redis"]
++        lookups = hits + self.stats["misses"]
++        with self._lock:
++            size, used = len(self._lru), self._bytes
++        return {**self.stats, "lru_entries": size, "lru_capacity": self.max_lru_size, "ttl_seconds": self.ttl_seconds,
++                "lru_bytes": used, "lru_max_bytes": self.max_bytes,
++                "hit_rate": round(hits / lookups, 4) if lookups else None,
++                "redis_enabled": self._redis_enabled, "redis_connected": self._redis_connected,
++                "key_version": self.KEY_VERSION, "fingerprint": self.current_fingerprint()}
++
+ 
+ cache = HotCache()
+diff --git a/app/main.py b/app/main.py
+index 06d910a..071c865 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -1,11 +1,23 @@
++import asyncio
++import logging
++import os
+ from contextlib import asynccontextmanager
+-from fastapi import FastAPI
++
++from fastapi import FastAPI, Request
++from fastapi.exceptions import RequestValidationError
+ from fastapi.middleware.cors import CORSMiddleware
+-from app.core.config import settings
++from fastapi.responses import JSONResponse
++
++from app.adaptive_learning.quarantine_producer import quarantine_producer
+ from app.api.v1.api_router import api_router
++from app.core.config import settings
+ from app.db.cache import cache
+ from app.db.database import db
+-from app.adaptive_learning.quarantine_producer import quarantine_producer
++from app.services import transliteration_service as service
++
++logger = logging.getLogger("nexus.app")
++MAX_BODY_BYTES = int(os.getenv("NEXUS_MAX_BODY_BYTES", str(4 * 1024 * 1024)))
++
+ 
+ @asynccontextmanager
+ async def lifespan(app: FastAPI):
+@@ -14,23 +26,124 @@ async def lifespan(app: FastAPI):
+     await db.initialize()
+     await cache.initialize()
+     await quarantine_producer.initialize()
+-    yield
+-    # Shutdown: Clean up connections
+-    print(f"Shutting down {settings.PROJECT_NAME}...")
++    # Warm the transliteration engines so the first request is not a cold start
++    # (measured ~5.4 s -> warm latency). Disable with NEXUS_WARMUP=0.
++    if not settings.TESTING and os.getenv("NEXUS_WARMUP", "1").lower() not in ("0", "false", "no"):
++        from app.pipeline.orchestrator import orchestrator
++        try:
++            timings = await asyncio.to_thread(orchestrator.warm_up)
++            print(f"Engines warmed up: {timings}")
++        except Exception as error:  # warm-up must never prevent startup
++            print(f"Engine warm-up skipped: {type(error).__name__}")
++    async with service.lifespan_drain():
++        yield
++        # Shutdown begins: new requests get 503 shutting_down; in-flight ones finish.
++        print(f"Shutting down {settings.PROJECT_NAME}: draining in-flight requests...")
+     await quarantine_producer.close()
+     await cache.close()
+     await db.close()
++    print(f"{settings.PROJECT_NAME} stopped.")
++
+ 
+ app = FastAPI(
+     title="Nexus Transliteration Engine",
+-    description="Next-generation Kannada transliteration, structural intelligence, and adaptive learning API",
+-    version="0.1.0",
++    description="Kannada transliteration (phonetic engine + STAIR retrieval + PRISM context) with mixed-language routing",
++    version="1.0.0",
+     docs_url="/docs",
+     redoc_url="/redoc",
+     openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
+     lifespan=lifespan,
+ )
+ 
++
++class RequestGuardMiddleware:
++    """Pure-ASGI middleware: request id header and request body size limit.
++
++    The limit applies to the Content-Length header and to the bytes actually
++    received (chunked uploads without Content-Length are counted too).
++    """
++
++    def __init__(self, app):
++        self.app = app
++
++    async def __call__(self, scope, receive, send):
++        if scope["type"] != "http":
++            return await self.app(scope, receive, send)
++        headers = dict(scope.get("headers") or [])
++        request_id = (headers.get(b"x-request-id") or b"").decode("latin-1")[:64] or service.new_request_id()
++        scope.setdefault("state", {})["request_id"] = request_id
++        too_large = service.ServiceError("payload_too_large", f"Request body exceeds {MAX_BODY_BYTES} bytes.", 413)
++        length = headers.get(b"content-length")
++        if length is not None and length.isdigit() and int(length) > MAX_BODY_BYTES:
++            response = JSONResponse(status_code=413, content=too_large.payload(request_id), headers={"X-Request-ID": request_id})
++            return await response(scope, receive, send)
++        received = 0
++        exceeded = False
++        replaced = False
++
++        async def limited_receive():
++            nonlocal received, exceeded
++            if exceeded:
++                return {"type": "http.request", "body": b"", "more_body": False}
++            message = await receive()
++            if message["type"] == "http.request":
++                received += len(message.get("body", b""))
++                if received > MAX_BODY_BYTES:
++                    # Stop reading: hand the app an empty final chunk and replace
++                    # whatever it answers with a 413 (see send_with_id).
++                    exceeded = True
++                    return {"type": "http.request", "body": b"", "more_body": False}
++            return message
++
++        async def send_with_id(message):
++            nonlocal replaced
++            if exceeded:
++                if not replaced and message["type"] == "http.response.start":
++                    replaced = True
++                    response = JSONResponse(status_code=413, content=too_large.payload(request_id),
++                                            headers={"X-Request-ID": request_id})
++                    await response(scope, receive, send)
++                return  # swallow the app's own response to the truncated body
++            if message["type"] == "http.response.start":
++                message.setdefault("headers", [])
++                message["headers"] = list(message["headers"]) + [(b"x-request-id", request_id.encode("latin-1"))]
++            await send(message)
++
++        await self.app(scope, limited_receive, send_with_id)
++
++
++def _request_id(request: Request) -> str:
++    return getattr(request.state, "request_id", None) or service.new_request_id()
++
++
++@app.exception_handler(RequestValidationError)
++async def validation_error_handler(request: Request, exc: RequestValidationError):
++    """422/413 without echoing the submitted input (FastAPI's default includes it)."""
++    fields = [{"loc": [str(part) for part in error.get("loc", ())], "type": error.get("type"), "msg": error.get("msg")}
++              for error in exc.errors()]
++    too_long = any(f["type"] in ("string_too_long", "too_long") for f in fields)
++    bad_unicode = any(f["type"] == "string_unicode" for f in fields)
++    if too_long:
++        error = service.ServiceError("input_too_large", f"Text exceeds the limit of {settings.MAX_INPUT_CHARS} characters "
++                                     f"or the batch exceeds {settings.MAX_BATCH_ITEMS} items.", 413)
++    elif bad_unicode:
++        error = service.ServiceError("invalid_unicode", "Text contains invalid Unicode (unpaired surrogate code points).", 422)
++    else:
++        error = service.ServiceError("invalid_request", "The request body is invalid.", 422)
++    payload = error.payload(_request_id(request))
++    payload["error"]["fields"] = fields
++    return JSONResponse(status_code=error.status, content=payload)
++
++
++@app.exception_handler(Exception)
++async def unhandled_error_handler(request: Request, exc: Exception):
++    """Last resort: log server-side, return a generic error (no stack trace, no paths)."""
++    request_id = _request_id(request)
++    logger.exception("request=%s unhandled %s", request_id, type(exc).__name__)
++    error = service.ServiceError("internal_error", "Internal server error.", 500)
++    return JSONResponse(status_code=500, content=error.payload(request_id))
++
++
+ # CORS Middleware
+ app.add_middleware(
+     CORSMiddleware,
+@@ -39,19 +152,24 @@ app.add_middleware(
+     allow_methods=["*"],
+     allow_headers=["*"],
+ )
++app.add_middleware(RequestGuardMiddleware)
+ 
+ # Mount API Routers (supporting both /api/v1 and legacy/frontend /api paths)
+ app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+ app.include_router(api_router, prefix="/api")
+ 
+ # Top-level WebSocket route for frontend stream.js
+-from app.api.v1.endpoints.stream import websocket_frontend_streaming
++from app.api.v1.endpoints.stream import websocket_frontend_streaming  # noqa: E402
++
+ app.add_api_websocket_route("/ws/transliterate", websocket_frontend_streaming)
+ 
++
+ @app.get("/", include_in_schema=False)
+ async def root():
+     return {
+         "service": settings.PROJECT_NAME,
++        "version": "1.0.0",
+         "docs": "/docs",
+-        "health": f"{settings.API_V1_PREFIX}/health"
++        "health": f"{settings.API_V1_PREFIX}/health",
++        "ready": f"{settings.API_V1_PREFIX}/health/ready",
+     }
+diff --git a/app/pipeline/orchestrator.py b/app/pipeline/orchestrator.py
+index 31ed1da..0efd1e7 100644
+--- a/app/pipeline/orchestrator.py
++++ b/app/pipeline/orchestrator.py
+@@ -8,18 +8,34 @@ Normalization -> language/script detection -> tokenization (protected spans)
+ Context for PRISM is built in two passes: words to the left use their final
+ spellings, words to the right use provisional (phonetic + STAIR) spellings.
+ Input already in Kannada script is preserved and also used as context.
++
++Routing is token-level (``LanguageDetector.profile_tokens``): Kannada-script
++words are never changed, every Latin-script word is transliterated, and
++protected spans (numbers, URLs, e-mails, punctuation) pass through. A text is
++returned unchanged only when it contains no Latin-script word at all, so a
++Kannada sentence with English names (code-mixed) is transliterated word by word.
++
++Text preservation: the *original* text is tokenized (whitespace runs, newlines,
++punctuation, numbers, URLs, e-mails and Kannada code points are kept byte for
++byte) and only Latin-word spans are replaced. Normalization is used internally
++(language detection, PRISM context, the engine form of a word, the reported
++``normalized_text``) but never rewrites the output.
+ """
+ 
+ from __future__ import annotations
+ 
++import hashlib
++import json
+ import time
+ import unicodedata
++from dataclasses import asdict
++from pathlib import Path
+ from typing import Any, Dict, List, Optional
+ 
+-from app.core.constants import ActionTier, ConfidenceTier, LanguageCode, THRESHOLD_HIGH, THRESHOLD_MEDIUM
++from app.core.constants import ActionTier, ConfidenceTier, KANNADA_VIRAMA, LanguageCode, THRESHOLD_HIGH, THRESHOLD_MEDIUM, ZWNJ
+ from app.pipeline.extraction.tokenizer import AksharaTokenizer
+ from app.pipeline.postprocessor.fusion import CandidateFusion
+-from app.pipeline.preprocessor.language_detector import LanguageDetector
++from app.pipeline.preprocessor.language_detector import LanguageDetector, TokenLanguageProfile
+ from app.pipeline.preprocessor.normalizer import KannadaNormalizer
+ from app.pipeline.structural_intelligence.coordinator import TriBranchCoordinator, TriBranchEvaluation
+ from app.schemas.response import TransliterationCandidate, TransliterationResponse, WordResult
+@@ -49,17 +65,105 @@ def _clean_context(text: str) -> str:
+     return " ".join(unicodedata.normalize("NFC", text).split())
+ 
+ 
++def _is_kannada_word(token: Dict[str, Any]) -> bool:
++    return token.get("type") == "word" and token.get("script") == "kn"
++
++
++def _engine_form(word: str) -> str:
++    """The form of a Latin word given to the engines (curly apostrophes etc. normalized)."""
++    return unicodedata.normalize("NFC", KannadaNormalizer.replace_homoglyphs(word))
++
++
++_KANNADA_CONSONANT_START = tuple(chr(c) for c in range(0x0C95, 0x0CBA))
++
++
+ class PipelineOrchestrator:
+     def __init__(self, coordinator: Optional[TriBranchCoordinator] = None):
+         self.coordinator = coordinator or TriBranchCoordinator()
+ 
+     # ------------------------------------------------------------------
++    @staticmethod
++    def prepare(text: str) -> tuple[str, List[Dict[str, Any]]]:
++        """(normalized text for analysis, tokens of the ORIGINAL text) -- shared by REST and WebSocket."""
++        return KannadaNormalizer.normalize(text), AksharaTokenizer.tokenize_text(text or "")
++
++    @staticmethod
++    def route(normalized: str, tokens: List[Dict[str, Any]], source_language: Optional[str] = None
++              ) -> tuple[LanguageCode, float, TokenLanguageProfile, List[str]]:
++        """Token-level language routing shared by the REST and streaming paths.
++
++        Returns (reported language, confidence, token profile, warnings). A valid
++        ``source_language`` hint is reported as the language, but it never stops
++        Latin-script words from being transliterated: Kannada-script words are
++        preserved in every case, so transliterating the Latin words is safe.
++        """
++        profile = LanguageDetector.profile_tokens(tokens, normalized)
++        language, confidence = profile.language, profile.confidence
++        warnings: List[str] = []
++        if source_language:
++            try:
++                language, confidence = LanguageCode(source_language), 1.0
++            except ValueError:
++                warnings.append(f"invalid-language-hint: {source_language!r} ignored")
++            else:
++                if language == LanguageCode.KANNADA and profile.needs_transliteration:
++                    warnings.append("language-hint-kn-with-latin-words: Kannada words preserved, Latin-script words transliterated")
++        return language, confidence, profile, warnings
++
++    def warm_up(self) -> Dict[str, float]:
++        """Load lazily initialized resources before the first user request.
++
++        Profiling showed a ~5.4 s first request: PRISM load and first forward
++        pass, the STAIR word-frequency lexicon (737k types) and the g2p-en
++        model (first out-of-vocabulary word). Returns per-step seconds.
++        """
++        timings: Dict[str, float] = {}
++        started = time.perf_counter()
++        self.coordinator.prism.status()
++        timings["prism_load"] = round(time.perf_counter() - started, 2)
++        started = time.perf_counter()
++        self.coordinator.retriever.stats()  # loads the word-frequency lexicon
++        timings["stair_frequencies"] = round(time.perf_counter() - started, 2)
++        started = time.perf_counter()
++        # An out-of-vocabulary Latin word (g2p-en) inside Kannada context (PRISM forward pass).
++        self.process("ನಮ್ಮ Zyxwarmupa ಪರೀಕ್ಷೆ")
++        timings["first_inference"] = round(time.perf_counter() - started, 2)
++        return timings
++
++    def pipeline_fingerprint(self) -> str:
++        """Short hash of everything that can change a transliteration result.
++
++        Used in every cache key, so a new PRISM checkpoint or tokenizer, PRISM
++        becoming (un)available, new fusion weights, a phonetic configuration
++        change or a STAIR index update can never serve a stale cached result.
++        Cheap: all parts are cached in-process (no file I/O per request).
++        """
++        from app.pipeline.structural_intelligence.phonetic import indic_romanization
++
++        stair = self.coordinator.retriever.stats()
++        phonetic = getattr(self.coordinator.phonetic, "config", None)
++        state = {
++            "prism": self.coordinator.prism.fingerprint(),
++            "fusion": CandidateFusion.weights.to_dict(),
++            "phonetic": asdict(phonetic) if phonetic is not None else None,
++            "romanization": [indic_romanization.FINAL_INHERENT_A_PENALTY, indic_romanization.FINAL_U_PENALTY],
++            "stair": [stair.get("keys"), stair.get("entries_by_tier"), stair.get("attested_confidence"),
++                      stair.get("kannada_word_types")],
++        }
++        return hashlib.sha256(json.dumps(state, sort_keys=True, default=str).encode()).hexdigest()[:16]
++
+     def engine_status(self) -> Dict[str, Any]:
++        """Engine status for the public API: no filesystem paths or exception text."""
++        stair = self.coordinator.retriever.stats()
++        stair["attested_source"] = Path(stair["attested_source"]).name if stair.get("attested_source") else None
++        weights = CandidateFusion.weights.to_dict()
++        provenance = weights.pop("provenance", {}) or {}
+         return {
+-            "phonetic": {"available": True, "component": "CMUdict/g2p-en/rules + Indian romanization"},
+-            "stair": {"available": True, **self.coordinator.retriever.stats()},
+-            "prism": self.coordinator.prism.status(),
+-            "fusion": {"weights": CandidateFusion.weights.to_dict()},
++            "phonetic": {"available": True, "component": "CMUdict/g2p-en/rules + Indian romanization + spelling reading"},
++            "stair": {"available": True, **stair},
++            "prism": self.coordinator.prism.public_status(),
++            "fusion": {"weights": weights, "provenance_status": provenance.get("status", "unknown"),
++                       "tuned_at": provenance.get("tuned_at")},
+         }
+ 
+     def _word_result(self, index: int, source: str, evaluation: TriBranchEvaluation, fused: List[Dict[str, Any]]) -> WordResult:
+@@ -116,7 +220,7 @@ class PipelineOrchestrator:
+         # Pass 1: phonetic + STAIR, provisional spelling without context.
+         provisional = list(outputs)
+         for i in latin:
+-            evaluation = self.coordinator.candidates(tokens[i]["value"])
++            evaluation = self.coordinator.candidates(_engine_form(tokens[i]["value"]))
+             evaluations[i] = evaluation
+             fused = CandidateFusion.fuse(evaluation, use_prism=False)
+             if fused:
+@@ -135,12 +239,25 @@ class PipelineOrchestrator:
+             for warning in evaluation.warnings:
+                 if warning.startswith("prism-unavailable") and warning not in warnings:
+                     warnings.append(warning)
++        # A transliterated word ending in virama followed directly (no space) by a
++        # Kannada suffix ("Rahulನ") would otherwise fuse into a conjunct
++        # (ರಾಹುಲ್ನ); ZWNJ keeps the word visually intact (ರಾಹುಲ್‌ನ), as in
++        # standard Kannada spelling of loanwords with case suffixes.
++        # Symmetrically, a Kannada word ending in virama written directly before a
++        # transliterated word ("ಸ್Rahul") must not fuse with it either.
++        for i in latin:
++            if (i + 1 < len(tokens) and _is_kannada_word(tokens[i + 1])
++                    and outputs[i].endswith(KANNADA_VIRAMA) and not outputs[i + 1].startswith(ZWNJ)):
++                outputs[i] = outputs[i] + ZWNJ
++            if (i > 0 and _is_kannada_word(tokens[i - 1]) and tokens[i - 1]["value"].endswith(KANNADA_VIRAMA)
++                    and outputs[i].startswith(_KANNADA_CONSONANT_START)):
++                outputs[i] = ZWNJ + outputs[i]
+         return outputs, results, warnings
+ 
+     # ------------------------------------------------------------------
+     def process(self, text: str, source_language: Optional[str] = None) -> TransliterationResponse:
+         start_time = time.perf_counter()
+-        normalized = KannadaNormalizer.normalize(text)
++        normalized, tokens = self.prepare(text)
+         if not normalized:
+             return TransliterationResponse(
+                 input_text=text, normalized_text="", detected_language=LanguageCode.UNKNOWN,
+@@ -150,26 +267,22 @@ class PipelineOrchestrator:
+                 warnings=["empty-input"],
+             )
+ 
+-        if source_language:
+-            try:
+-                detected_lang, lang_confidence = LanguageCode(source_language), 1.0
+-            except ValueError:
+-                detected_lang, lang_confidence = LanguageDetector.detect(normalized)
+-        else:
+-            detected_lang, lang_confidence = LanguageDetector.detect(normalized)
+-
+-        tokens = AksharaTokenizer.tokenize_text(normalized)
+-        if detected_lang == LanguageCode.KANNADA:
++        detected_lang, lang_confidence, profile, route_warnings = self.route(normalized, tokens, source_language)
++        if not profile.needs_transliteration and profile.kannada_words:
++            # Kannada words only (plus protected spans): nothing to transliterate.
+             return TransliterationResponse(
+                 input_text=text, normalized_text=normalized, detected_language=detected_lang,
+-                language_confidence=lang_confidence, primary_output=normalized, confidence=0.98,
++                language_confidence=lang_confidence, primary_output=text, confidence=0.98,
+                 confidence_tier=ConfidenceTier.HIGH, action=ActionTier.ACCEPT, alternatives=[],
+                 tokens=tokens, latency_ms=round((time.perf_counter() - start_time) * 1000, 2),
+-                warnings=["input-already-kannada: preserved unchanged"],
++                engines={"routing": profile.as_dict()},
++                warnings=route_warnings + ["input-already-kannada: preserved unchanged"],
+             )
+ 
+         outputs, words, warnings = self.transliterate_tokens(tokens)
+-        primary = unicodedata.normalize("NFC", "".join(outputs))
++        warnings = route_warnings + warnings
++        # Original pieces are kept byte for byte; only transliterated words are new (and NFC).
++        primary = "".join(outputs)
+         if words:
+             confidence = round(sum(w.confidence for w in words) / len(words), 4)
+         else:
+@@ -195,9 +308,19 @@ class PipelineOrchestrator:
+                 "prism_available": self.coordinator.prism.available,
+                 "stair_entries": self.coordinator.retriever.stats()["keys"],
+                 "fusion_weights_status": CandidateFusion.weights.provenance.get("status", "unknown"),
++                "routing": profile.as_dict(),
+             },
+             warnings=warnings,
+         )
+ 
+ 
+ orchestrator = PipelineOrchestrator()
++
++
++def _register_cache_fingerprint() -> None:
++    from app.db.cache import HotCache
++
++    HotCache.fingerprint_provider = orchestrator.pipeline_fingerprint
++
++
++_register_cache_fingerprint()
+diff --git a/app/pipeline/postprocessor/fusion.py b/app/pipeline/postprocessor/fusion.py
+index f1f9e21..5be061f 100644
+--- a/app/pipeline/postprocessor/fusion.py
++++ b/app/pipeline/postprocessor/fusion.py
+@@ -16,6 +16,21 @@
+   the candidates' mean pseudo-log-likelihoods ``s``; 1 for PRISM's favourite,
+   smaller for less plausible spellings. ``T`` is a tuned temperature.
+ 
++Support-aware STAIR evidence (v1.0, off when ``stair_support_beta = 0``): an
++*attested* spelling (corpus gloss, not curated) is discounted when its support
++is weak and Kannada writers rarely use it compared with the most-used
++candidate in the pool::
++
++    s = min(1, log(1 + attestations) / log(1 + 20))           # attestation support
++    u = log(1 + freq(spelling)) / log(1 + max freq in pool)    # relative corpus usage
++    L' = L * u ** (beta * (1 - s))        ("power" mode)
++    L' = L * (s + (1 - s) * u ** beta)    ("linear" mode)
++
++Strong attestations (s -> 1) and spellings that are themselves the most used
++(u = 1) are unchanged; verified and exonym entries are never discounted.
++Example: Einstein -> ಐನ್ಸೆನ್ is attested twice (2 of 4 glosses) but used 3 times
++in the corpus, while ಐನ್ಸ್ಟೈನ್ is used 243 times.
++
+ Engines that are unavailable (PRISM checkpoint missing, nothing retrieved for
+ this word is *not* "unavailable") drop out and the remaining weights are
+ renormalized. Ties are broken by L, then P, then the candidate text, so the
+@@ -55,6 +70,12 @@ class FusionWeights:
+     # candidate's phonetic plausibility P, so a frequent but unrelated Kannada
+     # word cannot win on frequency or fluency alone.
+     gate_by_phonetic: bool = True
++    # Support-aware STAIR evidence (see module docstring). 0 = original behaviour.
++    stair_support_beta: float = 0.0
++    stair_support_mode: str = "power"
++    # Only competitors at least this phonetically plausible (relative phonetic
++    # score) count for the usage ratio; 0 = every candidate in the pool.
++    stair_support_min_p: float = 0.0
+     provenance: Dict[str, Any] = field(default_factory=lambda: {"status": "untuned baseline"})
+ 
+     @classmethod
+@@ -89,6 +110,19 @@ def _char_similarity(a: str, b: str) -> float:
+     return max(0.0, 1.0 - previous[-1] / max(len(a), len(b)))
+ 
+ 
++ATTESTATION_SATURATION = 20
++
++
++def _support_discount(l: float, attestations: int, frequency: int, frequency_max: int, w: "FusionWeights") -> float:
++    if frequency_max <= 0:
++        return l
++    support = min(1.0, math.log1p(max(0, attestations)) / math.log1p(ATTESTATION_SATURATION))
++    usage = min(1.0, math.log1p(frequency) / math.log1p(frequency_max))
++    if w.stair_support_mode == "linear":
++        return l * (support + (1.0 - support) * usage ** w.stair_support_beta)
++    return l * usage ** (w.stair_support_beta * (1.0 - support))
++
++
+ class CandidateFusion:
+     """Weighted linear fusion of phonetic, STAIR and PRISM evidence."""
+ 
+@@ -167,6 +201,13 @@ class CandidateFusion:
+         prism_max = max((prism_scores.get(t, -math.inf) for t in stats), default=-math.inf)
+         frequency_available = use_stair and bool(frequency_counts)
+         frequency_max = max((frequency_counts.get(t, 0) for t in stats), default=0)
++        support_max = frequency_max
++        if w.stair_support_beta > 0 and w.stair_support_min_p > 0 and best_phonetic > 0:
++            # Usage is compared with phonetically plausible competitors only, so a
++            # frequent but unrelated word (CEAT -> ಸೀಟ್ "seat") cannot discount evidence.
++            support_max = max([frequency_counts.get(t, 0) for t in stats
++                               if t in stair_scores or phonetic_scores.get(t, 0.0) / best_phonetic >= w.stair_support_min_p]
++                              or [0])
+ 
+         for text, item in stats.items():
+             if text in phonetic_scores and best_phonetic > 0:
+@@ -179,6 +220,9 @@ class CandidateFusion:
+             else:
+                 p = 0.0
+             l = stair_scores.get(text, 0.0) if use_stair else 0.0
++            if l and w.stair_support_beta > 0 and stair_detail.get(text, {}).get("tier") == "attested":
++                l = _support_discount(l, stair_detail[text].get("evidence_count", 0), frequency_counts.get(text, 0),
++                                      support_max, w)
+             if text in stair_detail and use_stair:
+                 item["provenance"]["stair"] = {**stair_detail[text], "confidence": round(l, 4)}
+             x = 0.0
+diff --git a/app/pipeline/preprocessor/language_detector.py b/app/pipeline/preprocessor/language_detector.py
+index eb2c732..e52b6ca 100644
+--- a/app/pipeline/preprocessor/language_detector.py
++++ b/app/pipeline/preprocessor/language_detector.py
+@@ -1,11 +1,43 @@
+ import re
+-from typing import Dict, Tuple
++from dataclasses import dataclass
++from typing import Any, Dict, List, Tuple
+ from app.core.constants import (
+     LanguageCode,
+     KANNADA_RANGE_START,
+     KANNADA_RANGE_END,
+ )
+ 
++
++@dataclass(frozen=True)
++class TokenLanguageProfile:
++    """Token-level language summary of one tokenized input.
++
++    Routing is decided per token, not per text: Kannada-script words are
++    always preserved, Latin-script words are always transliterated, and
++    protected spans (numbers, URLs, e-mails, punctuation) pass through. A
++    Kannada sentence containing English names is therefore ``CODE_MIXED`` and
++    its English words still reach the transliteration engines.
++    """
++
++    language: LanguageCode
++    confidence: float
++    kannada_words: int
++    latin_words: int
++    protected_tokens: int
++
++    @property
++    def needs_transliteration(self) -> bool:
++        return self.latin_words > 0
++
++    def as_dict(self) -> Dict[str, Any]:
++        return {
++            "language": self.language.value,
++            "confidence": self.confidence,
++            "kannada_words": self.kannada_words,
++            "latin_words": self.latin_words,
++            "protected_tokens": self.protected_tokens,
++        }
++
+ class LanguageDetector:
+     """
+     Ultra-low-latency, rule & heuristic-based Language and Script Detector.
+@@ -128,3 +160,62 @@ class LanguageDetector:
+                 return LanguageCode.ENGLISH, round(conf, 2)
+ 
+         return LanguageCode.UNKNOWN, 0.30
++
++    # ------------------------------------------------------------------
++    # Token-level identification (used for routing)
++    # ------------------------------------------------------------------
++
++    @classmethod
++    def latin_word_language(cls, word: str) -> LanguageCode:
++        """Best-effort label of one Latin-script word: romanized Kannada or English.
++
++        Informational only: both readings are generated by the phonetic engine,
++        so the label never decides whether a word is transliterated.
++        """
++        lower = word.lower()
++        if lower in cls.KANGLISH_MARKERS:
++            return LanguageCode.ROMANIZED_KANNADA
++        if lower in cls.ENGLISH_STOPWORDS:
++            return LanguageCode.ENGLISH
++        if any(lower.endswith(s) and len(lower) > len(s) + 2 for s in cls.KANGLISH_SUFFIXES):
++            return LanguageCode.ROMANIZED_KANNADA
++        return LanguageCode.ENGLISH
++
++    @classmethod
++    def profile_tokens(cls, tokens: List[Dict[str, Any]], text: str = "") -> TokenLanguageProfile:
++        """Label every word token (``token["lang"]``) and summarize the input.
++
++        * Kannada words only            -> ``KANNADA`` (input preserved)
++        * Latin words only              -> text-level ``detect`` (English / romanized Kannada)
++        * Kannada and Latin words       -> ``CODE_MIXED`` (Latin words transliterated)
++        * no words (numbers, punctuation) -> ``UNKNOWN``
++        """
++        kannada = latin = protected = 0
++        for token in tokens:
++            if token.get("type") == "whitespace":
++                continue
++            if token.get("type") != "word" or not token.get("transliterable", False):
++                protected += 1
++                continue
++            if token.get("script") == "kn":
++                token["lang"] = LanguageCode.KANNADA.value
++                kannada += 1
++            elif token.get("script") == "latn":
++                token["lang"] = cls.latin_word_language(token["value"]).value
++                latin += 1
++        if kannada and latin:
++            # Confidence reflects how clearly both scripts are present.
++            share = min(kannada, latin) / (kannada + latin)
++            return TokenLanguageProfile(LanguageCode.CODE_MIXED, round(0.85 + 0.15 * min(1.0, 2 * share), 2),
++                                        kannada, latin, protected)
++        if kannada:
++            language, confidence = cls.detect(text) if text else (LanguageCode.KANNADA, 1.0)
++            if language != LanguageCode.KANNADA:
++                language, confidence = LanguageCode.KANNADA, 0.9
++            return TokenLanguageProfile(language, confidence, kannada, latin, protected)
++        if latin:
++            language, confidence = cls.detect(text) if text else (LanguageCode.ENGLISH, 0.5)
++            if language in (LanguageCode.KANNADA, LanguageCode.CODE_MIXED, LanguageCode.UNKNOWN):
++                language, confidence = LanguageCode.ENGLISH, 0.5
++            return TokenLanguageProfile(language, confidence, kannada, latin, protected)
++        return TokenLanguageProfile(LanguageCode.UNKNOWN, 0.0, kannada, latin, protected)
+diff --git a/app/pipeline/structural_intelligence/attention/prism_adapter.py b/app/pipeline/structural_intelligence/attention/prism_adapter.py
+index 8767579..3cbde15 100644
+--- a/app/pipeline/structural_intelligence/attention/prism_adapter.py
++++ b/app/pipeline/structural_intelligence/attention/prism_adapter.py
+@@ -20,10 +20,14 @@ Configuration (environment variables):
+ ``PRISM_THREADS``     torch CPU threads for inference (default 4)
+ ``PRISM_PLL_VARIANT`` ``word_l2r`` (default) or ``original``
+ ``PRISM_NORMALIZATION`` ``sum`` (default) or ``mean``
++``PRISM_REQUIRED``    ``1`` makes readiness fail (HTTP 503 on ``/health/ready``)
++                      when PRISM cannot be loaded, instead of silently serving
++                      the phonetic + STAIR fallback (default 0)
+ """
+ 
+ from __future__ import annotations
+ 
++import hashlib
+ import logging
+ import os
+ import sys
+@@ -55,6 +59,7 @@ class PrismConfig:
+     pll_variant: str = field(default_factory=lambda: os.getenv("PRISM_PLL_VARIANT", "word_l2r"))
+     normalization: str = field(default_factory=lambda: os.getenv("PRISM_NORMALIZATION", "sum"))
+     cache_size: int = 4096
++    required: bool = field(default_factory=lambda: os.getenv("PRISM_REQUIRED", "0").lower() in ("1", "true", "yes"))
+ 
+     def __post_init__(self) -> None:
+         if self.checkpoint is None:
+@@ -101,6 +106,8 @@ class PrismAdapter:
+         self._cache: OrderedDict[tuple, list[PrismCandidateScore]] = OrderedDict()
+         self.load_seconds: float | None = None
+         self.module_origin: str | None = None
++        self.checkpoint_sha256: str | None = None
++        self._last_runtime_error: str | None = None
+ 
+     # ------------------------------------------------------------------
+     def _ensure_loaded(self) -> bool:
+@@ -117,40 +124,94 @@ class PrismAdapter:
+             self._load_attempted = True
+             started = time.perf_counter()
+             try:
+-                if not self.config.checkpoint.is_file():
+-                    raise FileNotFoundError(f"PRISM checkpoint not found: {self.config.checkpoint}")
+-                if not self.config.tokenizer.is_file():
+-                    raise FileNotFoundError(f"PRISM tokenizer not found: {self.config.tokenizer}")
+-                # Import PRISM from PRISM_HOME explicitly, never from whatever
+-                # "prism" happens to be importable (e.g. a stale copy).
+-                source = (self.config.home / "src").resolve()
+-                if not (source / "prism" / "scoring.py").is_file():
+-                    raise ImportError(f"PRISM source not found under {source} (set PRISM_HOME)")
+-                if str(source) not in sys.path:
+-                    sys.path.insert(0, str(source))
+-                import prism.scoring
+-
+-                origin = Path(prism.scoring.__file__).resolve()
+-                if source not in origin.parents:
+-                    raise ImportError(f"'prism' resolved to {origin}, not to PRISM_HOME {source}")
+-                self.module_origin = str(origin)
+-                PrismScorer = prism.scoring.PrismScorer
+-                import torch
+-
+-                torch.set_num_threads(max(1, self.config.threads))
+-                self._scorer = PrismScorer(self.config.checkpoint, self.config.tokenizer, device="cpu")
++                self._scorer = self._load_scorer()
+                 self.load_seconds = round(time.perf_counter() - started, 2)
+-                logger.info("PRISM loaded from %s in %.2fs", self.config.checkpoint, self.load_seconds)
++                _record_load(self.load_seconds, None)
++                logger.info("PRISM loaded (%s) in %.2fs", self.config.checkpoint.name, self.load_seconds)
+                 return True
+             except Exception as error:  # any failure means fallback, never a crash
+                 self._error = f"{type(error).__name__}: {error}"
++                _record_load(None, type(error).__name__)
+                 logger.warning("PRISM unavailable, continuing without contextual scoring: %s", self._error)
+                 return False
+ 
++    def _load_scorer(self) -> Any:
++        """Import PRISM from PRISM_HOME and load the checkpoint (called once, under the load lock)."""
++        if not self.config.checkpoint.is_file():
++            raise FileNotFoundError(f"PRISM checkpoint not found: {self.config.checkpoint}")
++        if not self.config.tokenizer.is_file():
++            raise FileNotFoundError(f"PRISM tokenizer not found: {self.config.tokenizer}")
++        # Import PRISM from PRISM_HOME explicitly, never from whatever
++        # "prism" happens to be importable (e.g. a stale copy).
++        source = (self.config.home / "src").resolve()
++        if not (source / "prism" / "scoring.py").is_file():
++            raise ImportError(f"PRISM source not found under {source} (set PRISM_HOME)")
++        if str(source) not in sys.path:
++            sys.path.insert(0, str(source))
++        import prism.scoring
++
++        origin = Path(prism.scoring.__file__).resolve()
++        if source not in origin.parents:
++            raise ImportError(f"'prism' resolved to {origin}, not to PRISM_HOME {source}")
++        self.module_origin = str(origin)
++        PrismScorer = prism.scoring.PrismScorer
++        import torch
++
++        torch.set_num_threads(max(1, self.config.threads))
++        scorer = PrismScorer(self.config.checkpoint, self.config.tokenizer, device="cpu")
++        digest = hashlib.sha256()
++        with open(self.config.checkpoint, "rb") as handle:
++            for block in iter(lambda: handle.read(1 << 20), b""):
++                digest.update(block)
++        self.checkpoint_sha256 = digest.hexdigest()
++        return scorer
++
+     @property
+     def available(self) -> bool:
+         return self._ensure_loaded()
+ 
++    @property
++    def loaded(self) -> bool:
++        """True once the model is in memory (never triggers loading)."""
++        return self._scorer is not None
++
++    @property
++    def load_attempted(self) -> bool:
++        return self._load_attempted or self._scorer is not None
++
++    def fingerprint(self) -> str:
++        """Identity of the scoring model for cache keys (does not load the model)."""
++        if self._scorer is None:
++            if self._load_attempted or not self.config.enabled:
++                return "prism-unavailable"
++            return "prism-not-loaded"
++        identity = getattr(self._scorer, "identity", None)
++        tokenizer = getattr(identity, "tokenizer_sha256", "?") if identity is not None else "?"
++        return f"prism:{self.checkpoint_sha256 or 'injected'}:{tokenizer}:{self.config.pll_variant}/{self.config.normalization}"
++
++    def public_status(self) -> dict[str, Any]:
++        """Status safe for public API responses: no filesystem paths, no exception text."""
++        status: dict[str, Any] = {
++            "available": self.loaded,
++            "load_attempted": self.load_attempted,
++            "enabled": self.config.enabled,
++            "required": self.config.required,
++            "checkpoint": self.config.checkpoint.name,
++            "tokenizer": self.config.tokenizer.name,
++            "scoring_method": f"masked_pll[{self.config.pll_variant}]/{self.config.normalization}",
++            "threads": self.config.threads,
++        }
++        if self.loaded:
++            identity = getattr(self._scorer, "identity", None)
++            info = identity.as_dict() if identity is not None and hasattr(identity, "as_dict") else {}
++            status.update({key: info.get(key) for key in ("checkpoint_step", "parameters", "tokenizer_sha256",
++                                                          "trained_sequence_length")})
++            status["checkpoint_sha256"] = self.checkpoint_sha256
++            status["load_seconds"] = self.load_seconds
++        elif self.load_attempted:
++            status["reason"] = (self._error or "unavailable").split(":")[0]  # exception class only
++        return status
++
+     def status(self) -> dict[str, Any]:
+         available = self._ensure_loaded()
+         status: dict[str, Any] = {
+@@ -166,7 +227,7 @@ class PrismAdapter:
+             status["load_seconds"] = self.load_seconds
+             status["module"] = self.module_origin
+         else:
+-            status["reason"] = self._error
++            status["reason"] = self._error or self._last_runtime_error
+         return status
+ 
+     # ------------------------------------------------------------------
+@@ -194,7 +255,9 @@ class PrismAdapter:
+         cached = self._cache.get(key)
+         if cached is not None:
+             self._cache.move_to_end(key)
++            _record_inference(cache_hit=True)
+             return self._attach(cached, candidates, metadata)
++        started = time.perf_counter()
+         try:
+             ranked = self._scorer.score_candidates(
+                 left_context=left_context,
+@@ -204,8 +267,11 @@ class PrismAdapter:
+                 normalization=self.config.normalization,
+             )
+         except Exception as error:
+-            logger.warning("PRISM scoring failed, falling back: %s", error)
++            self._last_runtime_error = f"scoring failed: {type(error).__name__}"
++            _record_inference(failed=True)
++            logger.warning("PRISM scoring failed, falling back: %s", type(error).__name__)
+             return None
++        _record_inference(seconds=time.perf_counter() - started)
+         results: list[PrismCandidateScore] = []
+         for item in ranked:
+             results.append(
+@@ -243,6 +309,24 @@ class PrismAdapter:
+         return attached
+ 
+ 
++def _record_load(seconds: float | None, error: str | None) -> None:
++    try:
++        from app.core.metrics import metrics
++
++        metrics.record_model_load(seconds, error)
++    except Exception:  # metrics must never affect scoring
++        pass
++
++
++def _record_inference(seconds: float | None = None, cache_hit: bool = False, failed: bool = False) -> None:
++    try:
++        from app.core.metrics import metrics
++
++        metrics.record_prism(seconds=seconds, cache_hit=cache_hit, failed=failed)
++    except Exception:
++        pass
++
++
+ _default_adapter: PrismAdapter | None = None
+ _default_lock = threading.Lock()
+ 
+diff --git a/app/pipeline/structural_intelligence/phonetic/indic_romanization.py b/app/pipeline/structural_intelligence/phonetic/indic_romanization.py
+index 2255255..287fc2a 100644
+--- a/app/pipeline/structural_intelligence/phonetic/indic_romanization.py
++++ b/app/pipeline/structural_intelligence/phonetic/indic_romanization.py
+@@ -85,6 +85,14 @@ MATRA = {
+     "e": "ೆ", "ee": "ೇ", "ai": "ೈ", "o": "ೊ", "oo": "ೋ", "au": "ೌ",
+ }
+ 
++# Kannada words end in a vowel. Romanized Indian names and place names often drop
++# it (Sagar -> ಸಾಗರ, Kovind -> ಕೋವಿಂದ, Basavaraj -> ಬಸವರಾಜ; -ur/-ul place names
++# take -u: Kittur -> ಕಿತ್ತೂರು). A word-final consonant therefore also gets the
++# inherent vowel and, after r/l, -u as penalized options (virama stays the default).
++# Penalties chosen on the train split (eval/candidate_analysis.py), never on dev/test.
++FINAL_INHERENT_A_PENALTY = 1.3
++FINAL_U_PENALTY = 1.5
++
+ _CONSONANT_KEYS = sorted(CONSONANTS, key=len, reverse=True)
+ _VOWEL_KEYS = sorted(VOWELS, key=len, reverse=True)
+ _WORD = re.compile(r"^[a-z]+$")
+@@ -149,6 +157,11 @@ def parse(word: str) -> list[Unit]:
+         else:
+             units.append(Unit("C", tuple(options), consonant))
+         i += len(consonant)
++    if len(units) >= 2 and units[-1].kind == "C":
++        options = [("", 0.0), ("a", FINAL_INHERENT_A_PENALTY)]
++        if units[-1].latin in ("r", "l"):
++            options.append(("u", FINAL_U_PENALTY))
++        units.append(Unit("V", tuple(options), ""))
+     return units
+ 
+ 
+diff --git a/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py b/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
+index b20f9cb..e8efe5b 100644
+--- a/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
++++ b/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
+@@ -9,6 +9,9 @@ Two pronunciation hypotheses are generated for every Latin-script word:
+   readings of "read") are kept as separate candidates.
+ * **Indian-romanization reading** -- the word read as a romanized Indian word
+   or personal name (``indic_romanization``).
++* **Spelling-informed English reading** -- the English pronunciation with
++  reduced vowels restored to the written vowel, as Kannada loanword spelling
++  does (Bipolar -> ಬೈಪೋಲಾರ್, medicine -> ಮೆಡಿಸಿನ್; ``spelling_reading``).
+ 
+ The reliability of each reading depends on the evidence: a CMUdict hit means
+ the word is a known English word, so the English reading is trusted more; a
+@@ -29,7 +32,9 @@ from functools import lru_cache
+ from typing import Any
+ 
+ from app.pipeline.structural_intelligence.phonetic.indic_romanization import romanized_candidates
+-from src.candidate_generator import _p2k_candidates
++from app.pipeline.structural_intelligence.phonetic.spelling_reading import spelling_readings
++from src.candidate_generator import SOURCE_RELIABILITY, _p2k_candidates
++from src.phoneme_mapping import P2KOptions, phonemes_to_kannada
+ from src.pronunciation import pronounce
+ 
+ WORD = re.compile(r"^[A-Za-z][A-Za-z'\-]*$")
+@@ -60,6 +65,11 @@ class PhoneticConfig:
+     acronym_score: float = 1.0
+     max_candidates: int = 12
+     max_indic_candidates: int = 8
++    # Spelling-informed English reading (score factor relative to the G2P reading).
++    spelling_factor: float = 0.93
++    spelling_o_factor: float = 0.9
++    spelling_final_factor: float = 0.93
++    spelling_enabled: bool = True
+ 
+ 
+ @dataclass
+@@ -140,6 +150,23 @@ def _analyze_cached(word: str, config: PhoneticConfig) -> PhoneticAnalysis:
+             source,
+             {"reading": "english", "variant": candidate["variant"], "coverage": candidate["coverage"]},
+         )
++    if config.spelling_enabled and pronunciation.phonemes:
++        reliability = SOURCE_RELIABILITY.get(pronunciation.source, 0.5)
++        for label, phonemes in spelling_readings(word, tuple(pronunciation.phonemes)):
++            factor = {"spelling": config.spelling_factor, "spelling_o": config.spelling_o_factor,
++                      "spelling_final": config.spelling_final_factor}[label]
++            options = [("primary", P2KOptions(), 1.0)]
++            if any(p[:-1] in ("IY", "UW") and p[-1:] in "12" for p in phonemes):
++                options.append(("tense_vowel_short", P2KOptions(tense_vowel_length="short"), 0.95))
++            for variant, p2k_options, variant_factor in options:
++                result = phonemes_to_kannada(phonemes, p2k_options)
++                if result.text:
++                    add(
++                        result.text,
++                        result.coverage * reliability * factor * variant_factor * english_prior,
++                        f"english_spelling:{pronunciation.source}",
++                        {"reading": label, "variant": variant, "coverage": result.coverage},
++                    )
+     spelled = acronym_spelling(word)
+     if spelled:
+         # All-capitals tokens are usually read letter by letter; word readings stay as alternatives.
+diff --git a/app/pipeline/structural_intelligence/retrieval/stair_retriever.py b/app/pipeline/structural_intelligence/retrieval/stair_retriever.py
+index cf210cb..91ab5f8 100644
+--- a/app/pipeline/structural_intelligence/retrieval/stair_retriever.py
++++ b/app/pipeline/structural_intelligence/retrieval/stair_retriever.py
+@@ -116,6 +116,9 @@ class STAIRRetriever:
+         self.frequency_source: Optional[str] = None
+         self._frequencies: Optional[Dict[str, int]] = None
+         self._frequency_path = Path(os.getenv("STAIR_WORD_FREQUENCIES", DEFAULT_WORD_FREQUENCIES))
++        # stats() walks every entry; it is reported on every request, so cache it
++        # and invalidate whenever an entry is added (profiling: ~7 ms/request).
++        self._stats_cache: Optional[Dict[str, Any]] = None
+         self._build_index()
+         self._load_curated()
+         if load_attested:
+@@ -154,6 +157,7 @@ class STAIRRetriever:
+             nodes.append(node)
+ 
+     def _add_entry(self, key: str, entry: _Entry) -> None:
++        self._stats_cache = None
+         key = _lexicon_key(key.strip())
+         if not key:
+             return
+@@ -338,14 +342,18 @@ class STAIRRetriever:
+         return min(frequencies.get(word, 0) for word in words)
+ 
+     def stats(self) -> Dict[str, Any]:
++        if self._stats_cache is not None and self._frequencies is not None:
++            return {**self._stats_cache, "entries_by_tier": dict(self._stats_cache["entries_by_tier"])}
+         tiers: Dict[str, int] = {}
+         for entries in self._entries.values():
+             for entry in entries:
+                 tiers[entry.tier] = tiers.get(entry.tier, 0) + 1
+-        return {
++        result = {
+             "keys": len(self._entries),
+             "entries_by_tier": tiers,
+             "attested_source": self.attested_source,
+             "attested_confidence": ATTESTED_CONFIDENCE_VERSION,
+             "kannada_word_types": len(self._load_frequencies()),
+         }
++        self._stats_cache = result
++        return {**result, "entries_by_tier": dict(tiers)}
+diff --git a/app/schemas/request.py b/app/schemas/request.py
+index 9255e05..69991ab 100644
+--- a/app/schemas/request.py
++++ b/app/schemas/request.py
+@@ -1,8 +1,13 @@
+-from typing import Optional, List
++from typing import Annotated, Optional, List
+ from pydantic import BaseModel, Field
+ 
++from app.core.config import settings
++
++# One request text: 1..NEXUS_MAX_INPUT_CHARS characters (validated per batch item too).
++RequestText = Annotated[str, Field(min_length=1, max_length=settings.MAX_INPUT_CHARS)]
++
+ class TransliterationRequest(BaseModel):
+-    text: str = Field(..., min_length=1, max_length=5000, description="Raw input text to process")
++    text: str = Field(..., min_length=1, max_length=settings.MAX_INPUT_CHARS, description="Raw input text to process (original whitespace and Kannada text are preserved)")
+     source_language: Optional[str] = Field(None, description="Optional explicit language hint (e.g. 'kn-Latn', 'kn', 'en')")
+     target_language: str = Field("kn", description="Target language code, default 'kn'")
+     session_id: Optional[str] = Field(None, description="Optional client/session identifier for context tracking")
+@@ -19,6 +24,6 @@ class TransliterationRequest(BaseModel):
+     }
+ 
+ class BatchTransliterationRequest(BaseModel):
+-    texts: List[str] = Field(..., min_items=1, max_items=100, description="List of texts to transliterate in batch")
++    texts: List[RequestText] = Field(..., min_length=1, max_length=settings.MAX_BATCH_ITEMS, description="Texts to transliterate in order")
+     source_language: Optional[str] = None
+     target_language: str = "kn"
+diff --git a/app/schemas/response.py b/app/schemas/response.py
+index a23d352..529996a 100644
+--- a/app/schemas/response.py
++++ b/app/schemas/response.py
+@@ -39,6 +39,7 @@ class TransliterationResponse(BaseModel):
+     words: List[WordResult] = Field(default_factory=list, description="Per-word results with ranked alternatives and provenance")
+     engines: Dict[str, Any] = Field(default_factory=dict, description="Availability of the phonetic, PRISM and STAIR engines")
+     warnings: List[str] = Field(default_factory=list)
++    cache_hit: Optional[bool] = Field(None, description="True when served from the response cache")
+ 
+ class HealthResponse(BaseModel):
+     status: str = "ok"
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 4ffd0d7..b0c3833 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -1,5 +1,3 @@
+-version: "3.8"
+-
+ services:
+   nexus-api:
+     build:
+@@ -20,6 +18,19 @@ services:
+       - POSTGRES_PASSWORD=postgres
+       - POSTGRES_DB=nexus_db
+       - KAFKA_BOOTSTRAP_SERVERS=nexus-kafka:9092
++      # PRISM (Engine 2): project mounted read-only, never baked into the image
++      - PRISM_HOME=/opt/prism
++      - PRISM_REQUIRED=${PRISM_REQUIRED:-1}
++      - PRISM_THREADS=${PRISM_THREADS:-4}
++    volumes:
++      - ${PRISM_HOST_DIR:?set PRISM_HOST_DIR to the PRISM project directory}:/opt/prism:ro
++    healthcheck:
++      test: ["CMD", "python", "scripts/healthcheck.py", "--ready"]
++      interval: 15s
++      timeout: 5s
++      start_period: 90s
++      retries: 3
++    stop_grace_period: 35s
+     depends_on:
+       nexus-redis:
+         condition: service_healthy
+diff --git a/requirements.txt b/requirements.txt
+index 3f3a726..3e61059 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,40 +1,35 @@
+-# NEXUS Dependencies
+-
+-# PRISM contextual scoring (Engine 2). Install the CPU wheel of torch FIRST,
+-# otherwise pip may pull a multi-GB CUDA build:
++# NEXUS runtime dependencies (production readiness v1.0).
++# Tested with Python 3.12 (CPU only). Exact tested versions: requirements.lock.txt
++#
++# Install the CPU build of torch FIRST, otherwise pip may pull a multi-GB CUDA build:
+ #   pip install torch --index-url https://download.pytorch.org/whl/cpu
+-# NEXUS still runs without torch/sentencepiece: PRISM is then reported as
+-# unavailable and fusion uses the phonetic engine and STAIR only.
+-torch>=2.4
+-sentencepiece>=0.2
++# NEXUS still starts without torch/sentencepiece: PRISM is then reported as
++# unavailable and fusion uses the phonetic engine and STAIR only
++# (set PRISM_REQUIRED=1 to make that a readiness failure instead).
++
++# PRISM contextual scoring (Engine 2); PRISM's own code is mounted via PRISM_HOME
++torch>=2.4,<3
++sentencepiece>=0.2,<0.3
++# PRISM's prism.data (imported by prism.scoring) imports pyarrow at module level:
++# without it PRISM silently falls back to "unavailable" (found by the clean-install test).
++pyarrow>=15
++
++# API
+ fastapi>=0.110.0,<1.0.0
+ uvicorn[standard]>=0.29.0,<1.0.0
+ pydantic>=2.7.0,<3.0.0
+ pydantic-settings>=2.2.1,<3.0.0
+ python-dotenv>=1.0.0
+-pandas>=2.0.0
+-numpy>=1.24.0
+ 
+-# G2P: CMUdict primary, g2p-en fallback (g2p-en pulls nltk, inflect, distance).
+-# After install, pre-download NLTK data for offline demos:
+-#   python -m nltk.downloader averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
++# G2P (Engine 1): CMUdict primary, g2p-en fallback (pulls nltk, inflect, distance, numpy).
++# g2p-en downloads NLTK data at import if it is missing; install it explicitly:
++#   python -m nltk.downloader -d <dir> averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
++#   export NLTK_DATA=<dir>
+ cmudict>=1.0.13
+ g2p-en>=2.1.0
+ nltk>=3.8
+-regex>=2023.0.0
+-editdistance>=0.8.0
+-jiwer>=3.0.0
++numpy>=1.24
+ 
+-# Testing
+-pytest>=8.0.0
+-pytest-asyncio>=0.23.6
+-httpx>=0.27.0,<1.0.0
+-
+-# Optional: Streamlit prototype / Backend Web Framework & Persistence
+-streamlit>=1.30.0
+-bcrypt>=4.1.2,<5.0.0
+-psycopg2-binary>=2.9.9
+-asyncpg>=0.29.0
+-sqlalchemy>=2.0.29
++# Cache (optional at runtime: NEXUS falls back to the in-process LRU) and auth endpoints
+ redis[hiredis]>=5.0.3
+-aiokafka>=0.10.0
++bcrypt>=4.1.2,<5.0.0
+diff --git a/tests/test_cache.py b/tests/test_cache.py
+index a256014..33d9166 100644
+--- a/tests/test_cache.py
++++ b/tests/test_cache.py
+@@ -1,38 +1,315 @@
+-import unittest
++"""Cache correctness (production readiness v1.0).
++
++Keys hash the exact text and include a pipeline fingerprint; entries expire
++(LRU and Redis); values are copies; Redis failures fall back and recover; a
++model/tokenizer/fusion/STAIR change can never serve a stale result.
++"""
++
+ import asyncio
+-from app.db.cache import HotCache
++import threading
++import time
++import unittest
++from dataclasses import replace
+ 
+-class TestHotCache(unittest.TestCase):
+-    def setUp(self):
+-        self.cache = HotCache(max_lru_size=2)
++from app.core.config import settings
++from app.db.cache import KEY_PREFIX, HotCache
++
++
++class FakeRedis:
++    """Minimal async Redis double that can be switched off and on."""
++
++    def __init__(self, up=True):
++        self.up = up
++        self.store = {}
++        self.calls = []
++
++    def _check(self, name):
++        self.calls.append(name)
++        if not self.up:
++            raise ConnectionError("redis down")
++
++    async def ping(self):
++        self._check("ping")
++        return True
++
++    async def get(self, key):
++        self._check("get")
++        return self.store.get(key)
++
++    async def set(self, key, value, ex=None):
++        self._check("set")
++        self.store[key] = value
++
++    async def delete(self, key):
++        self._check("delete")
++        self.store.pop(key, None)
++
++    async def flushdb(self):  # must never be called
++        self.calls.append("flushdb")
++        self.store.clear()
++
++    async def scan_iter(self, match=None, count=None):
++        self._check("scan")
++        prefix = (match or "*").rstrip("*")
++        for key in list(self.store):
++            if key.startswith(prefix):
++                yield key
++
++    async def close(self):
++        pass
+ 
+-    def test_make_key(self):
+-        key = self.cache.make_key("  Namaskara  ", "kn-Latn")
+-        self.assertEqual(key, "trans:kn-latn:namaskara")
+ 
+-    def test_lru_set_and_get(self):
+-        async def run_test():
+-            await self.cache.set("key1", {"val": "1"})
+-            val = await self.cache.get("key1")
+-            self.assertEqual(val, {"val": "1"})
+-        asyncio.run(run_test())
++def run(coro):
++    return asyncio.run(coro)
++
++
++class KeyTests(unittest.TestCase):
++    def key(self, text, lang=None, fp="fp1"):
++        return HotCache.make_key(text, lang, fingerprint=fp)
++
++    def test_key_has_version_fingerprint_and_language(self):
++        key = self.key("Namaskara", "kn-Latn")
++        self.assertTrue(key.startswith(f"{KEY_PREFIX}{HotCache.KEY_VERSION}:fp1:kn-latn:"))
++        self.assertNotIn("Namaskara", key)  # text is hashed, never stored in the key
++
++    def test_case_punctuation_whitespace_and_unicode_form_are_distinct(self):
++        variants = ["DNA", "dna", "Dna", "DNA.", "DNA!", " DNA", "DNA ", "DNA\n", "ಕೊ", "ಕೊ"]
++        keys = {self.key(v) for v in variants}
++        self.assertEqual(len(keys), len(variants))
++
++    def test_same_text_same_key(self):
++        self.assertEqual(self.key("ನಿನ್ನೆ Rahul ಬಂದ"), self.key("ನಿನ್ನೆ Rahul ಬಂದ"))
++
++    def test_mixed_language_text_keys(self):
++        self.assertNotEqual(self.key("ನಿನ್ನೆ Rahul ಬಂದ"), self.key("ನಿನ್ನೆ rahul ಬಂದ"))
++
++    def test_language_hint_is_part_of_key(self):
++        self.assertNotEqual(self.key("Rahul", "kn"), self.key("Rahul", None))
++
++    def test_fingerprint_change_changes_key(self):
++        self.assertNotEqual(self.key("Rahul", fp="model-a"), self.key("Rahul", fp="model-b"))
++
++    def test_lone_surrogate_does_not_crash_key(self):
++        self.assertTrue(self.key("ab\ud800cd"))
++
++    def test_fingerprint_provider_failure_is_safe(self):
++        original = HotCache.fingerprint_provider
++        try:
++            HotCache.fingerprint_provider = lambda: 1 / 0
++            self.assertEqual(HotCache.current_fingerprint(), "nofp")
++        finally:
++            HotCache.fingerprint_provider = original
++
++
++class LruTests(unittest.TestCase):
++    def test_set_get_copies(self):
++        cache = HotCache(max_lru_size=4)
++
++        async def go():
++            await cache.set("k", {"a": [1]})
++            value = await cache.get("k")
++            value["a"].append(2)
++            value["cache_hit"] = True
++            self.assertEqual(await cache.get("k"), {"a": [1]})
++        run(go())
++
++    def test_ttl_expiry(self):
++        cache = HotCache(max_lru_size=4, ttl_seconds=1)
++
++        async def go():
++            await cache.set("k", {"v": 1}, ttl=0.05)
++            self.assertIsNotNone(await cache.get("k"))
++            time.sleep(0.08)
++            self.assertIsNone(await cache.get("k"))
++            self.assertEqual(cache.stats["expired"], 1)
++        run(go())
+ 
+     def test_lru_eviction(self):
+-        async def run_test():
+-            await self.cache.set("k1", {"val": 1})
+-            await self.cache.set("k2", {"val": 2})
+-            await self.cache.set("k3", {"val": 3}) # should evict k1
+-            self.assertIsNone(await self.cache.get("k1"))
+-            self.assertEqual(await self.cache.get("k2"), {"val": 2})
+-            self.assertEqual(await self.cache.get("k3"), {"val": 3})
+-        asyncio.run(run_test())
+-
+-    def test_delete(self):
+-        async def run_test():
+-            await self.cache.set("del_key", {"val": "x"})
+-            await self.cache.delete("del_key")
+-            self.assertIsNone(await self.cache.get("del_key"))
+-        asyncio.run(run_test())
++        cache = HotCache(max_lru_size=2)
++
++        async def go():
++            for k in ("k1", "k2", "k3"):
++                await cache.set(k, {"k": k})
++            self.assertIsNone(await cache.get("k1"))
++            self.assertEqual(await cache.get("k3"), {"k": "k3"})
++        run(go())
++
++    def test_byte_budget_bounds_memory(self):
++        cache = HotCache(max_lru_size=10000, max_bytes=20000)
++
++        async def go():
++            for i in range(50):
++                await cache.set(f"k{i}", {"payload": "ಕ" * 500, "i": i})
++            snap = cache.snapshot()
++            self.assertLessEqual(snap["lru_bytes"], 20000)
++            self.assertLess(snap["lru_entries"], 50)
++            self.assertIsNotNone(await cache.get("k49"))   # newest kept
++            self.assertIsNone(await cache.get("k0"))        # oldest evicted
++            await cache.set("huge", {"x": "y" * 50000})     # larger than the budget: not cached in-process
++            self.assertIsNone(cache._lru_get("huge"))
++        run(go())
++
++    def test_delete_and_clear(self):
++        cache = HotCache(max_lru_size=4)
++
++        async def go():
++            await cache.set("a", {"x": 1})
++            await cache.delete("a")
++            self.assertIsNone(await cache.get("a"))
++            await cache.set("b", {"x": 1})
++            await cache.clear()
++            self.assertIsNone(await cache.get("b"))
++        run(go())
++
++    def test_concurrent_access_threads_and_tasks(self):
++        cache = HotCache(max_lru_size=50)
++        errors = []
++
++        def worker(n):
++            try:
++                for i in range(300):
++                    cache._set_lru(f"k{(n * 7 + i) % 80}", {"n": n, "i": i})
++                    cache._lru_get(f"k{i % 80}")
++            except Exception as error:  # pragma: no cover - reported below
++                errors.append(error)
++
++        threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
++        for t in threads:
++            t.start()
++        for t in threads:
++            t.join()
++
++        async def tasks():
++            await asyncio.gather(*(cache.set(f"t{i}", {"i": i}) for i in range(100)),
++                                 *(cache.get(f"t{i}") for i in range(100)))
++        run(tasks())
++        self.assertEqual(errors, [])
++        self.assertLessEqual(len(cache._lru), 50)
++
++    def test_snapshot_has_hit_rate_and_no_keys(self):
++        cache = HotCache(max_lru_size=4)
++
++        async def go():
++            await cache.get("missing")
++            await cache.set("k", {"v": 1})
++            await cache.get("k")
++        run(go())
++        snap = cache.snapshot()
++        self.assertEqual(snap["hit_rate"], 0.5)
++        self.assertNotIn("k", str(snap.get("keys", "")))
++
++
++class RedisFallbackTests(unittest.TestCase):
++    def make(self, redis):
++        cache = HotCache(max_lru_size=4)
++        cache.redis_client = redis
++        cache._redis_enabled = True
++        cache._redis_connected = redis.up
++        return cache
++
++    def test_redis_unavailable_falls_back_to_lru(self):
++        redis = FakeRedis(up=False)
++        cache = self.make(redis)
++        original = settings.REDIS_RETRY_SECONDS
++        settings.REDIS_RETRY_SECONDS = 3600
++        try:
++            cache._redis_connected = True  # was up, then fails mid-flight
++
++            async def go():
++                await cache.set("k", {"v": 1})          # Redis set fails -> LRU still stores
++                self.assertEqual(await cache.get("k"), {"v": 1})
++            run(go())
++            self.assertFalse(cache._redis_connected)
++            self.assertGreaterEqual(cache.stats["redis_errors"], 1)
++        finally:
++            settings.REDIS_RETRY_SECONDS = original
++
++    def test_redis_recovery_reconnects_after_backoff(self):
++        redis = FakeRedis(up=False)
++        cache = self.make(redis)
++        original = settings.REDIS_RETRY_SECONDS
++        settings.REDIS_RETRY_SECONDS = 0.01
++        try:
++            async def go():
++                await cache.set("k1", {"v": 1})        # down: LRU only
++                redis.up = True
++                time.sleep(0.02)
++                await cache.set("k2", {"v": 2})        # backoff elapsed: reconnects, writes Redis
++            run(go())
++            self.assertTrue(cache._redis_connected)
++            self.assertEqual(cache.stats["redis_reconnects"], 1)
++            self.assertIn("k2", redis.store)
++        finally:
++            settings.REDIS_RETRY_SECONDS = original
++
++    def test_redis_hit_backfills_lru(self):
++        redis = FakeRedis(up=True)
++        redis.store["k"] = '{"v": 7}'
++        cache = self.make(redis)
++        self.assertEqual(run(cache.get("k")), {"v": 7})
++        self.assertEqual(cache.stats["hits_redis"], 1)
++        self.assertIsNotNone(cache._lru_get("k"))
++
++    def test_clear_never_flushes_the_shared_database(self):
++        redis = FakeRedis(up=True)
++        redis.store = {f"{KEY_PREFIX}x": "1", "other-app:key": "2"}
++        cache = self.make(redis)
++        run(cache.clear())
++        self.assertNotIn("flushdb", redis.calls)
++        self.assertEqual(redis.store, {"other-app:key": "2"})
++
++
++class PipelineFingerprintTests(unittest.TestCase):
++    """Model, tokenizer, fusion and STAIR changes must change every cache key."""
++
++    def setUp(self):
++        from app.pipeline.orchestrator import orchestrator
++        from app.pipeline.postprocessor.fusion import CandidateFusion
++
++        self.orchestrator = orchestrator
++        self.fusion = CandidateFusion
++        self.original_weights = CandidateFusion.weights
++
++    def tearDown(self):
++        self.fusion.weights = self.original_weights
++
++    def test_provider_is_registered(self):
++        self.assertEqual(HotCache.current_fingerprint(), self.orchestrator.pipeline_fingerprint())
++
++    def test_fusion_weight_change_changes_fingerprint(self):
++        before = self.orchestrator.pipeline_fingerprint()
++        self.fusion.weights = replace(self.original_weights, gamma_prism=self.original_weights.gamma_prism + 0.01)
++        self.assertNotEqual(before, self.orchestrator.pipeline_fingerprint())
++
++    def test_model_or_tokenizer_change_changes_fingerprint(self):
++        prism = self.orchestrator.coordinator.prism
++        before = self.orchestrator.pipeline_fingerprint()
++        original = prism.fingerprint
++        try:
++            prism.fingerprint = lambda: "prism:other-checkpoint:other-tokenizer:word_l2r/sum"
++            self.assertNotEqual(before, self.orchestrator.pipeline_fingerprint())
++        finally:
++            prism.fingerprint = original
++
++    def test_stair_update_changes_fingerprint(self):
++        from app.pipeline.structural_intelligence.retrieval.stair_retriever import STAIRRetriever
++
++        original = self.orchestrator.coordinator.retriever
++        try:
++            self.orchestrator.coordinator.retriever = STAIRRetriever(load_attested=False)
++            before = self.orchestrator.pipeline_fingerprint()
++            self.orchestrator.coordinator.retriever.register_verified_node("test/fp", "ಪರೀಕ್ಷೆ", ["zzfingerprint"])
++            self.assertNotEqual(before, self.orchestrator.pipeline_fingerprint())
++        finally:
++            self.orchestrator.coordinator.retriever = original
++
++    def test_prism_fingerprint_does_not_load_model(self):
++        from app.pipeline.structural_intelligence.attention.prism_adapter import PrismAdapter, PrismConfig
++
++        adapter = PrismAdapter(PrismConfig(enabled=True))
++        self.assertEqual(adapter.fingerprint(), "prism-not-loaded")
++        self.assertFalse(adapter.load_attempted)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_end_to_end.py b/tests/test_end_to_end.py
+index c03bce2..626d2ab 100644
+--- a/tests/test_end_to_end.py
++++ b/tests/test_end_to_end.py
+@@ -107,7 +107,11 @@ class EndToEndTests(unittest.TestCase):
+     def test_validation_errors(self):
+         self.assertEqual(self.client.post("/api/transliterate", json={"text": ""}).status_code, 422)
+         self.assertEqual(self.client.post("/api/transliterate", json={}).status_code, 422)
+-        self.assertEqual(self.client.post("/api/transliterate", json={"text": "x" * 5001}).status_code, 422)
++        # v1.0: oversized text is 413 Payload Too Large (same code as the WebSocket path), body without echo.
++        oversized = self.client.post("/api/transliterate", json={"text": "x" * 5001})
++        self.assertEqual(oversized.status_code, 413)
++        self.assertEqual(oversized.json()["error"]["code"], "input_too_large")
++        self.assertNotIn("x" * 100, oversized.text)
+ 
+     def test_batch_endpoint(self):
+         response = self.client.post("/api/transliterate/batch", json={"texts": ["python", "google"]})
+diff --git a/tests/test_stair_retriever.py b/tests/test_stair_retriever.py
+index d170f1b..c2a77cd 100644
+--- a/tests/test_stair_retriever.py
++++ b/tests/test_stair_retriever.py
+@@ -35,3 +35,17 @@ class TestSTAIRRetriever(unittest.TestCase):
+ 
+ if __name__ == "__main__":
+     unittest.main()
++
++
++class StairStatsCacheTests(unittest.TestCase):
++    def test_stats_cache_is_invalidated_by_hot_updates(self):
++        from app.pipeline.structural_intelligence.retrieval.stair_retriever import STAIRRetriever
++
++        retriever = STAIRRetriever(load_attested=False)
++        before = retriever.stats()
++        self.assertEqual(retriever.stats(), before)  # cached, identical
++        retriever.register_verified_node("test/cache", "ಪರೀಕ್ಷಾಪದ", ["zzcachetestword"])
++        after = retriever.stats()
++        self.assertEqual(after["keys"], before["keys"] + 1)
++        after["entries_by_tier"]["verified"] = -1  # callers cannot corrupt the cache
++        self.assertNotEqual(retriever.stats()["entries_by_tier"]["verified"], -1)

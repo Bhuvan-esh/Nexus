@@ -107,7 +107,11 @@ class EndToEndTests(unittest.TestCase):
     def test_validation_errors(self):
         self.assertEqual(self.client.post("/api/transliterate", json={"text": ""}).status_code, 422)
         self.assertEqual(self.client.post("/api/transliterate", json={}).status_code, 422)
-        self.assertEqual(self.client.post("/api/transliterate", json={"text": "x" * 5001}).status_code, 422)
+        # v1.0: oversized text is 413 Payload Too Large (same code as the WebSocket path), body without echo.
+        oversized = self.client.post("/api/transliterate", json={"text": "x" * 5001})
+        self.assertEqual(oversized.status_code, 413)
+        self.assertEqual(oversized.json()["error"]["code"], "input_too_large")
+        self.assertNotIn("x" * 100, oversized.text)
 
     def test_batch_endpoint(self):
         response = self.client.post("/api/transliterate/batch", json={"texts": ["python", "google"]})

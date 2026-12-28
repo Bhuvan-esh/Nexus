@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { AUTH_ENABLED } from "../config";
 import {
   Plus,
   Search,
@@ -316,7 +317,7 @@ export function Sidebar({
               <button
                 onClick={onOpenSettings}
                 className="w-8 h-8 rounded-full bg-accent/15 text-accent font-bold text-xs flex items-center justify-center hover:scale-105 transition-transform"
-                title="Settings & Profile"
+                title={AUTH_ENABLED ? "Settings & Profile" : "Settings"}
               >
                 {currentUser?.username?.[0]?.toUpperCase() || "U"}
               </button>
@@ -580,7 +581,7 @@ export function Sidebar({
                 <button
                   onClick={onOpenSettings}
                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
-                  title="Open Settings & Profile"
+                  title={AUTH_ENABLED ? "Open Settings & Profile" : "Open Settings"}
                 >
                   <div className="w-7 h-7 rounded-full bg-accent text-card font-serif font-bold text-xs flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                     {currentUser?.username?.[0]?.toUpperCase() || "U"}
@@ -598,7 +599,7 @@ export function Sidebar({
                 <button
                   onClick={onOpenSettings}
                   className="p-1.5 rounded-lg text-ink/40 hover:text-ink hover:bg-paper transition-colors"
-                  title="Settings & Log Out"
+                  title={AUTH_ENABLED ? "Settings & Log Out" : "Settings"}
                 >
                   <Settings className="w-4 h-4" />
                 </button>

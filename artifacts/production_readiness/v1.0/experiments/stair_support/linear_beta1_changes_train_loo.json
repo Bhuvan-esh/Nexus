@@ -1,0 +1,344 @@
+[
+ {
+  "english": "Wearable",
+  "gold": "ವೇರೆಬಲ್",
+  "baseline": "ವೀಯರ್ಯೇಬಲ್",
+  "discount": "ವೇರಬಲ್",
+  "freq_baseline": 0,
+  "freq_discount": 7,
+  "outcome": "neutral"
+ },
+ {
+  "english": "rectal",
+  "gold": "ರೆಕ್ನಾಲ್",
+  "baseline": "ರೆಕ್ವಾಲ್",
+  "discount": "ರೆಕ್ಟಲ್",
+  "freq_baseline": 0,
+  "freq_discount": 6,
+  "outcome": "neutral"
+ },
+ {
+  "english": "CEAT",
+  "gold": "ಸಿಯಟ್",
+  "baseline": "ಸಿಯಟ್",
+  "discount": "ಸೀಟ್",
+  "freq_baseline": 0,
+  "freq_discount": 1028,
+  "outcome": "regression"
+ },
+ {
+  "english": "broker",
+  "gold": "ಬೋಕರ್",
+  "baseline": "ಬೋಕರ್",
+  "discount": "ಬ್ರೇಕರ್",
+  "freq_baseline": 10,
+  "freq_discount": 124,
+  "outcome": "regression"
+ },
+ {
+  "english": "Colonel",
+  "gold": "ಕೋಲೊನೆಲ್",
+  "baseline": "ಕೊಲೋನೆಲ್",
+  "discount": "ಕರ್ನಲ್",
+  "freq_baseline": 3,
+  "freq_discount": 871,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Jolokia",
+  "gold": "ಜೊಲೊಕಿಯಾ",
+  "baseline": "ಜೊಲೋಕಿಯಾ",
+  "discount": "ಜೋಲೋಕಿಯಾ",
+  "freq_baseline": 0,
+  "freq_discount": 5,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Triple",
+  "gold": "ತ್ರಿವಳಿ",
+  "baseline": "ತ್ರಿರೂಪ",
+  "discount": "ಟ್ರಿಪಲ್",
+  "freq_baseline": 0,
+  "freq_discount": 624,
+  "outcome": "neutral"
+ },
+ {
+  "english": "LPX",
+  "gold": "ಎಲ್ಪಿಎಕ್ಸ್",
+  "baseline": "ಎಲ್ಪಿಎಕ್ಸ್",
+  "discount": "ಪ್ಲೆಕ್ಸ್",
+  "freq_baseline": 0,
+  "freq_discount": 61,
+  "outcome": "regression"
+ },
+ {
+  "english": "IND",
+  "gold": "ಇಂಡಿಯಾ",
+  "baseline": "ಅಂಡ್",
+  "discount": "ಇಂಡಿಯಾ",
+  "freq_baseline": 7495,
+  "freq_discount": 14433,
+  "outcome": "correction"
+ },
+ {
+  "english": "persica",
+  "gold": "ಪೆರ್ಸಿಕ",
+  "baseline": "ಪೆರ್ಸಿಕ",
+  "discount": "ಪರ್ಸಿಕಾ",
+  "freq_baseline": 0,
+  "freq_discount": 6,
+  "outcome": "regression"
+ },
+ {
+  "english": "MSP",
+  "gold": "ಎಂಎಸ್ಪಿ",
+  "baseline": "ಎಮ್ಎಸ್ಪಿ",
+  "discount": "ಎಂಎಸ್ಪಿ",
+  "freq_baseline": 0,
+  "freq_discount": 136,
+  "outcome": "correction"
+ },
+ {
+  "english": "Mercedes",
+  "gold": "ಮರ್ಸಿಡಿಸ್",
+  "baseline": "ಮರ್ಸಿಡೀಸ್",
+  "discount": "ಮರ್ಸಿಡಿಸ್",
+  "freq_baseline": 68,
+  "freq_discount": 567,
+  "outcome": "correction"
+ },
+ {
+  "english": "shorea",
+  "gold": "ಷೋರಿಯ",
+  "baseline": "ಶೋರೇಯಾ",
+  "discount": "ಶೋರಿಯ",
+  "freq_baseline": 0,
+  "freq_discount": 6,
+  "outcome": "neutral"
+ },
+ {
+  "english": "protected",
+  "gold": "ಪ್ರೊಟೆಕ್ಷೆಡ್",
+  "baseline": "ಪ್ರೊಟೆಕ್ಷೆಡ್",
+  "discount": "ಪ್ರೋಟೆಕ್ಟೆಡ್",
+  "freq_baseline": 0,
+  "freq_discount": 4,
+  "outcome": "regression"
+ },
+ {
+  "english": "consumption",
+  "gold": "ಕನ್ಸಮ್ಪಷನ್",
+  "baseline": "ಕನ್ಸಮ್ಪಷನ್",
+  "discount": "ಕನ್ಸಂಪ್ಷನ್",
+  "freq_baseline": 0,
+  "freq_discount": 4,
+  "outcome": "regression"
+ },
+ {
+  "english": "Theater",
+  "gold": "ಥಿಯೇಟರ್",
+  "baseline": "ತೀಯೆಟರ್",
+  "discount": "ಥೀಯೆಟರ್",
+  "freq_baseline": 0,
+  "freq_discount": 4,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Amrit",
+  "gold": "ಅಮೃತ",
+  "baseline": "ಅಮೃತ್",
+  "discount": "ಅಮೃತ",
+  "freq_baseline": 412,
+  "freq_discount": 1807,
+  "outcome": "correction"
+ },
+ {
+  "english": "coupling",
+  "gold": "ಕಪ್ಲಿನ್",
+  "baseline": "ಕಾಪ್ಲಿನ್",
+  "discount": "ಕಪ್ಲಿಂಗ್",
+  "freq_baseline": 0,
+  "freq_discount": 24,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Origin",
+  "gold": "ಒರಿಜಿನ್",
+  "baseline": "ಓರಿಜಿನ್",
+  "discount": "ಆರಿಜಿನ್",
+  "freq_baseline": 0,
+  "freq_discount": 26,
+  "outcome": "neutral"
+ },
+ {
+  "english": "instance",
+  "gold": "ಇನ್ಸೆನ್ಸ್",
+  "baseline": "ಇನ್ಸಾನ್ಸ್",
+  "discount": "ಇನ್ಸ್ಟಾನ್ಸ್",
+  "freq_baseline": 0,
+  "freq_discount": 5,
+  "outcome": "neutral"
+ },
+ {
+  "english": "shear",
+  "gold": "ಷೇರ್",
+  "baseline": "ಶಿಯರ್",
+  "discount": "ಷೇರ್",
+  "freq_baseline": 24,
+  "freq_discount": 87,
+  "outcome": "correction"
+ },
+ {
+  "english": "epsilon",
+  "gold": "ಎಪ್ಪಿಲಾನ್",
+  "baseline": "ಎಪ್ಪಿಲಾನ್",
+  "discount": "ಎಪ್ಸಿಲಾನ್",
+  "freq_baseline": 0,
+  "freq_discount": 11,
+  "outcome": "regression"
+ },
+ {
+  "english": "Basrur",
+  "gold": "ಬಸ್ರೂರ್",
+  "baseline": "ಬಸ್ರೂರ್",
+  "discount": "ಬಸ್ರೂರು",
+  "freq_baseline": 69,
+  "freq_discount": 215,
+  "outcome": "regression"
+ },
+ {
+  "english": "yield",
+  "gold": "ಯೀಲ್ದ",
+  "baseline": "ಯೀಲ್ದ",
+  "discount": "ಯೀಲ್ಡ್",
+  "freq_baseline": 0,
+  "freq_discount": 6,
+  "outcome": "regression"
+ },
+ {
+  "english": "classified",
+  "gold": "ಕ್ಲಾಸ್ಸಿಫೈಡ್",
+  "baseline": "ಕ್ಲಾಸ್ಸಿಫೈಡ್",
+  "discount": "ಕ್ಲಾಸಿಫೈಡ್",
+  "freq_baseline": 0,
+  "freq_discount": 4,
+  "outcome": "regression"
+ },
+ {
+  "english": "handheld",
+  "gold": "ಹ್ಯಾಂಡ್ಲೆಲ್ಸ್",
+  "baseline": "ಹ್ಯಾಂಡ್ಲೆಲ್ಸ್",
+  "discount": "ಹ್ಯಾಂಡ್ಹೆಲ್ಡ್",
+  "freq_baseline": 0,
+  "freq_discount": 31,
+  "outcome": "regression"
+ },
+ {
+  "english": "Sulphate",
+  "gold": "ಸಲ್ಫೇಟ್",
+  "baseline": "ಸಲ್ವೇಟ್",
+  "discount": "ಸಲ್ಫೇಟ್",
+  "freq_baseline": 0,
+  "freq_discount": 268,
+  "outcome": "correction"
+ },
+ {
+  "english": "Brazil",
+  "gold": "ಬ್ರೆಜಿಲ್",
+  "baseline": "ಬ್ರಿಜಿಲ್",
+  "discount": "ಬ್ರೆಜಿಲ್",
+  "freq_baseline": 3,
+  "freq_discount": 1127,
+  "outcome": "correction"
+ },
+ {
+  "english": "Colonel",
+  "gold": "ಕೊಲೋನೆಲ್",
+  "baseline": "ಕೋಲೊನೆಲ್",
+  "discount": "ಕರ್ನಲ್",
+  "freq_baseline": 0,
+  "freq_discount": 871,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Biden",
+  "gold": "ಬಿಡೆನ್",
+  "baseline": "ಬೈಡೆನ್",
+  "discount": "ಬೈಡನ್",
+  "freq_baseline": 273,
+  "freq_discount": 449,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Distance",
+  "gold": "ಡಿಸ್ಟೆನ್ಸ್",
+  "baseline": "ಡಿಸ್ಪೆನ್ಸ್",
+  "discount": "ಡಿಸ್ಟೆನ್ಸ್",
+  "freq_baseline": 0,
+  "freq_discount": 38,
+  "outcome": "correction"
+ },
+ {
+  "english": "Development",
+  "gold": "ಡೆವಲಪ್ಮೆಂಟ್",
+  "baseline": "ಡೆವಲಪ್ಟೆಂಟ್",
+  "discount": "ಡಿವೆಲಪ್ಮಂಟ್",
+  "freq_baseline": 0,
+  "freq_discount": 3,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Siddiqui",
+  "gold": "ಸಿದ್ದಿಕಿ",
+  "baseline": "ಸಿದ್ಧಿಕಿ",
+  "discount": "ಸಿದ್ದಿಕಿ",
+  "freq_baseline": 44,
+  "freq_discount": 131,
+  "outcome": "correction"
+ },
+ {
+  "english": "Lexus",
+  "gold": "ಲೆಕ್ಸೆಸ್",
+  "baseline": "ಲೆಕ್ಸೆಸ್",
+  "discount": "ಲೆಕ್ಸಸ್",
+  "freq_baseline": 0,
+  "freq_discount": 75,
+  "outcome": "regression"
+ },
+ {
+  "english": "spectrum",
+  "gold": "ಸ್ಪೆಕ್ಟಂ",
+  "baseline": "ಸ್ಪೆಕ್ಟಮ್",
+  "discount": "ಸ್ಪೆಕ್ಟ್ರಮ್",
+  "freq_baseline": 15,
+  "freq_discount": 155,
+  "outcome": "neutral"
+ },
+ {
+  "english": "American",
+  "gold": "ಅಮೆರಿಕನ್",
+  "baseline": "ಅಮೆರಿಕನ್",
+  "discount": "ಅಮೆರಿಕದ",
+  "freq_baseline": 3777,
+  "freq_discount": 5718,
+  "outcome": "regression"
+ },
+ {
+  "english": "worms",
+  "gold": "ವಾರ್ಮ್ಸ್",
+  "baseline": "ವರ್ಮ್ಸ",
+  "discount": "ವರ್ಮ್ಸ್",
+  "freq_baseline": 0,
+  "freq_discount": 5,
+  "outcome": "neutral"
+ },
+ {
+  "english": "Spectre",
+  "gold": "ಸ್ಪೆಕ್ಟ್ರೆ",
+  "baseline": "ಸೆಪ್ಕ್ಟ್ರಾ",
+  "discount": "ಸ್ಪೆಕ್ಟರ್",
+  "freq_baseline": 0,
+  "freq_discount": 127,
+  "outcome": "neutral"
+ }
+]

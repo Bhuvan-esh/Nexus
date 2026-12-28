@@ -1,0 +1,9 @@
+app/pipeline/structural_intelligence/phonetic/spelling_reading.py
+eval/benchmark_performance.py
+eval/candidate_analysis.py
+eval/fusion_cv.py
+eval/pipeline_eval.py
+eval/tune_candidates.py
+tests/test_candidate_generation.py
+tests/test_mixed_language.py
+tests/test_production_regression.py

@@ -20,10 +20,14 @@ Configuration (environment variables):
 ``PRISM_THREADS``     torch CPU threads for inference (default 4)
 ``PRISM_PLL_VARIANT`` ``word_l2r`` (default) or ``original``
 ``PRISM_NORMALIZATION`` ``sum`` (default) or ``mean``
+``PRISM_REQUIRED``    ``1`` makes readiness fail (HTTP 503 on ``/health/ready``)
+                      when PRISM cannot be loaded, instead of silently serving
+                      the phonetic + STAIR fallback (default 0)
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import sys
@@ -55,6 +59,7 @@ class PrismConfig:
     pll_variant: str = field(default_factory=lambda: os.getenv("PRISM_PLL_VARIANT", "word_l2r"))
     normalization: str = field(default_factory=lambda: os.getenv("PRISM_NORMALIZATION", "sum"))
     cache_size: int = 4096
+    required: bool = field(default_factory=lambda: os.getenv("PRISM_REQUIRED", "0").lower() in ("1", "true", "yes"))
 
     def __post_init__(self) -> None:
         if self.checkpoint is None:
@@ -101,6 +106,8 @@ class PrismAdapter:
         self._cache: OrderedDict[tuple, list[PrismCandidateScore]] = OrderedDict()
         self.load_seconds: float | None = None
         self.module_origin: str | None = None
+        self.checkpoint_sha256: str | None = None
+        self._last_runtime_error: str | None = None
 
     # ------------------------------------------------------------------
     def _ensure_loaded(self) -> bool:
@@ -117,39 +124,93 @@ class PrismAdapter:
             self._load_attempted = True
             started = time.perf_counter()
             try:
-                if not self.config.checkpoint.is_file():
-                    raise FileNotFoundError(f"PRISM checkpoint not found: {self.config.checkpoint}")
-                if not self.config.tokenizer.is_file():
-                    raise FileNotFoundError(f"PRISM tokenizer not found: {self.config.tokenizer}")
-                # Import PRISM from PRISM_HOME explicitly, never from whatever
-                # "prism" happens to be importable (e.g. a stale copy).
-                source = (self.config.home / "src").resolve()
-                if not (source / "prism" / "scoring.py").is_file():
-                    raise ImportError(f"PRISM source not found under {source} (set PRISM_HOME)")
-                if str(source) not in sys.path:
-                    sys.path.insert(0, str(source))
-                import prism.scoring
-
-                origin = Path(prism.scoring.__file__).resolve()
-                if source not in origin.parents:
-                    raise ImportError(f"'prism' resolved to {origin}, not to PRISM_HOME {source}")
-                self.module_origin = str(origin)
-                PrismScorer = prism.scoring.PrismScorer
-                import torch
-
-                torch.set_num_threads(max(1, self.config.threads))
-                self._scorer = PrismScorer(self.config.checkpoint, self.config.tokenizer, device="cpu")
+                self._scorer = self._load_scorer()
                 self.load_seconds = round(time.perf_counter() - started, 2)
-                logger.info("PRISM loaded from %s in %.2fs", self.config.checkpoint, self.load_seconds)
+                _record_load(self.load_seconds, None)
+                logger.info("PRISM loaded (%s) in %.2fs", self.config.checkpoint.name, self.load_seconds)
                 return True
             except Exception as error:  # any failure means fallback, never a crash
                 self._error = f"{type(error).__name__}: {error}"
+                _record_load(None, type(error).__name__)
                 logger.warning("PRISM unavailable, continuing without contextual scoring: %s", self._error)
                 return False
+
+    def _load_scorer(self) -> Any:
+        """Import PRISM from PRISM_HOME and load the checkpoint (called once, under the load lock)."""
+        if not self.config.checkpoint.is_file():
+            raise FileNotFoundError(f"PRISM checkpoint not found: {self.config.checkpoint}")
+        if not self.config.tokenizer.is_file():
+            raise FileNotFoundError(f"PRISM tokenizer not found: {self.config.tokenizer}")
+        # Import PRISM from PRISM_HOME explicitly, never from whatever
+        # "prism" happens to be importable (e.g. a stale copy).
+        source = (self.config.home / "src").resolve()
+        if not (source / "prism" / "scoring.py").is_file():
+            raise ImportError(f"PRISM source not found under {source} (set PRISM_HOME)")
+        if str(source) not in sys.path:
+            sys.path.insert(0, str(source))
+        import prism.scoring
+
+        origin = Path(prism.scoring.__file__).resolve()
+        if source not in origin.parents:
+            raise ImportError(f"'prism' resolved to {origin}, not to PRISM_HOME {source}")
+        self.module_origin = str(origin)
+        PrismScorer = prism.scoring.PrismScorer
+        import torch
+
+        torch.set_num_threads(max(1, self.config.threads))
+        scorer = PrismScorer(self.config.checkpoint, self.config.tokenizer, device="cpu")
+        digest = hashlib.sha256()
+        with open(self.config.checkpoint, "rb") as handle:
+            for block in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(block)
+        self.checkpoint_sha256 = digest.hexdigest()
+        return scorer
 
     @property
     def available(self) -> bool:
         return self._ensure_loaded()
+
+    @property
+    def loaded(self) -> bool:
+        """True once the model is in memory (never triggers loading)."""
+        return self._scorer is not None
+
+    @property
+    def load_attempted(self) -> bool:
+        return self._load_attempted or self._scorer is not None
+
+    def fingerprint(self) -> str:
+        """Identity of the scoring model for cache keys (does not load the model)."""
+        if self._scorer is None:
+            if self._load_attempted or not self.config.enabled:
+                return "prism-unavailable"
+            return "prism-not-loaded"
+        identity = getattr(self._scorer, "identity", None)
+        tokenizer = getattr(identity, "tokenizer_sha256", "?") if identity is not None else "?"
+        return f"prism:{self.checkpoint_sha256 or 'injected'}:{tokenizer}:{self.config.pll_variant}/{self.config.normalization}"
+
+    def public_status(self) -> dict[str, Any]:
+        """Status safe for public API responses: no filesystem paths, no exception text."""
+        status: dict[str, Any] = {
+            "available": self.loaded,
+            "load_attempted": self.load_attempted,
+            "enabled": self.config.enabled,
+            "required": self.config.required,
+            "checkpoint": self.config.checkpoint.name,
+            "tokenizer": self.config.tokenizer.name,
+            "scoring_method": f"masked_pll[{self.config.pll_variant}]/{self.config.normalization}",
+            "threads": self.config.threads,
+        }
+        if self.loaded:
+            identity = getattr(self._scorer, "identity", None)
+            info = identity.as_dict() if identity is not None and hasattr(identity, "as_dict") else {}
+            status.update({key: info.get(key) for key in ("checkpoint_step", "parameters", "tokenizer_sha256",
+                                                          "trained_sequence_length")})
+            status["checkpoint_sha256"] = self.checkpoint_sha256
+            status["load_seconds"] = self.load_seconds
+        elif self.load_attempted:
+            status["reason"] = (self._error or "unavailable").split(":")[0]  # exception class only
+        return status
 
     def status(self) -> dict[str, Any]:
         available = self._ensure_loaded()
@@ -166,7 +227,7 @@ class PrismAdapter:
             status["load_seconds"] = self.load_seconds
             status["module"] = self.module_origin
         else:
-            status["reason"] = self._error
+            status["reason"] = self._error or self._last_runtime_error
         return status
 
     # ------------------------------------------------------------------
@@ -194,7 +255,9 @@ class PrismAdapter:
         cached = self._cache.get(key)
         if cached is not None:
             self._cache.move_to_end(key)
+            _record_inference(cache_hit=True)
             return self._attach(cached, candidates, metadata)
+        started = time.perf_counter()
         try:
             ranked = self._scorer.score_candidates(
                 left_context=left_context,
@@ -204,8 +267,11 @@ class PrismAdapter:
                 normalization=self.config.normalization,
             )
         except Exception as error:
-            logger.warning("PRISM scoring failed, falling back: %s", error)
+            self._last_runtime_error = f"scoring failed: {type(error).__name__}"
+            _record_inference(failed=True)
+            logger.warning("PRISM scoring failed, falling back: %s", type(error).__name__)
             return None
+        _record_inference(seconds=time.perf_counter() - started)
         results: list[PrismCandidateScore] = []
         for item in ranked:
             results.append(
@@ -241,6 +307,24 @@ class PrismAdapter:
                 PrismCandidateScore(**{**result.__dict__, "metadata": {**result.metadata, **extra}})
             )
         return attached
+
+
+def _record_load(seconds: float | None, error: str | None) -> None:
+    try:
+        from app.core.metrics import metrics
+
+        metrics.record_model_load(seconds, error)
+    except Exception:  # metrics must never affect scoring
+        pass
+
+
+def _record_inference(seconds: float | None = None, cache_hit: bool = False, failed: bool = False) -> None:
+    try:
+        from app.core.metrics import metrics
+
+        metrics.record_prism(seconds=seconds, cache_hit=cache_hit, failed=failed)
+    except Exception:
+        pass
 
 
 _default_adapter: PrismAdapter | None = None

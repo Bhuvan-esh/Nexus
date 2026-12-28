@@ -1,0 +1,701 @@
+{
+  "dataset": {
+    "file": "eval/data/translit_dev.jsonl",
+    "sha256": "6b7cf618130dcf9130b12be449929e64bc21d8c91c3137a6e03f34cf6ba0bb85",
+    "examples": 395,
+    "unique_english_types": 313,
+    "test_or_gold_used": false
+  },
+  "model": {
+    "checkpoint": "PRISM/artifacts/prism-s-v1/best.pt",
+    "step": 9000,
+    "sha256": "d53df1b079a91de657649fb76a3f4afd6bde4252596f1a474c691f7172bb8f62",
+    "tokenizer_sha256": "2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56",
+    "production_fusion_weights_sha256": "2973ad4418233675110c677f140dc751448835e1a08c42280f0817685fae23e7 (unchanged)"
+  },
+  "original_baseline": {
+    "source": "PRISM/artifacts/eval/prism-s-v1/fusion_step9000_baseline/metrics.json",
+    "per_word_with_prism": {
+      "examples": 395,
+      "top1": 0.7519,
+      "top3": 0.7949,
+      "top5": 0.7949,
+      "mrr": 0.7726,
+      "top1_in_lexicon": 0.8958,
+      "top1_out_of_lexicon": 0.3645,
+      "macro_top1": 0.6302,
+      "n_in_lexicon": 288,
+      "n_out_of_lexicon": 107
+    },
+    "per_word_without_prism": {
+      "examples": 395,
+      "top1": 0.7367,
+      "top3": 0.7924,
+      "top5": 0.7949,
+      "mrr": 0.7638,
+      "top1_in_lexicon": 0.8889,
+      "top1_out_of_lexicon": 0.3271,
+      "macro_top1": 0.608,
+      "n_in_lexicon": 288,
+      "n_out_of_lexicon": 107
+    },
+    "complete_production_top1": 0.0177,
+    "complete_production_note": "7/395: LanguageDetector labelled 380/395 sentences Kannada and process() returned them unchanged",
+    "detected_language": {
+      "kn": 380,
+      "mixed": 14,
+      "kn-Latn": 1
+    },
+    "candidate_coverage": {
+      "gold_in_fused_candidates": 0.7949,
+      "gold_in_phonetic": 0.5722,
+      "gold_in_phonetic_top7": 0.5418,
+      "gold_in_stair": 0.6734,
+      "gold_prism_scored": 0.7899
+    },
+    "runtime": {
+      "prism_load_seconds": 1.18,
+      "main_seconds": 60.5,
+      "mean_pipeline_ms_per_example": 153.0,
+      "mean_prism_ms_target_word": 112.4,
+      "peak_rss_mb": 706.4,
+      "supplementary_seconds": 29.2
+    }
+  },
+  "updated": {
+    "per_word_with_prism": {
+      "top1": 0.7646,
+      "top3": 0.8203,
+      "top5": 0.8203,
+      "mrr": 0.7903,
+      "top1_in_lexicon": 0.8958,
+      "top1_out_of_lexicon": 0.4112,
+      "macro_top1": 0.6535
+    },
+    "per_word_without_prism": {
+      "top1": 0.7443,
+      "top3": 0.8076,
+      "top5": 0.8177,
+      "mrr": 0.7771,
+      "top1_in_lexicon": 0.8889,
+      "top1_out_of_lexicon": 0.3551,
+      "macro_top1": 0.622
+    },
+    "sentence_level": {
+      "top1": 0.7646,
+      "top1_in_lexicon": 0.8958,
+      "top1_out_of_lexicon": 0.4112
+    },
+    "complete_production_api": {
+      "top1": 0.7646,
+      "top1_in_lexicon": 0.8958,
+      "top1_out_of_lexicon": 0.4112,
+      "http_200": 395,
+      "detected_language": {
+        "kn-Latn": 1,
+        "mixed": 394
+      }
+    },
+    "consistency": {
+      "A_equals_C_top1": 395,
+      "B_equals_C": 395,
+      "sentence_invariants_ok": 395
+    },
+    "candidate_coverage": {
+      "gold_in_pool": 0.8203,
+      "gold_in_phonetic": 0.6278,
+      "gold_in_phonetic_top7": 0.5873,
+      "gold_in_stair": 0.6734,
+      "mean_pool_size": 10.38
+    },
+    "prism_contribution": {
+      "corrections": 8,
+      "regressions": 0,
+      "top1_changed": 35
+    },
+    "api_runtime_during_eval": {
+      "prism_load_seconds": 0.96,
+      "total_seconds": 93.7,
+      "api_latency_ms_mean": 233.6,
+      "api_latency_ms_p50": 164.1,
+      "api_latency_ms_p95": 527.4,
+      "peak_rss_mb": 1047.3
+    }
+  },
+  "accuracy_comparison": {
+    "complete_production_top1": {
+      "before": 0.0177,
+      "after": 0.7646
+    },
+    "per_word_top1_with_prism": {
+      "before": 0.7519,
+      "after": 0.7646
+    },
+    "per_word_macro_top1": {
+      "before": 0.6302,
+      "after": 0.6535
+    },
+    "per_word_top3": {
+      "before": 0.7949,
+      "after": 0.8203
+    },
+    "per_word_top5": {
+      "before": 0.7949,
+      "after": 0.8203
+    },
+    "per_word_mrr": {
+      "before": 0.7726,
+      "after": 0.7903
+    },
+    "in_lexicon_top1": {
+      "before": 0.8958,
+      "after": 0.8958
+    },
+    "out_of_lexicon_top1": {
+      "before": 0.3645,
+      "after": 0.4112
+    },
+    "per_word_top1_changes_vs_baseline": {
+      "gained": [
+        {
+          "english": "phenotypes",
+          "gold": "ಫಿನೋಟೈಪ್ಸ್",
+          "before": "ಫಿನಟೈಪ್ಸ್"
+        },
+        {
+          "english": "phenotypes",
+          "gold": "ಫಿನೋಟೈಪ್ಸ್",
+          "before": "ಫೀನಟೈಪ್ಸ್"
+        },
+        {
+          "english": "phenotype",
+          "gold": "ಫಿನೋಟೈಪ್",
+          "before": "ಫಿನಟೈಪ್"
+        },
+        {
+          "english": "phenotype",
+          "gold": "ಫಿನೋಟೈಪ್",
+          "before": "ಫಿನಟೈಪ್"
+        },
+        {
+          "english": "phenotype",
+          "gold": "ಫಿನೋಟೈಪ್",
+          "before": "ಫಿನಟೈಪ್"
+        }
+      ],
+      "lost": []
+    },
+    "note": "per-word top-1 gain (+5 examples) comes from one word family (phenotype/phenotypes); recall gains are broader"
+  },
+  "candidate_recall": {
+    "dev": {
+      "baseline": {
+        "recall_pool": 0.7949,
+        "recall_phonetic_all": 0.5722,
+        "recall_phonetic_top7": 0.5418,
+        "recall_stair": 0.6734,
+        "recall_pool_in_lexicon": 0.934,
+        "recall_pool_out_of_lexicon": 0.4206,
+        "mean_phonetic_candidates": 9.15,
+        "missing_pool_by_category": {
+          "other": 36,
+          "vowel_length": 21,
+          "vowel_quality": 7,
+          "final_vowel": 3,
+          "inflected_gold": 3,
+          "sibilant_z": 3,
+          "vowels_and_consonant_place": 3,
+          "ya_phala": 2,
+          "length_and_place": 2,
+          "anusvara_nasal": 1
+        }
+      },
+      "after": {
+        "recall_pool": 0.8203,
+        "recall_phonetic_all": 0.6278,
+        "recall_phonetic_top7": 0.5873,
+        "recall_stair": 0.6734,
+        "recall_pool_in_lexicon": 0.9444,
+        "recall_pool_out_of_lexicon": 0.486,
+        "mean_phonetic_candidates": 10.02,
+        "missing_pool_by_category": {
+          "other": 29,
+          "vowel_length": 20,
+          "vowel_quality": 10,
+          "inflected_gold": 3,
+          "sibilant_z": 3,
+          "length_and_place": 3,
+          "ya_phala": 2,
+          "anusvara_nasal": 1
+        }
+      }
+    },
+    "train_sample_3000_selection_sweep": {
+      "baseline": {
+        "config": {
+          "spelling": false,
+          "final_a": 99.0,
+          "final_u": 99.0
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.513,
+        "phonetic_recall_top7": 0.4767,
+        "mean_candidates": 9.79,
+        "oov_proxy_top1": 0.397,
+        "oov_proxy_mrr": 0.4436,
+        "seconds": 4.4
+      },
+      "spelling": {
+        "config": {
+          "spelling": true,
+          "final_a": 99.0,
+          "final_u": 99.0
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.5337,
+        "phonetic_recall_top7": 0.4907,
+        "mean_candidates": 10.11,
+        "oov_proxy_top1": 0.4173,
+        "oov_proxy_mrr": 0.4633,
+        "seconds": 0.8
+      },
+      "final_vowel_0.9_1.0": {
+        "config": {
+          "spelling": false,
+          "final_a": 0.9,
+          "final_u": 1.0
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.514,
+        "phonetic_recall_top7": 0.474,
+        "mean_candidates": 9.82,
+        "oov_proxy_top1": 0.3977,
+        "oov_proxy_mrr": 0.4448,
+        "seconds": 1.0
+      },
+      "final_vowel_1.3_1.5": {
+        "config": {
+          "spelling": false,
+          "final_a": 1.3,
+          "final_u": 1.5
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.5147,
+        "phonetic_recall_top7": 0.478,
+        "mean_candidates": 9.81,
+        "oov_proxy_top1": 0.3977,
+        "oov_proxy_mrr": 0.445,
+        "seconds": 0.9
+      },
+      "spelling+final_0.9_1.0": {
+        "config": {
+          "spelling": true,
+          "final_a": 0.9,
+          "final_u": 1.0
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.535,
+        "phonetic_recall_top7": 0.486,
+        "mean_candidates": 10.14,
+        "oov_proxy_top1": 0.418,
+        "oov_proxy_mrr": 0.4647,
+        "seconds": 1.1
+      },
+      "spelling+final_1.3_1.5": {
+        "config": {
+          "spelling": true,
+          "final_a": 1.3,
+          "final_u": 1.5
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.5347,
+        "phonetic_recall_top7": 0.492,
+        "mean_candidates": 10.13,
+        "oov_proxy_top1": 0.418,
+        "oov_proxy_mrr": 0.4644,
+        "seconds": 1.1
+      },
+      "spelling+final_1.3_1.5+indic10": {
+        "config": {
+          "spelling": true,
+          "final_a": 1.3,
+          "final_u": 1.5,
+          "max_indic": 10
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.54,
+        "phonetic_recall_top7": 0.492,
+        "mean_candidates": 10.92,
+        "oov_proxy_top1": 0.419,
+        "oov_proxy_mrr": 0.467,
+        "seconds": 1.0
+      },
+      "spelling_f0.85+final_1.3_1.5": {
+        "config": {
+          "spelling": true,
+          "final_a": 1.3,
+          "final_u": 1.5,
+          "factor": 0.85
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.5347,
+        "phonetic_recall_top7": 0.4927,
+        "mean_candidates": 10.13,
+        "oov_proxy_top1": 0.417,
+        "oov_proxy_mrr": 0.4639,
+        "seconds": 1.1
+      },
+      "spelling_f0.97+final_1.3_1.5": {
+        "config": {
+          "spelling": true,
+          "final_a": 1.3,
+          "final_u": 1.5,
+          "factor": 0.97
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.5347,
+        "phonetic_recall_top7": 0.491,
+        "mean_candidates": 10.13,
+        "oov_proxy_top1": 0.418,
+        "oov_proxy_mrr": 0.4645,
+        "seconds": 1.1
+      },
+      "spelling_f1.0+final_1.3_1.5": {
+        "config": {
+          "spelling": true,
+          "final_a": 1.3,
+          "final_u": 1.5,
+          "factor": 1.0
+        },
+        "examples": 3000,
+        "phonetic_recall": 0.5347,
+        "phonetic_recall_top7": 0.4903,
+        "mean_candidates": 10.13,
+        "oov_proxy_top1": 0.418,
+        "oov_proxy_mrr": 0.4646,
+        "seconds": 1.0
+      }
+    }
+  },
+  "fusion_optimization": {
+    "decision_rule": "adopt iff nested-CV macro gain >= 0.01, bootstrap 95% CI lower bound > 0, micro top-1 not lower",
+    "current_weights_full_dev": {
+      "top1": 0.7646,
+      "macro_top1": 0.6535,
+      "top1_in_lexicon": 0.8958,
+      "top1_out_of_lexicon": 0.4112,
+      "mrr": 0.7903
+    },
+    "current_weights_no_prism_full_dev": {
+      "top1": 0.7443,
+      "macro_top1": 0.622,
+      "top1_in_lexicon": 0.8889,
+      "top1_out_of_lexicon": 0.3551,
+      "mrr": 0.7771
+    },
+    "nested_cv_tuned": {
+      "per_seed": {
+        "seed0": {
+          "top1": 0.7519,
+          "macro_top1": 0.639,
+          "top1_in_lexicon": 0.8854,
+          "top1_out_of_lexicon": 0.3925,
+          "mrr": 0.7831
+        },
+        "seed1": {
+          "top1": 0.7494,
+          "macro_top1": 0.6431,
+          "top1_in_lexicon": 0.875,
+          "top1_out_of_lexicon": 0.4112,
+          "mrr": 0.7823
+        },
+        "seed2": {
+          "top1": 0.7544,
+          "macro_top1": 0.6407,
+          "top1_in_lexicon": 0.8889,
+          "top1_out_of_lexicon": 0.3925,
+          "mrr": 0.7839
+        }
+      },
+      "mean_macro_top1": 0.6409,
+      "mean_top1": 0.7519
+    },
+    "nested_cv_gain_vs_current": {
+      "macro_top1": -0.0126,
+      "top1": -0.0127,
+      "macro_gain_bootstrap95_by_word": [
+        -0.0248,
+        -0.0028
+      ],
+      "micro_gain_bootstrap95_by_word": [
+        -0.0266,
+        -0.0017
+      ]
+    },
+    "adopt": false,
+    "experimental_full_dev_runtime": {
+      "top1": 0.7646,
+      "macro_top1": 0.6594,
+      "top1_in_lexicon": 0.8889,
+      "top1_out_of_lexicon": 0.4299,
+      "mrr": 0.7888
+    },
+    "experimental_vs_current_full_dev": {
+      "corrections": 4,
+      "regressions": 4,
+      "note": "in-sample (weights fitted on all dev); optimistic by construction"
+    },
+    "experimental_weights": {
+      "alpha_phonetic": 0.1,
+      "beta_stair": 0.45,
+      "gamma_prism": 0.25,
+      "delta_frequency": 0.2,
+      "prism_temperature": 4.0,
+      "stair_only_phonetic_factor": 1.0,
+      "confidence_temperature": 0.1,
+      "gate_by_phonetic": true
+    }
+  },
+  "latency_memory": {
+    "benchmarks": {
+      "after_opt_warmup": {
+        "label": "after_opt_warmup",
+        "sentences_warm": 199,
+        "latin_words_warm": 375,
+        "prism_available": true,
+        "prism_threads": 4,
+        "cpu_count": 16,
+        "import_seconds": 0.36,
+        "prism_load_seconds": 1.51,
+        "process_start_to_ready_seconds": 6.15,
+        "warmup": {
+          "steps": {
+            "prism_load": 0.0,
+            "stair_frequencies": 0.81,
+            "first_inference": 3.46
+          },
+          "seconds": 4.27
+        },
+        "cold_first_request_ms": 56.1,
+        "cold_first_request_cpu_s": 0.22,
+        "warm_latency_ms": {
+          "mean": 213.0,
+          "p50": 144.1,
+          "p95": 534.9,
+          "max": 3552.2
+        },
+        "warm_ms_per_latin_word": 113.0,
+        "cpu_utilization_cores": 3.99,
+        "rss_mb": {
+          "after_import": {
+            "VmHWM": 50.0,
+            "VmRSS": 50.0
+          },
+          "after_prism_load": {
+            "VmHWM": 358.4,
+            "VmRSS": 328.4
+          },
+          "after_run": {
+            "VmHWM": 682.9,
+            "VmRSS": 662.9
+          }
+        }
+      },
+      "after_opt_profile": {
+        "label": "after_opt_profile",
+        "sentences_warm": 199,
+        "latin_words_warm": 375,
+        "prism_available": true,
+        "prism_threads": 4,
+        "cpu_count": 16,
+        "import_seconds": 0.28,
+        "prism_load_seconds": 1.01,
+        "process_start_to_ready_seconds": 4.27,
+        "warmup": {
+          "steps": {
+            "prism_load": 0.0,
+            "stair_frequencies": 0.62,
+            "first_inference": 2.36
+          },
+          "seconds": 2.98
+        },
+        "cold_first_request_ms": 58.3,
+        "cold_first_request_cpu_s": 0.24,
+        "warm_latency_ms": {
+          "mean": 214.3,
+          "p50": 145.8,
+          "p95": 543.3,
+          "max": 3546.5
+        },
+        "warm_ms_per_latin_word": 113.7,
+        "cpu_utilization_cores": 3.99,
+        "rss_mb": {
+          "after_import": {
+            "VmHWM": 50.1,
+            "VmRSS": 50.1
+          },
+          "after_prism_load": {
+            "VmHWM": 358.7,
+            "VmRSS": 328.2
+          },
+          "after_run": {
+            "VmHWM": 688.6,
+            "VmRSS": 662.9
+          }
+        }
+      },
+      "after_opt_nowarmup": {
+        "label": "after_opt_nowarmup",
+        "sentences_warm": 199,
+        "latin_words_warm": 375,
+        "prism_available": true,
+        "prism_threads": 4,
+        "cpu_count": 16,
+        "import_seconds": 0.4,
+        "prism_load_seconds": 1.66,
+        "process_start_to_ready_seconds": 2.08,
+        "warmup": null,
+        "cold_first_request_ms": 4118.5,
+        "cold_first_request_cpu_s": 4.5,
+        "warm_latency_ms": {
+          "mean": 207.4,
+          "p50": 140.3,
+          "p95": 520.6,
+          "max": 3658.2
+        },
+        "warm_ms_per_latin_word": 110.0,
+        "cpu_utilization_cores": 4.0,
+        "rss_mb": {
+          "after_import": {
+            "VmHWM": 50.1,
+            "VmRSS": 50.1
+          },
+          "after_prism_load": {
+            "VmHWM": 358.5,
+            "VmRSS": 328.4
+          },
+          "after_run": {
+            "VmHWM": 688.1,
+            "VmRSS": 662.8
+          }
+        }
+      },
+      "before_opt_profile": {
+        "label": "before_opt_profile",
+        "sentences_warm": 199,
+        "latin_words_warm": 375,
+        "prism_available": true,
+        "prism_threads": 4,
+        "cpu_count": 16,
+        "import_seconds": 0.64,
+        "prism_load_seconds": 2.22,
+        "process_start_to_ready_seconds": 2.88,
+        "cold_first_request_ms": 5439.1,
+        "cold_first_request_cpu_s": 5.95,
+        "warm_latency_ms": {
+          "mean": 238.4,
+          "p50": 158.3,
+          "p95": 546.2,
+          "max": 5167.9
+        },
+        "warm_ms_per_latin_word": 126.5,
+        "cpu_utilization_cores": 3.99,
+        "rss_mb": {
+          "after_import": {
+            "VmHWM": 50.1,
+            "VmRSS": 50.1
+          },
+          "after_prism_load": {
+            "VmHWM": 358.4,
+            "VmRSS": 328.0
+          },
+          "after_run": {
+            "VmHWM": 693.1,
+            "VmRSS": 664.8
+          }
+        }
+      }
+    },
+    "thread_sweep": {
+      "threads_1": {
+        "warm_latency_ms": {
+          "mean": 236.5,
+          "p50": 165.2,
+          "p95": 568.5,
+          "max": 4334.9
+        },
+        "warm_ms_per_latin_word": 155.5,
+        "cpu_utilization_cores": 1.0
+      },
+      "threads_12": {
+        "warm_latency_ms": {
+          "mean": 180.9,
+          "p50": 120.7,
+          "p95": 452.3,
+          "max": 3023.7
+        },
+        "warm_ms_per_latin_word": 118.9,
+        "cpu_utilization_cores": 11.85
+      },
+      "threads_2": {
+        "warm_latency_ms": {
+          "mean": 177.3,
+          "p50": 118.5,
+          "p95": 408.5,
+          "max": 3045.3
+        },
+        "warm_ms_per_latin_word": 116.6,
+        "cpu_utilization_cores": 2.0
+      },
+      "threads_4": {
+        "warm_latency_ms": {
+          "mean": 173.8,
+          "p50": 119.7,
+          "p95": 358.0,
+          "max": 3188.8
+        },
+        "warm_ms_per_latin_word": 114.3,
+        "cpu_utilization_cores": 4.0
+      },
+      "threads_6": {
+        "warm_latency_ms": {
+          "mean": 199.2,
+          "p50": 133.2,
+          "p95": 444.4,
+          "max": 3345.8
+        },
+        "warm_ms_per_latin_word": 131.0,
+        "cpu_utilization_cores": 5.99
+      },
+      "threads_8": {
+        "warm_latency_ms": {
+          "mean": 195.7,
+          "p50": 131.2,
+          "p95": 460.8,
+          "max": 3174.7
+        },
+        "warm_ms_per_latin_word": 128.7,
+        "cpu_utilization_cores": 7.98
+      }
+    },
+    "int8_quantization_experiment": {
+      "experiment": "torch dynamic int8 quantization of PRISM Linear layers vs fp32 (offline, 395 dev candidate pools, 4 threads)",
+      "fp32_seconds": 47.2,
+      "int8_seconds": 37.4,
+      "speedup": 1.26,
+      "prism_top1_agreement": "393/395",
+      "full_ranking_identical": "340/395",
+      "decision": "REJECTED: modest speedup and it changes PRISM rankings (2 top-1, 55 full rankings); not implemented"
+    }
+  },
+  "mixed_language_cases": {
+    "passed": 12,
+    "total": 12,
+    "prism_available": true
+  },
+  "tests": {
+    "baseline_suite": "162 passed, 79 subtests",
+    "final_suite": "207 passed, 92 subtests",
+    "failures": 0
+  }
+}

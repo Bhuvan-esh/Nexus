@@ -1,0 +1,35 @@
+# NEXUS runtime dependencies (production readiness v1.0).
+# Tested with Python 3.12 (CPU only). Exact tested versions: requirements.lock.txt
+#
+# Install the CPU build of torch FIRST, otherwise pip may pull a multi-GB CUDA build:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# NEXUS still starts without torch/sentencepiece: PRISM is then reported as
+# unavailable and fusion uses the phonetic engine and STAIR only
+# (set PRISM_REQUIRED=1 to make that a readiness failure instead).
+
+# PRISM contextual scoring (Engine 2); PRISM's own code is mounted via PRISM_HOME
+torch>=2.4,<3
+sentencepiece>=0.2,<0.3
+# PRISM's prism.data (imported by prism.scoring) imports pyarrow at module level:
+# without it PRISM silently falls back to "unavailable" (found by the clean-install test).
+pyarrow>=15
+
+# API
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.29.0,<1.0.0
+pydantic>=2.7.0,<3.0.0
+pydantic-settings>=2.2.1,<3.0.0
+python-dotenv>=1.0.0
+
+# G2P (Engine 1): CMUdict primary, g2p-en fallback (pulls nltk, inflect, distance, numpy).
+# g2p-en downloads NLTK data at import if it is missing; install it explicitly:
+#   python -m nltk.downloader -d <dir> averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
+#   export NLTK_DATA=<dir>
+cmudict>=1.0.13
+g2p-en>=2.1.0
+nltk>=3.8
+numpy>=1.24
+
+# Cache (optional at runtime: NEXUS falls back to the in-process LRU) and auth endpoints
+redis[hiredis]>=5.0.3
+bcrypt>=4.1.2,<5.0.0

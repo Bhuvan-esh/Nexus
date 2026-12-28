@@ -1,0 +1,2952 @@
+[
+ {
+  "input": "Rahul",
+  "output": "ರಾಹುಲ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 2044.96,
+  "words": [
+   {
+    "en": "Rahul",
+    "kn": "ರಾಹುಲ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ರಾಹುಲ್": 131
+    },
+    "out_freq": 11036,
+    "alt": [
+     [
+      "ರಹುಲ್",
+      0.0
+     ],
+     [
+      "ರಹೂಲ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Priya",
+  "output": "ಪ್ರಿಯಾ",
+  "conf": 0.9988,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 1626.34,
+  "words": [
+   {
+    "en": "Priya",
+    "kn": "ಪ್ರಿಯಾ",
+    "conf": 0.9988,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಪ್ರಿಯಾ": 5
+    },
+    "out_freq": 946,
+    "alt": [
+     [
+      "ಪ್ರಿಯ",
+      0.0009
+     ],
+     [
+      "ಪ್ರೀಯ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Lakshmi",
+  "output": "ಲಕ್ಷ್ಮಿ",
+  "conf": 0.5686,
+  "tier": "medium",
+  "lang": "kn-Latn",
+  "latency_ms": 10.5,
+  "words": [
+   {
+    "en": "Lakshmi",
+    "kn": "ಲಕ್ಷ್ಮಿ",
+    "conf": 0.5686,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಲಕ್ಷ್ಮೀ": 10,
+     "ಲಕ್ಷ್ಮಿ": 5
+    },
+    "out_freq": 2856,
+    "alt": [
+     [
+      "ಲಕ್ಷ್ಮೀ",
+      0.43
+     ],
+     [
+      "ಲ್ಯಾಕ್ಶ್ಮಿ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Suresh",
+  "output": "ಸುರೇಶ್",
+  "conf": 0.9999,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 7.47,
+  "words": [
+   {
+    "en": "Suresh",
+    "kn": "ಸುರೇಶ್",
+    "conf": 0.9999,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಸುರೇಶ್": 20
+    },
+    "out_freq": 4870,
+    "alt": [
+     [
+      "ಸುರೇಶ",
+      0.0
+     ],
+     [
+      "ಸುರೆಶ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Girish",
+  "output": "ಗಿರೀಶ್",
+  "conf": 0.2485,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 5.43,
+  "words": [
+   {
+    "en": "Girish",
+    "kn": "ಗಿರೀಶ್",
+    "conf": 0.2485,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 1407,
+    "alt": [
+     [
+      "ಗಿರಿಶ್",
+      0.1659
+     ],
+     [
+      "ಗೀರಿಶ್",
+      0.1135
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Bhuvanesh",
+  "output": "ಭುವನೇಶ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 7.67,
+  "words": [
+   {
+    "en": "Bhuvanesh",
+    "kn": "ಭುವನೇಶ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": null,
+    "out_freq": 25,
+    "alt": [
+     [
+      "ಭುವನೇಶ",
+      0.0
+     ],
+     [
+      "ಬವೇನಿಯನ್ಸ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Naqeeb",
+  "output": "ನಕೀಬ್",
+  "conf": 0.1515,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 8.43,
+  "words": [
+   {
+    "en": "Naqeeb",
+    "kn": "ನಕೀಬ್",
+    "conf": 0.1515,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 0,
+    "alt": [
+     [
+      "ನ್ಯಾಕಿಬೆ",
+      0.116
+     ],
+     [
+      "ನಾಕೀಬ್",
+      0.0907
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Nitin",
+  "output": "ನಿತಿನ್",
+  "conf": 0.9997,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 7.39,
+  "words": [
+   {
+    "en": "Nitin",
+    "kn": "ನಿತಿನ್",
+    "conf": 0.9997,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ನಿತಿನ್": 4
+    },
+    "out_freq": 1092,
+    "alt": [
+     [
+      "ನಿತೀನ್",
+      0.0
+     ],
+     [
+      "ನಿತಿನ",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Mohan",
+  "output": "ಮೋಹನ್",
+  "conf": 0.9998,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 4.04,
+  "words": [
+   {
+    "en": "Mohan",
+    "kn": "ಮೋಹನ್",
+    "conf": 0.9998,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಮೋಹನ್": 15
+    },
+    "out_freq": 3218,
+    "alt": [
+     [
+      "ಮೋಹನ",
+      0.0
+     ],
+     [
+      "ಮೊಹನ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Kavya",
+  "output": "ಕಾವ್ಯ",
+  "conf": 0.9959,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.4,
+  "words": [
+   {
+    "en": "Kavya",
+    "kn": "ಕಾವ್ಯ",
+    "conf": 0.9959,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಕಾವ್ಯ": 2
+    },
+    "out_freq": 4051,
+    "alt": [
+     [
+      "ಕವ್ಯ",
+      0.0009
+     ],
+     [
+      "ಕಾವಿಯ",
+      0.0009
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "computer",
+  "output": "ಕಂಪ್ಯೂಟರ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 6.15,
+  "words": [
+   {
+    "en": "computer",
+    "kn": "ಕಂಪ್ಯೂಟರ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಕಂಪ್ಯೂಟರ್": 17
+    },
+    "out_freq": 5274,
+    "alt": [
+     [
+      "ಕಂಪ್ಯುಟರ್",
+      0.0
+     ],
+     [
+      "ಕಮ್ಪ್ಯೂಟರ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "software",
+  "output": "ಸಾಫ್ಟ್ವೇರ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.69,
+  "words": [
+   {
+    "en": "software",
+    "kn": "ಸಾಫ್ಟ್ವೇರ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಸಾಫ್ಟ್ವೇರ್": 52,
+     "ಸಾಫ್ಟ್‌ವೇರ್": 2
+    },
+    "out_freq": 2359,
+    "alt": [
+     [
+      "ಸೊಫ್ಟ್ವೇರ್",
+      0.0
+     ],
+     [
+      "ಸಾಫ್ವೇರ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "internet",
+  "output": "ಇಂಟರ್ನೆಟ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 12.21,
+  "words": [
+   {
+    "en": "internet",
+    "kn": "ಇಂಟರ್ನೆಟ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಇಂಟರ್ನೆಟ್": 18
+    },
+    "out_freq": 3323,
+    "alt": [
+     [
+      "ಇನ್ಟರ್ನೆಟ್",
+      0.0
+     ],
+     [
+      "ಇಂತೇರ್ನೇತ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "algorithm",
+  "output": "ಅಲ್ಗಾರಿದಮ್",
+  "conf": 0.995,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 9.23,
+  "words": [
+   {
+    "en": "algorithm",
+    "kn": "ಅಲ್ಗಾರಿದಮ್",
+    "conf": 0.995,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಅಲ್ಗಾರಿದಮ್": 9
+    },
+    "out_freq": 131,
+    "alt": [
+     [
+      "ಅಲ್ಗೊರಿತ್ಮ್",
+      0.0005
+     ],
+     [
+      "ಅಲ್ಗೋರಿತ್ಮ್",
+      0.0005
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "database",
+  "output": "ಡೇಟಾಬೇಸ್",
+  "conf": 0.9802,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 12.14,
+  "words": [
+   {
+    "en": "database",
+    "kn": "ಡೇಟಾಬೇಸ್",
+    "conf": 0.9802,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಡೇಟಾಬೇಸ್": 6,
+     "ಡಾಟಾಬೇಸ್": 3
+    },
+    "out_freq": 401,
+    "alt": [
+     [
+      "ಡಾಟಾಬೇಸ್",
+      0.019
+     ],
+     [
+      "ದತಬಸೆ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "laptop",
+  "output": "ಲ್ಯಾಪ್ಟಾಪ್",
+  "conf": 0.9998,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 10.17,
+  "words": [
+   {
+    "en": "laptop",
+    "kn": "ಲ್ಯಾಪ್ಟಾಪ್",
+    "conf": 0.9998,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಲ್ಯಾಪ್ಟಾಪ್": 8
+    },
+    "out_freq": 981,
+    "alt": [
+     [
+      "ಲಾಪ್ಟಾಪ್",
+      0.0
+     ],
+     [
+      "ಲಪ್ಟೋಪ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "mobile",
+  "output": "ಮೊಬೈಲ್",
+  "conf": 0.9996,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.85,
+  "words": [
+   {
+    "en": "mobile",
+    "kn": "ಮೊಬೈಲ್",
+    "conf": 0.9996,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಮೊಬೈಲ್": 38
+    },
+    "out_freq": 11922,
+    "alt": [
+     [
+      "ಮೊಬಿಲ್",
+      0.0
+     ],
+     [
+      "ಮೋಬಲ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Python",
+  "output": "ಪೈಥಾನ್",
+  "conf": 0.9996,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 4.76,
+  "words": [
+   {
+    "en": "Python",
+    "kn": "ಪೈಥಾನ್",
+    "conf": 0.9996,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಪೈಥಾನ್": 5
+    },
+    "out_freq": 120,
+    "alt": [
+     [
+      "ಪೈಥೋನ್",
+      0.0001
+     ],
+     [
+      "ಪಿತೋನ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "photosynthesis",
+  "output": "ಫೋಟೋಸಿನ್ಥಸಿಸ್",
+  "conf": 0.1643,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 7.9,
+  "words": [
+   {
+    "en": "photosynthesis",
+    "kn": "ಫೋಟೋಸಿನ್ಥಸಿಸ್",
+    "conf": 0.1643,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 0,
+    "alt": [
+     [
+      "ಫೋಟೋಸಿನ್ಥೆಸಿಸ್",
+      0.1503
+     ],
+     [
+      "ಫೋಟೋಸೈಂತೇಸಿಸ್",
+      0.0938
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "chlorophyll",
+  "output": "ಕ್ಲೋರೋಫಿಲ್",
+  "conf": 0.5095,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 8.51,
+  "words": [
+   {
+    "en": "chlorophyll",
+    "kn": "ಕ್ಲೋರೋಫಿಲ್",
+    "conf": 0.5095,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 14,
+    "alt": [
+     [
+      "ಕ್ಲೋರಫಿಲ್",
+      0.0557
+     ],
+     [
+      "ಕ್ಲೋರೆಫಿಲ್",
+      0.0501
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "oxygen",
+  "output": "ಆಕ್ಸಿಜನ್",
+  "conf": 0.9997,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 6.07,
+  "words": [
+   {
+    "en": "oxygen",
+    "kn": "ಆಕ್ಸಿಜನ್",
+    "conf": 0.9997,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಆಕ್ಸಿಜನ್": 6
+    },
+    "out_freq": 2095,
+    "alt": [
+     [
+      "ಆಕ್ಸಿಜೆನ್",
+      0.0
+     ],
+     [
+      "ಆಕ್ಸಜನ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "hydrogen",
+  "output": "ಹೈಡೋಜನ್",
+  "conf": 0.9953,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 7.63,
+  "words": [
+   {
+    "en": "hydrogen",
+    "kn": "ಹೈಡೋಜನ್",
+    "conf": 0.9953,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಹೈಡೋಜನ್": 8
+    },
+    "out_freq": 50,
+    "alt": [
+     [
+      "ಹೈಡ್ರೋಜೆನ್",
+      0.002
+     ],
+     [
+      "ಹೈಡ್ರಜನ್",
+      0.0003
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "bacteria",
+  "output": "ಬ್ಯಾಕ್ಟೀರಿಯಾ",
+  "conf": 0.971,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 6.37,
+  "words": [
+   {
+    "en": "bacteria",
+    "kn": "ಬ್ಯಾಕ್ಟೀರಿಯಾ",
+    "conf": 0.971,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಬ್ಯಾಕ್ಟೀರಿಯಾ": 3
+    },
+    "out_freq": 905,
+    "alt": [
+     [
+      "ಬ್ಯಾಕ್ಟಿರಿಯಾ",
+      0.0058
+     ],
+     [
+      "ಬ್ಯಾಕ್ಟಿರಿಯ",
+      0.0046
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "virus",
+  "output": "ವೈರಸ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 11.96,
+  "words": [
+   {
+    "en": "virus",
+    "kn": "ವೈರಸ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ವೈರಸ್": 32
+    },
+    "out_freq": 8323,
+    "alt": [
+     [
+      "ವೈರೆಸ್",
+      0.0
+     ],
+     [
+      "ವಿರುಸ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "engineering",
+  "output": "ಇಂಜಿನಿಯರಿಂಗ್",
+  "conf": 0.7214,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 12.77,
+  "words": [
+   {
+    "en": "engineering",
+    "kn": "ಇಂಜಿನಿಯರಿಂಗ್",
+    "conf": 0.7214,
+    "tier": "medium",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಇಂಜಿನಿಯರಿಂಗ್": 27,
+     "ಎಂಜಿನಿಯರಿಂಗ್": 19
+    },
+    "out_freq": 2475,
+    "alt": [
+     [
+      "ಎಂಜಿನಿಯರಿಂಗ್",
+      0.2753
+     ],
+     [
+      "ಎಂಜಿನಿರಿಂಗ್",
+      0.0004
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "university",
+  "output": "ಯೂನಿವರ್ಸಿಟಿ",
+  "conf": 0.9987,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 6.97,
+  "words": [
+   {
+    "en": "university",
+    "kn": "ಯೂನಿವರ್ಸಿಟಿ",
+    "conf": 0.9987,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಯೂನಿವರ್ಸಿಟಿ": 4
+    },
+    "out_freq": 1666,
+    "alt": [
+     [
+      "ಯುನಿವರ್ಸಿಟಿ",
+      0.0006
+     ],
+     [
+      "ಯೂನವರ್ಸಟಿ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "college",
+  "output": "ಕಾಲೇಜು",
+  "conf": 0.9771,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.58,
+  "words": [
+   {
+    "en": "college",
+    "kn": "ಕಾಲೇಜು",
+    "conf": 0.9771,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಕಾಲೇಜು": 20,
+     "ಕಾಲೇಜ್": 4
+    },
+    "out_freq": 9283,
+    "alt": [
+     [
+      "ಕಾಲೇಜ್",
+      0.0215
+     ],
+     [
+      "ಕಾಲೆಜ್",
+      0.0002
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "hospital",
+  "output": "ಆಸ್ಪತ್ರೆ",
+  "conf": 0.8005,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 6.85,
+  "words": [
+   {
+    "en": "hospital",
+    "kn": "ಆಸ್ಪತ್ರೆ",
+    "conf": 0.8005,
+    "tier": "medium",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಆಸ್ಪತ್ರೆ": 21,
+     "ಆಸ್ಪತ್ರೆಯಲ್ಲಿ": 11,
+     "ಆಸ್ಪತ್ರೆಯ": 4
+    },
+    "out_freq": 5399,
+    "alt": [
+     [
+      "ಆಸ್ಪತ್ರೆಯಲ್ಲಿ",
+      0.1415
+     ],
+     [
+      "ಆಸ್ಪತ್ರೆಯ",
+      0.0526
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "doctor",
+  "output": "ಡಾಕ್ಟರ್",
+  "conf": 0.9999,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 6.01,
+  "words": [
+   {
+    "en": "doctor",
+    "kn": "ಡಾಕ್ಟರ್",
+    "conf": 0.9999,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಡಾಕ್ಟರ್": 7
+    },
+    "out_freq": 1723,
+    "alt": [
+     [
+      "ಡೋಕ್ಟರ್",
+      0.0
+     ],
+     [
+      "ದೋಕ್ತೋರ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "police",
+  "output": "ಪೊಲೀಸ್",
+  "conf": 0.9912,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 4.71,
+  "words": [
+   {
+    "en": "police",
+    "kn": "ಪೊಲೀಸ್",
+    "conf": 0.9912,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಪೊಲೀಸ್": 100,
+     "ಪೊಲೀಸ": 3
+    },
+    "out_freq": 27524,
+    "alt": [
+     [
+      "ಪೊಲೀಸ",
+      0.0076
+     ],
+     [
+      "ಪೋಲಿಸ್",
+      0.0003
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "DNA",
+  "output": "ಡಿಎನ್ಎ",
+  "conf": 0.9999,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.2,
+  "words": [
+   {
+    "en": "DNA",
+    "kn": "ಡಿಎನ್ಎ",
+    "conf": 0.9999,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಡಿಎನ್ಎ": 20,
+     "ಡಿಎನ್‌ಎ": 2
+    },
+    "out_freq": 818,
+    "alt": [
+     [
+      "ಡ್ನ",
+      0.0
+     ],
+     [
+      "ದ್ನ",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ISRO",
+  "output": "ಇಸ್ರೋ",
+  "conf": 0.9994,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 4.82,
+  "words": [
+   {
+    "en": "ISRO",
+    "kn": "ಇಸ್ರೋ",
+    "conf": 0.9994,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಇಸ್ರೋ": 3
+    },
+    "out_freq": 883,
+    "alt": [
+     [
+      "ಇಸ್ರೊ",
+      0.0003
+     ],
+     [
+      "ಈಸ್ರೋ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "NASA",
+  "output": "ನಾಸಾ",
+  "conf": 0.9959,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 4.83,
+  "words": [
+   {
+    "en": "NASA",
+    "kn": "ನಾಸಾ",
+    "conf": 0.9959,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ನಾಸಾ": 6
+    },
+    "out_freq": 695,
+    "alt": [
+     [
+      "ನ್ಯಾಸ",
+      0.0009
+     ],
+     [
+      "ಎನ್ಎಎಸ್ಎ",
+      0.0006
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "CPU",
+  "output": "ಸಿಪಿಯು",
+  "conf": 0.6618,
+  "tier": "medium",
+  "lang": "kn-Latn",
+  "latency_ms": 4.61,
+  "words": [
+   {
+    "en": "CPU",
+    "kn": "ಸಿಪಿಯು",
+    "conf": 0.6618,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 161,
+    "alt": [
+     [
+      "ಕ್ಪು",
+      0.0832
+     ],
+     [
+      "ಚ್ಪು",
+      0.0658
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "AI",
+  "output": "ಎಐ",
+  "conf": 0.9998,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.97,
+  "words": [
+   {
+    "en": "AI",
+    "kn": "ಎಐ",
+    "conf": 0.9998,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಎಐ": 4
+    },
+    "out_freq": 285,
+    "alt": [
+     [
+      "ಐ",
+      0.0001
+     ],
+     [
+      "ಏಯೈ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "blockchain",
+  "output": "ಬ್ಲಾಕ್ಚೇನ್",
+  "conf": 0.615,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 17.77,
+  "words": [
+   {
+    "en": "blockchain",
+    "kn": "ಬ್ಲಾಕ್ಚೇನ್",
+    "conf": 0.615,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 19,
+    "alt": [
+     [
+      "ಬ್ಲೋಕ್ಚೇನ್",
+      0.0432
+     ],
+     [
+      "ಬ್ಲೋಕ್ಕ್ಚೈನ್",
+      0.0427
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "smartwatch",
+  "output": "ಸ್ಮಾರ್ಟ್ವಾಚ್",
+  "conf": 0.9987,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 9.35,
+  "words": [
+   {
+    "en": "smartwatch",
+    "kn": "ಸ್ಮಾರ್ಟ್ವಾಚ್",
+    "conf": 0.9987,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಸ್ಮಾರ್ಟ್ವಾಚ್": 2
+    },
+    "out_freq": 577,
+    "alt": [
+     [
+      "ಸ್ಮರ್ತ್ವತ್ಚ್",
+      0.0002
+     ],
+     [
+      "ಸ್ಮರ್ಟ್ವತ್ಚ್",
+      0.0002
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "chatbot",
+  "output": "ಚಾಟ್ಬಾಟ್",
+  "conf": 0.8398,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 8.25,
+  "words": [
+   {
+    "en": "chatbot",
+    "kn": "ಚಾಟ್ಬಾಟ್",
+    "conf": 0.8398,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಚಾಟ್‌ಬಾಟ್": 1,
+     "ಚಾಟ್ಬೊಟ್": 1
+    },
+    "out_freq": 48,
+    "alt": [
+     [
+      "ಚಾಟ್ಬೊಟ್",
+      0.1524
+     ],
+     [
+      "ಚತ್ಬೋತ್",
+      0.0013
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "cryptocurrency",
+  "output": "ಕ್ರಿಪ್ಟೋಕರೆನ್ಸಿ",
+  "conf": 0.999,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 14.87,
+  "words": [
+   {
+    "en": "cryptocurrency",
+    "kn": "ಕ್ರಿಪ್ಟೋಕರೆನ್ಸಿ",
+    "conf": 0.999,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಕ್ರಿಪ್ಟೋಕರೆನ್ಸಿ": 13
+    },
+    "out_freq": 172,
+    "alt": [
+     [
+      "ಕ್ರಿಪಕ್ಯನರ್ಷಿ",
+      0.0001
+     ],
+     [
+      "ಕ್ರಿಪೆಕ್ಯೆನರ್ಷಿ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "nanotechnology",
+  "output": "ನ್ಯಾನೋಟೆಕ್ನಾಲಜಿ",
+  "conf": 0.5335,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 9.6,
+  "words": [
+   {
+    "en": "nanotechnology",
+    "kn": "ನ್ಯಾನೋಟೆಕ್ನಾಲಜಿ",
+    "conf": 0.5335,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 4,
+    "alt": [
+     [
+      "ನ್ಯಾನೋಟೆಕ್ನಾಲೆಜೀ",
+      0.0426
+     ],
+     [
+      "ನ್ಯಾನೋಟೆಕ್ನಾಲಜೀ",
+      0.0425
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Kubernetes",
+  "output": "ಕಬರ್ನಟ್ಸ್",
+  "conf": 0.1373,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 9.41,
+  "words": [
+   {
+    "en": "Kubernetes",
+    "kn": "ಕಬರ್ನಟ್ಸ್",
+    "conf": 0.1373,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 0,
+    "alt": [
+     [
+      "ಕೆಬರ್ನೆಟ್ಸ್",
+      0.1108
+     ],
+     [
+      "ಕುಬರ್ನೆಟ್ಸ್",
+      0.0855
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "TensorFlow",
+  "output": "ಟೆನ್ಸರ್ಲೋಫ್",
+  "conf": 0.1709,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 12.11,
+  "words": [
+   {
+    "en": "TensorFlow",
+    "kn": "ಟೆನ್ಸರ್ಲೋಫ್",
+    "conf": 0.1709,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 0,
+    "alt": [
+     [
+      "ತೆಂಸೋರ್ಫ್ಲೋವ್",
+      0.1037
+     ],
+     [
+      "ಟೇಂಸೋರ್ಫ್ಲೋವ್",
+      0.1037
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "selfie",
+  "output": "ಸೆಲ್ಫಿ",
+  "conf": 0.9997,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 4.86,
+  "words": [
+   {
+    "en": "selfie",
+    "kn": "ಸೆಲ್ಫಿ",
+    "conf": 0.9997,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಸೆಲ್ಫಿ": 5
+    },
+    "out_freq": 1656,
+    "alt": [
+     [
+      "ಸೆಲ್ಫೀ",
+      0.0001
+     ],
+     [
+      "ಸೆಲ್ಫಿಏ",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "podcast",
+  "output": "ಪಾಡ್ಕಾಸ್ಟ್",
+  "conf": 0.3067,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 6.86,
+  "words": [
+   {
+    "en": "podcast",
+    "kn": "ಪಾಡ್ಕಾಸ್ಟ್",
+    "conf": 0.3067,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 72,
+    "alt": [
+     [
+      "ಪಾಡ್ಕ್ಯಾಸ್ಟ್",
+      0.2211
+     ],
+     [
+      "ಪೋಡ್ಕಾಸ್ಟ್",
+      0.1213
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Mendel",
+  "output": "ಮೆಂಡಲ್",
+  "conf": 0.3331,
+  "tier": "low",
+  "lang": "en",
+  "latency_ms": 5.63,
+  "words": [
+   {
+    "en": "Mendel",
+    "kn": "ಮೆಂಡಲ್",
+    "conf": 0.3331,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 33,
+    "alt": [
+     [
+      "ಮೆಂಡೆಲ್",
+      0.2364
+     ],
+     [
+      "ಮೆನ್ಡಲ್",
+      0.0813
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Einstein",
+  "output": "ಐನ್ಸೆನ್",
+  "conf": 0.9342,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 8.62,
+  "words": [
+   {
+    "en": "Einstein",
+    "kn": "ಐನ್ಸೆನ್",
+    "conf": 0.9342,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಐನ್ಸೆನ್": 2
+    },
+    "out_freq": 3,
+    "alt": [
+     [
+      "ಐನ್ಸ್ಟೈನ್",
+      0.0423
+     ],
+     [
+      "ಏಇನ್ಸ್ತೇಇನ್",
+      0.0029
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Newton",
+  "output": "ನ್ಯೂಟನ್",
+  "conf": 0.9898,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 5.67,
+  "words": [
+   {
+    "en": "Newton",
+    "kn": "ನ್ಯೂಟನ್",
+    "conf": 0.9898,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ನ್ಯೂಟನ್": 4
+    },
+    "out_freq": 441,
+    "alt": [
+     [
+      "ನೂಟನ್",
+      0.0009
+     ],
+     [
+      "ನೂಟೆನ್",
+      0.0009
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Darwin",
+  "output": "ಡಾರ್ವಿನ್",
+  "conf": 0.6382,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 5.42,
+  "words": [
+   {
+    "en": "Darwin",
+    "kn": "ಡಾರ್ವಿನ್",
+    "conf": 0.6382,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 266,
+    "alt": [
+     [
+      "ದರ್ವಿನ್",
+      0.0494
+     ],
+     [
+      "ಡರ್ವಿನ್",
+      0.0456
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Bangalore",
+  "output": "ಬ್ಯಾಂಗಲೋರ್",
+  "conf": 0.9894,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 6.85,
+  "words": [
+   {
+    "en": "Bangalore",
+    "kn": "ಬ್ಯಾಂಗಲೋರ್",
+    "conf": 0.9894,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಬೆಂಗಳೂರು": 33
+    },
+    "out_freq": 4,
+    "alt": [
+     [
+      "ಬೆಂಗಳೂರು",
+      0.0102
+     ],
+     [
+      "ಬಾಂಗಲೋರ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Mysore",
+  "output": "ಮೈಸೂರು",
+  "conf": 0.6704,
+  "tier": "medium",
+  "lang": "kn-Latn",
+  "latency_ms": 6.96,
+  "words": [
+   {
+    "en": "Mysore",
+    "kn": "ಮೈಸೂರು",
+    "conf": 0.6704,
+    "tier": "medium",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "exonym",
+    "attested": {
+     "ಮೈಸೂರು": 10,
+     "ಮೈಸೂರಿ": 2
+    },
+    "out_freq": 22273,
+    "alt": [
+     [
+      "ಮೈಸೂರಿ",
+      0.3104
+     ],
+     [
+      "ಮೈಸೋರ್",
+      0.0021
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Delhi",
+  "output": "ದೆಹಲಿ",
+  "conf": 0.3797,
+  "tier": "low",
+  "lang": "kn-Latn",
+  "latency_ms": 5.96,
+  "words": [
+   {
+    "en": "Delhi",
+    "kn": "ದೆಹಲಿ",
+    "conf": 0.3797,
+    "tier": "low",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ದೆಹಲಿ": 24,
+     "ಡೆಲ್ಲಿ": 20,
+     "ದೆಹಲಿಯ": 14,
+     "ದೆಹಲಿಯಲ್ಲಿ": 9,
+     "ದಿಲ್ಲಿ": 3
+    },
+    "out_freq": 8387,
+    "alt": [
+     [
+      "ಡೆಲ್ಲಿ",
+      0.2811
+     ],
+     [
+      "ದೆಹಲಿಯ",
+      0.1595
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "London",
+  "output": "ಲಂಡನ್",
+  "conf": 0.9991,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 6.81,
+  "words": [
+   {
+    "en": "London",
+    "kn": "ಲಂಡನ್",
+    "conf": 0.9991,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಲಂಡನ್": 2
+    },
+    "out_freq": 4105,
+    "alt": [
+     [
+      "ಲನ್ಡನ್",
+      0.0001
+     ],
+     [
+      "ಲೆಂಡೆನ್",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Google",
+  "output": "ಗೂಗಲ್",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 6.86,
+  "words": [
+   {
+    "en": "Google",
+    "kn": "ಗೂಗಲ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಗೂಗಲ್": 54
+    },
+    "out_freq": 5545,
+    "alt": [
+     [
+      "ಗೂಗ್ಲ್",
+      0.0
+     ],
+     [
+      "ಗುಗಲ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Facebook",
+  "output": "ಫೇಸ್ಬುಕ್",
+  "conf": 0.9999,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 8.44,
+  "words": [
+   {
+    "en": "Facebook",
+    "kn": "ಫೇಸ್ಬುಕ್",
+    "conf": 0.9999,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಫೇಸ್ಬುಕ್": 13
+    },
+    "out_freq": 7762,
+    "alt": [
+     [
+      "ಫಕೇಬೂಕ್",
+      0.0
+     ],
+     [
+      "ಫಕೆಬೂಕ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "WhatsApp",
+  "output": "ವಾಟ್ಸಾಪ್",
+  "conf": 0.9792,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 9.41,
+  "words": [
+   {
+    "en": "WhatsApp",
+    "kn": "ವಾಟ್ಸಾಪ್",
+    "conf": 0.9792,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ವಾಟ್ಸಾಪ್": 30,
+     "ವಾಟ್ಸ್ಆ್ಯಪ್": 16,
+     "ವಾಟ್ಸಪ್": 4
+    },
+    "out_freq": 1671,
+    "alt": [
+     [
+      "ವಾಟ್ಸ್ಆ್ಯಪ್",
+      0.0164
+     ],
+     [
+      "ವಾಟ್ಸಪ್",
+      0.0042
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "YouTube",
+  "output": "ಯೂಟ್ಯೂಬ್",
+  "conf": 0.9975,
+  "tier": "high",
+  "lang": "kn-Latn",
+  "latency_ms": 5.96,
+  "words": [
+   {
+    "en": "YouTube",
+    "kn": "ಯೂಟ್ಯೂಬ್",
+    "conf": 0.9975,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಯೂಟ್ಯೂಬ್": 11,
+     "ಯುಟ್ಯೂಬ್": 2
+    },
+    "out_freq": 1429,
+    "alt": [
+     [
+      "ಯುಟ್ಯೂಬ್",
+      0.0023
+     ],
+     [
+      "ಯುಟ್ಯುಬ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Hello",
+  "output": "ಹಲೋ",
+  "conf": 0.4564,
+  "tier": "low",
+  "lang": "kn-Latn",
+  "latency_ms": 5.02,
+  "words": [
+   {
+    "en": "Hello",
+    "kn": "ಹಲೋ",
+    "conf": 0.4564,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಹಲೋ": 2
+    },
+    "out_freq": 280,
+    "alt": [
+     [
+      "ಹೆಲ್ಲೋ",
+      0.3305
+     ],
+     [
+      "ಹೆಲೋ",
+      0.213
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Thank you",
+  "output": "ಥ್ಯಾಂಕ್ ಯು",
+  "conf": 0.994,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 7.31,
+  "words": [
+   {
+    "en": "Thank",
+    "kn": "ಥ್ಯಾಂಕ್",
+    "conf": 0.9984,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಥ್ಯಾಂಕ್ಯೂ": 1
+    },
+    "out_freq": 42,
+    "alt": [
+     [
+      "ಥ್ಯಾಂಕ್ಯೂ",
+      0.0015
+     ],
+     [
+      "ಥಾಂಕ್",
+      0.0
+     ]
+    ]
+   },
+   {
+    "en": "you",
+    "kn": "ಯು",
+    "conf": 0.9896,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಯು": 5,
+     "ಯೂ": 3
+    },
+    "out_freq": 10635,
+    "alt": [
+     [
+      "ಯೂ",
+      0.0104
+     ],
+     [
+      "ಯೌ",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Good morning",
+  "output": "ಗುಡ್ ಮಾರ್ನಿಂಗ್",
+  "conf": 0.9999,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 10.13,
+  "words": [
+   {
+    "en": "Good",
+    "kn": "ಗುಡ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಗುಡ್": 10
+    },
+    "out_freq": 1783,
+    "alt": [
+     [
+      "ಗೂಡ್",
+      0.0
+     ],
+     [
+      "ಗೋದ್",
+      0.0
+     ]
+    ]
+   },
+   {
+    "en": "morning",
+    "kn": "ಮಾರ್ನಿಂಗ್",
+    "conf": 0.9997,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಮಾರ್ನಿಂಗ್": 4
+    },
+    "out_freq": 277,
+    "alt": [
+     [
+      "ಮೋರ್ನಿಂಗ್",
+      0.0
+     ],
+     [
+      "ಮೊರ್ನಿಂಗ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Machine learning",
+  "output": "ಮಷೀನ್ ಲರ್ನಿಂಗ್",
+  "conf": 0.9911,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 12.93,
+  "words": [
+   {
+    "en": "Machine",
+    "kn": "ಮಷೀನ್",
+    "conf": 0.9822,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": null,
+    "out_freq": 143,
+    "alt": [
+     [
+      "ಮೆಷಿನ್",
+      0.0176
+     ],
+     [
+      "ಮೆಷೀನ್",
+      0.0001
+     ]
+    ]
+   },
+   {
+    "en": "learning",
+    "kn": "ಲರ್ನಿಂಗ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಲರ್ನಿಂಗ್": 2
+    },
+    "out_freq": 246,
+    "alt": [
+     [
+      "ಲೇಅರ್ನಿಂಗ್",
+      0.0
+     ],
+     [
+      "ಲೆಅರ್ನಿಂಗ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Artificial intelligence",
+  "output": "ಆರ್ಟಿಫಿಶಿಯಲ್ ಇಂಟೆಲಿಜೆನ್ಸ್",
+  "conf": 0.9842,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 21.02,
+  "words": [
+   {
+    "en": "Artificial",
+    "kn": "ಆರ್ಟಿಫಿಶಿಯಲ್",
+    "conf": 0.9713,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಆರ್ಟಿಫಿಶಿಯಲ್": 1
+    },
+    "out_freq": 84,
+    "alt": [
+     [
+      "ಆರ್ಟಿಫಿಷಲ್",
+      0.0025
+     ],
+     [
+      "ಆರ್ಟಫಿಷಲ್",
+      0.0024
+     ]
+    ]
+   },
+   {
+    "en": "intelligence",
+    "kn": "ಇಂಟೆಲಿಜೆನ್ಸ್",
+    "conf": 0.9971,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಇಂಟೆಲಿಜೆನ್ಸ್": 2
+    },
+    "out_freq": 265,
+    "alt": [
+     [
+      "ಇಂಟೆಲೆಜೆನ್ಸ್",
+      0.0003
+     ],
+     [
+      "ಇಂಟೆಲಜನ್ಸ್",
+      0.0003
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Computer science",
+  "output": "ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್",
+  "conf": 0.9995,
+  "tier": "high",
+  "lang": "en",
+  "latency_ms": 12.87,
+  "words": [
+   {
+    "en": "Computer",
+    "kn": "ಕಂಪ್ಯೂಟರ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "verified",
+    "attested": {
+     "ಕಂಪ್ಯೂಟರ್": 17
+    },
+    "out_freq": 5274,
+    "alt": [
+     [
+      "ಕಂಪ್ಯುಟರ್",
+      0.0
+     ],
+     [
+      "ಕಮ್ಪ್ಯೂಟರ್",
+      0.0
+     ]
+    ]
+   },
+   {
+    "en": "science",
+    "kn": "ಸೈನ್ಸ್",
+    "conf": 0.999,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಸೈನ್ಸ್": 12
+    },
+    "out_freq": 1872,
+    "alt": [
+     [
+      "ಸೈಯನ್ಸ್",
+      0.0002
+     ],
+     [
+      "ಸೈಯೆನ್ಸ್",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ನಿನ್ನೆ Rahul ಬೆಂಗಳೂರಿಗೆ ಬಂದ.",
+  "output": "ನಿನ್ನೆ ರಾಹುಲ್ ಬೆಂಗಳೂರಿಗೆ ಬಂದ.",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "mixed",
+  "latency_ms": 5.86,
+  "words": [
+   {
+    "en": "Rahul",
+    "kn": "ರಾಹುಲ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ರಾಹುಲ್": 131
+    },
+    "out_freq": 11036,
+    "alt": [
+     [
+      "ರಹುಲ್",
+      0.0
+     ],
+     [
+      "ರಹೂಲ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ನಾನು laptop ಮತ್ತು mobile ಖರೀದಿಸಿದೆ",
+  "output": "ನಾನು ಲ್ಯಾಪ್ಟಾಪ್ ಮತ್ತು ಮೊಬೈಲ್ ಖರೀದಿಸಿದೆ",
+  "conf": 0.9997,
+  "tier": "high",
+  "lang": "mixed",
+  "latency_ms": 13.22,
+  "words": [
+   {
+    "en": "laptop",
+    "kn": "ಲ್ಯಾಪ್ಟಾಪ್",
+    "conf": 0.9998,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಲ್ಯಾಪ್ಟಾಪ್": 8
+    },
+    "out_freq": 981,
+    "alt": [
+     [
+      "ಲಾಪ್ಟಾಪ್",
+      0.0
+     ],
+     [
+      "ಲ್ಯಾಪ್ಟೋಪ್",
+      0.0
+     ]
+    ]
+   },
+   {
+    "en": "mobile",
+    "kn": "ಮೊಬೈಲ್",
+    "conf": 0.9996,
+    "tier": "high",
+    "sources": [
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಮೊಬೈಲ್": 38
+    },
+    "out_freq": 11922,
+    "alt": [
+     [
+      "ಮೊಬಿಲ್",
+      0.0
+     ],
+     [
+      "ಮೋಬಲ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ಆನುವಂಶಿಕತೆಯ ತತ್ವಗಳನ್ನು ಕಂಡುಹಿಡಿಯಲು Mendel ಬಟಾಣಿ ಸಸ್ಯಗಳೊಂದಿಗೆ ಕೆಲಸ ಮಾಡಿದರು",
+  "output": "ಆನುವಂಶಿಕತೆಯ ತತ್ವಗಳನ್ನು ಕಂಡುಹಿಡಿಯಲು ಮೆಂಡೆಲ್ ಬಟಾಣಿ ಸಸ್ಯಗಳೊಂದಿಗೆ ಕೆಲಸ ಮಾಡಿದರು",
+  "conf": 0.3571,
+  "tier": "low",
+  "lang": "mixed",
+  "latency_ms": 9.63,
+  "words": [
+   {
+    "en": "Mendel",
+    "kn": "ಮೆಂಡೆಲ್",
+    "conf": 0.3571,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 21,
+    "alt": [
+     [
+      "ಮೆಂಡಲ್",
+      0.3129
+     ],
+     [
+      "ಮೆನ್ಡಲ್",
+      0.0396
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ಸಂಜೆ 7. 30ಕ್ಕೆ Lakshmi ಬಾರಮ್ಮ ಧಾರಾವಾಹಿ ಪ್ರಸಾರವಾಗ್ತಿದೆ.",
+  "output": "ಸಂಜೆ 7. 30ಕ್ಕೆ ಲಕ್ಷ್ಮಿ ಬಾರಮ್ಮ ಧಾರಾವಾಹಿ ಪ್ರಸಾರವಾಗ್ತಿದೆ.",
+  "conf": 0.5901,
+  "tier": "medium",
+  "lang": "mixed",
+  "latency_ms": 11.17,
+  "words": [
+   {
+    "en": "Lakshmi",
+    "kn": "ಲಕ್ಷ್ಮಿ",
+    "conf": 0.5901,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಲಕ್ಷ್ಮೀ": 10,
+     "ಲಕ್ಷ್ಮಿ": 5
+    },
+    "out_freq": 2856,
+    "alt": [
+     [
+      "ಲಕ್ಷ್ಮೀ",
+      0.4086
+     ],
+     [
+      "ಲ್ಯಾಕ್ಷ್ಮಿ",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ಆ ಹುಡುಗಿಗೆ ಜೋ Biden ಅವರು ಏನ್ ಹೇಳಿದ್ರು?",
+  "output": "ಆ ಹುಡುಗಿಗೆ ಜೋ ಬೈಡನ್ ಅವರು ಏನ್ ಹೇಳಿದ್ರು?",
+  "conf": 0.5678,
+  "tier": "medium",
+  "lang": "mixed",
+  "latency_ms": 7.77,
+  "words": [
+   {
+    "en": "Biden",
+    "kn": "ಬೈಡನ್",
+    "conf": 0.5678,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಬೈಡೆನ್": 7,
+     "ಬೈಡನ್": 6
+    },
+    "out_freq": 449,
+    "alt": [
+     [
+      "ಬೈಡೆನ್",
+      0.4316
+     ],
+     [
+      "ಬಿಡೆನ್",
+      0.0001
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Googleನಲ್ಲಿ Rahulನ Facebookಗೆ",
+  "output": "ಗೂಗಲ್‌ನಲ್ಲಿ ರಾಹುಲ್‌ನ ಫೇಸ್ಬುಕ್‌ಗೆ",
+  "conf": 1.0,
+  "tier": "high",
+  "lang": "mixed",
+  "latency_ms": 18.58,
+  "words": [
+   {
+    "en": "Google",
+    "kn": "ಗೂಗಲ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಗೂಗಲ್": 54
+    },
+    "out_freq": 5545,
+    "alt": [
+     [
+      "ಗೂಗ್ಲ್",
+      0.0
+     ],
+     [
+      "ಗುಗಲ್",
+      0.0
+     ]
+    ]
+   },
+   {
+    "en": "Rahul",
+    "kn": "ರಾಹುಲ್",
+    "conf": 1.0,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ರಾಹುಲ್": 131
+    },
+    "out_freq": 11036,
+    "alt": [
+     [
+      "ರಹುಲ್",
+      0.0
+     ],
+     [
+      "ರಹೂಲ್",
+      0.0
+     ]
+    ]
+   },
+   {
+    "en": "Facebook",
+    "kn": "ಫೇಸ್ಬುಕ್",
+    "conf": 0.9999,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಫೇಸ್ಬುಕ್": 13
+    },
+    "out_freq": 7762,
+    "alt": [
+     [
+      "ಫಕೇಬೂಕ್",
+      0.0
+     ],
+     [
+      "ಫಕೆಬೂಕ್",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "ISRO, NASA ಮತ್ತು DNA",
+  "output": "ಇಸ್ರೋ, ನಾಸಾ ಮತ್ತು ಡಿಎನ್ಎ",
+  "conf": 0.9984,
+  "tier": "high",
+  "lang": "mixed",
+  "latency_ms": 15.12,
+  "words": [
+   {
+    "en": "ISRO",
+    "kn": "ಇಸ್ರೋ",
+    "conf": 0.9994,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಇಸ್ರೋ": 3
+    },
+    "out_freq": 883,
+    "alt": [
+     [
+      "ಇಸ್ರೊ",
+      0.0003
+     ],
+     [
+      "ಐಎಸ್ಆರ್ಒ",
+      0.0001
+     ]
+    ]
+   },
+   {
+    "en": "NASA",
+    "kn": "ನಾಸಾ",
+    "conf": 0.996,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ನಾಸಾ": 6
+    },
+    "out_freq": 695,
+    "alt": [
+     [
+      "ನ್ಯಾಸ",
+      0.0009
+     ],
+     [
+      "ಎನ್ಎಎಸ್ಎ",
+      0.0006
+     ]
+    ]
+   },
+   {
+    "en": "DNA",
+    "kn": "ಡಿಎನ್ಎ",
+    "conf": 0.9999,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಡಿಎನ್ಎ": 20,
+     "ಡಿಎನ್‌ಎ": 2
+    },
+    "out_freq": 818,
+    "alt": [
+     [
+      "ಡ್ನ",
+      0.0
+     ],
+     [
+      "ದ್ನ",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Visit https://example.com or mail me@example.org at 10:30",
+  "output": "ವಿಸಿಟ್ https://example.com ಆರ್ ಮೇಲ್ me@example.org ಅಟ್ 10:30",
+  "conf": 0.6765,
+  "tier": "medium",
+  "lang": "en",
+  "latency_ms": 53.58,
+  "words": [
+   {
+    "en": "Visit",
+    "kn": "ವಿಸಿಟ್",
+    "conf": 0.5491,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 92,
+    "alt": [
+     [
+      "ವಿಜಿಟ್",
+      0.1307
+     ],
+     [
+      "ವಿಸಿತ",
+      0.0485
+     ]
+    ]
+   },
+   {
+    "en": "or",
+    "kn": "ಆರ್",
+    "conf": 0.5771,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 29021,
+    "alt": [
+     [
+      "ಎರ್",
+      0.0914
+     ],
+     [
+      "ಓರ್",
+      0.0887
+     ]
+    ]
+   },
+   {
+    "en": "mail",
+    "kn": "ಮೇಲ್",
+    "conf": 0.9995,
+    "tier": "high",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಮೇಲ್": 5
+    },
+    "out_freq": 2209,
+    "alt": [
+     [
+      "ಮೈಲ್",
+      0.0001
+     ],
+     [
+      "ಮೈಲು",
+      0.0001
+     ]
+    ]
+   },
+   {
+    "en": "at",
+    "kn": "ಅಟ್",
+    "conf": 0.5805,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism",
+     "stair"
+    ],
+    "stair_tier": "attested",
+    "attested": {
+     "ಅಟ್": 1,
+     "ಎಟ್": 1
+    },
+    "out_freq": 482,
+    "alt": [
+     [
+      "ಎಟ್",
+      0.3983
+     ],
+     [
+      "ಆಟ್",
+      0.0087
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "namaskara neevu hegiddira",
+  "output": "ನಮಸ್ಕಾರ ನೀವು ಹೇಗಿದ್ದಿರ",
+  "conf": 0.3504,
+  "tier": "low",
+  "lang": "kn-Latn",
+  "latency_ms": 21.31,
+  "words": [
+   {
+    "en": "namaskara",
+    "kn": "ನಮಸ್ಕಾರ",
+    "conf": 0.1847,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 1364,
+    "alt": [
+     [
+      "ನಮಸ್ಕರ",
+      0.1205
+     ],
+     [
+      "ನಮಸ್ಕಾರಾ",
+      0.0863
+     ]
+    ]
+   },
+   {
+    "en": "neevu",
+    "kn": "ನೀವು",
+    "conf": 0.7063,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 95632,
+    "alt": [
+     [
+      "ನೀವೂ",
+      0.118
+     ],
+     [
+      "ನಿವು",
+      0.0775
+     ]
+    ]
+   },
+   {
+    "en": "hegiddira",
+    "kn": "ಹೇಗಿದ್ದಿರ",
+    "conf": 0.1603,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 0,
+    "alt": [
+     [
+      "ಹೆಗಿಡಿರ",
+      0.0893
+     ],
+     [
+      "ಹೆಗಿಡಿರೆ",
+      0.0893
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "photosynthesis ಮತ್ತು chlorophyll",
+  "output": "ಫೋಟೋಸಿನ್ಥೆಸಿಸ್ ಮತ್ತು ಕ್ಲೋರೋಫಿಲ್",
+  "conf": 0.3393,
+  "tier": "low",
+  "lang": "mixed",
+  "latency_ms": 18.89,
+  "words": [
+   {
+    "en": "photosynthesis",
+    "kn": "ಫೋಟೋಸಿನ್ಥೆಸಿಸ್",
+    "conf": 0.1652,
+    "tier": "low",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 0,
+    "alt": [
+     [
+      "ಫೋಟೋಸಿನ್ಥಸಿಸ್",
+      0.1198
+     ],
+     [
+      "ಫೋಟೋಸೈಂತೇಸಿಸ್",
+      0.096
+     ]
+    ]
+   },
+   {
+    "en": "chlorophyll",
+    "kn": "ಕ್ಲೋರೋಫಿಲ್",
+    "conf": 0.5134,
+    "tier": "medium",
+    "sources": [
+     "phonetic",
+     "prism"
+    ],
+    "stair_tier": null,
+    "attested": null,
+    "out_freq": 14,
+    "alt": [
+     [
+      "ಕ್ಲೋರೆಫಿಲ್",
+      0.0511
+     ],
+     [
+      "ಕ್ಲೋರಫಿಲ್",
+      0.0481
+     ]
+    ]
+   }
+  ]
+ }
+]

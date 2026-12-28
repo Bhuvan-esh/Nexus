@@ -9,6 +9,9 @@ Two pronunciation hypotheses are generated for every Latin-script word:
   readings of "read") are kept as separate candidates.
 * **Indian-romanization reading** -- the word read as a romanized Indian word
   or personal name (``indic_romanization``).
+* **Spelling-informed English reading** -- the English pronunciation with
+  reduced vowels restored to the written vowel, as Kannada loanword spelling
+  does (Bipolar -> ಬೈಪೋಲಾರ್, medicine -> ಮೆಡಿಸಿನ್; ``spelling_reading``).
 
 The reliability of each reading depends on the evidence: a CMUdict hit means
 the word is a known English word, so the English reading is trusted more; a
@@ -29,7 +32,9 @@ from functools import lru_cache
 from typing import Any
 
 from app.pipeline.structural_intelligence.phonetic.indic_romanization import romanized_candidates
-from src.candidate_generator import _p2k_candidates
+from app.pipeline.structural_intelligence.phonetic.spelling_reading import spelling_readings
+from src.candidate_generator import SOURCE_RELIABILITY, _p2k_candidates
+from src.phoneme_mapping import P2KOptions, phonemes_to_kannada
 from src.pronunciation import pronounce
 
 WORD = re.compile(r"^[A-Za-z][A-Za-z'\-]*$")
@@ -60,6 +65,11 @@ class PhoneticConfig:
     acronym_score: float = 1.0
     max_candidates: int = 12
     max_indic_candidates: int = 8
+    # Spelling-informed English reading (score factor relative to the G2P reading).
+    spelling_factor: float = 0.93
+    spelling_o_factor: float = 0.9
+    spelling_final_factor: float = 0.93
+    spelling_enabled: bool = True
 
 
 @dataclass
@@ -140,6 +150,23 @@ def _analyze_cached(word: str, config: PhoneticConfig) -> PhoneticAnalysis:
             source,
             {"reading": "english", "variant": candidate["variant"], "coverage": candidate["coverage"]},
         )
+    if config.spelling_enabled and pronunciation.phonemes:
+        reliability = SOURCE_RELIABILITY.get(pronunciation.source, 0.5)
+        for label, phonemes in spelling_readings(word, tuple(pronunciation.phonemes)):
+            factor = {"spelling": config.spelling_factor, "spelling_o": config.spelling_o_factor,
+                      "spelling_final": config.spelling_final_factor}[label]
+            options = [("primary", P2KOptions(), 1.0)]
+            if any(p[:-1] in ("IY", "UW") and p[-1:] in "12" for p in phonemes):
+                options.append(("tense_vowel_short", P2KOptions(tense_vowel_length="short"), 0.95))
+            for variant, p2k_options, variant_factor in options:
+                result = phonemes_to_kannada(phonemes, p2k_options)
+                if result.text:
+                    add(
+                        result.text,
+                        result.coverage * reliability * factor * variant_factor * english_prior,
+                        f"english_spelling:{pronunciation.source}",
+                        {"reading": label, "variant": variant, "coverage": result.coverage},
+                    )
     spelled = acronym_spelling(word)
     if spelled:
         # All-capitals tokens are usually read letter by letter; word readings stay as alternatives.

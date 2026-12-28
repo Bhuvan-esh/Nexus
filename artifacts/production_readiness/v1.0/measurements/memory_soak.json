@@ -1,0 +1,71 @@
+{
+ "rounds": [
+  {
+   "round": 1,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 62.7,
+   "rss_mb_after": 772
+  },
+  {
+   "round": 2,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 34.8,
+   "rss_mb_after": 797
+  },
+  {
+   "round": 3,
+   "requests": 395,
+   "errors": 0,
+   "seconds": 35.7,
+   "rss_mb_after": 832
+  }
+ ],
+ "after_50_cache_hits_rss_mb": 832,
+ "cache": {
+  "hits_lru": 50,
+  "hits_redis": 0,
+  "misses": 1185,
+  "sets": 1185,
+  "expired": 0,
+  "redis_errors": 0,
+  "redis_reconnects": 0,
+  "lru_entries": 1185,
+  "lru_capacity": 10000,
+  "ttl_seconds": 86400,
+  "hit_rate": 0.0405,
+  "redis_enabled": true,
+  "redis_connected": false,
+  "key_version": "v3",
+  "fingerprint": "6a5eceb0c13d9ee3"
+ },
+ "process": {
+  "pid": 244623,
+  "uptime_s": 137.4,
+  "cpu_seconds_total": 535.65,
+  "cpu_cores_used_since_last_scrape": 3.9,
+  "threads": 3,
+  "vmhwm_mb": 837.1,
+  "vmrss_mb": 832.3
+ },
+ "latency": {
+  "rest": {
+   "count": 1235,
+   "mean_ms": 104.36,
+   "p50_ms": 81.46,
+   "p95_ms": 295.51,
+   "max_ms": 2622.48
+  }
+ },
+ "prism": {
+  "model_load_seconds": 0.93,
+  "model_load_error": null,
+  "inference_calls": 2310,
+  "result_cache_hits": 838,
+  "failures": 0,
+  "inference_ms_mean": 50.98,
+  "inference_ms_p50": 23.96,
+  "inference_ms_p95": 169.57
+ }
+}

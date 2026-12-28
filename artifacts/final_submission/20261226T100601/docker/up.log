@@ -1,0 +1,58 @@
+ Image redis:7-alpine Pulling 
+ 710f3da1112f Pulling fs layer 0B
+ 6c0bde7286d0 Pulling fs layer 0B
+ ad83137ff0b2 Pulling fs layer 0B
+ f55179448640 Pulling fs layer 0B
+ 4a603bc2424c Pulling fs layer 0B
+ 0e50696bc150 Pulling fs layer 0B
+ 4f4fb700ef54 Pulling fs layer 0B
+ 6c0bde7286d0 Download complete 0B
+ f55179448640 Downloading 1.049MB
+ f55179448640 Downloading 3.146MB
+ f55179448640 Downloading 7.34MB
+ f55179448640 Downloading 8.389MB
+ ad83137ff0b2 Download complete 0B
+ f55179448640 Downloading 12.42MB
+ 710f3da1112f Downloading 2.097MB
+ f55179448640 Download complete 0B
+ 710f3da1112f Download complete 0B
+ 710f3da1112f Extracting 1B
+ 4f4fb700ef54 Downloading 32B
+ 710f3da1112f Extracting 1B
+ 4f4fb700ef54 Download complete 0B
+ 0e50696bc150 Download complete 0B
+ 710f3da1112f Extracting 1B
+ 4a603bc2424c Download complete 0B
+ 710f3da1112f Extracting 1B
+ 710f3da1112f Extracting 1B
+ 6c0bde7286d0 Extracting 1B
+ 710f3da1112f Pull complete 0B
+ 6c0bde7286d0 Pull complete 0B
+ ad83137ff0b2 Extracting 1B
+ ad83137ff0b2 Pull complete 0B
+ f55179448640 Extracting 1B
+ 5864e364268f Downloading 463.4kB
+ f55179448640 Extracting 1B
+ dfed3a5d50b9 Downloading 24.69kB
+ 5864e364268f Download complete 0B
+ f55179448640 Extracting 1B
+ dfed3a5d50b9 Download complete 0B
+ f55179448640 Pull complete 0B
+ 4f4fb700ef54 Pull complete 0B
+ 0e50696bc150 Pull complete 0B
+ 4a603bc2424c Pull complete 0B
+ Image redis:7-alpine Pulled 
+ Volume nexus-verify_nexus-var Creating 
+ Network nexus-verify_default Creating 
+ Volume nexus-verify_nexus-var Created 
+ Network nexus-verify_default Created 
+ Container nexus-redis Creating 
+ Container nexus-redis Created 
+ Container nexus-api Creating 
+ Container nexus-api Created 
+ Container nexus-redis Starting 
+ Container nexus-redis Started 
+ Container nexus-redis Waiting 
+ Container nexus-redis Healthy 
+ Container nexus-api Starting 
+ Container nexus-api Started 

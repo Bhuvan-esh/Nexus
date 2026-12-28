@@ -1,437 +1,338 @@
-# NEXUS: English-to-Kannada Transliteration System
+# NEXUS: English-to-Kannada Phonetic Transliteration
 
-> **Document Control Version**: 2.0 (PRD) & 1.0 (Implementation Plan) | **Date**: October 2026  
-> **Under the Guidance of**: Dr.Girish L  
+NEXUS converts English (Latin-script) text, optionally mixed with Kannada, into **Kannada script while preserving the English
+pronunciation**. It combines three engines: a phonetic engine, a retrieval engine for attested spellings (STAIR) and a Kannada masked language model
+trained from scratch (PRISM). It is served by a FastAPI backend (REST + WebSocket) and a React web interface.
 
----
+- **Version:** 1.0 (mini-project submission, December 2026)
+- **Team:** J Bhuvanesh, S. Md. Naqeeb, Nitin S. Department of AI & ML / AI & DS
+- **Guide:** Dr. Girish L
 
-## 📌 Executive Summary & Scope Baseline
+> NEXUS performs **transliteration** (sound → script), **not translation** (meaning → Kannada words):
+> `Computer` → **ಕಂಪ್ಯೂಟರ್**, not a Kannada word meaning “computer”.
 
-**NEXUS** is an NLP-driven English-to-Kannada transliteration system designed to convert English text written in the Latin alphabet into Kannada script while faithfully preserving the pronunciation of the source text.
-
-```
-       [ Latin-Script English Input ]
-                     │
-                     ▼
-             ┌───────────────┐
-             │  N E X U S    │
-             └───────────────┘
-                     │
-                     ▼
-    [ Kannada-Script Phonetic Rendering ]
-```
-
-### 🚨 Critical Scope Guardrail: Transliteration vs. Translation
-
-NEXUS performs **phonetic transliteration**, **NOT semantic translation**:
-* **Transliteration (In Scope)**: Representing source pronunciation in another script.
-  * `"Hello"` $\rightarrow$ **`"ಹೆಲ್ಲೋ"`**
-  * `"Computer"` $\rightarrow$ **`"ಕಂಪ್ಯೂಟರ್"`**
-  * `"Good morning"` $\rightarrow$ **`"ಗುಡ್ ಮಾರ್ನಿಂಗ್"`**
-* **Translation (Out of Scope)**: Converting meaning into target language vocabulary.
-  * `"Hello"` $\rightarrow$ `"ನಮಸ್ಕಾರ"` *(Incorrect behaviour for NEXUS)*
+> **Note:** NEXUS V1 currently supports direct access for local academic demonstration. Authentication and Google OAuth are deferred for a future version.
+> (The login code is kept behind the `VITE_AUTH_ENABLED` flag. See [`DEMO_AUTH_CHANGES.md`](DEMO_AUTH_CHANGES.md).)
 
 ---
 
-## 🎯 Project Goals & Non-Goals
+## 1. Problem statement
 
-### Core Objectives
-1. **Phonetic Fidelity**: Faithfully render spoken English sounds in Kannada script without substituting semantic equivalents.
-2. **Context & Span Handling**: Process isolated words, multi-word phrases, and full sentences while preserving token sequence, spacing, and punctuation.
-3. **Specialized Vocabulary**: Consistently handle proper nouns, personal names, geographical entities, technical terms, and acronyms.
-4. **Disambiguation & Fallback**: Resolve context-dependent pronunciations using surrounding evidence; provide graceful fallbacks and uncertainty indicators for low-confidence or out-of-vocabulary (OOV) inputs.
-5. **Unicode Normalization**: Prevent broken combining sequences and ensure standard, render-safe Kannada Unicode output.
-6. **Empirical Benchmarking**: Quantify performance against held-out test sets using standardized metrics (CER, WER, Exact Match).
+English spelling is irregular (silent letters, digraphs such as *sh/ph/th*, vowels that change with context, names with no fixed rules),
+while Kannada is an almost phonetic alphasyllabary. The task is: given English or mixed English–Kannada text, produce Kannada
+script that a Kannada reader pronounces like the English original. The system must handle names, acronyms and technical terms,
+leave URLs, numbers, punctuation and spacing untouched, and report how confident it is.
 
-### Explicit Non-Goals (Phase 1)
-* Semantic English-to-Kannada translation.
-* Kannada-to-English translation or transliteration.
-* Romanized Kannada (Kanglish) to Kannada script conversion.
-* Speech recognition (ASR), text-to-speech (TTS), or real-time voice translation.
-* Image OCR transliteration.
-* Automated unverified online learning from user inputs.
+## 2. Objectives
 
----
+1. Phonetic fidelity: render the English pronunciation, never a semantic equivalent.
+2. Handle words, phrases and full mixed-script sentences, preserving everything that is not a Latin-script word.
+3. Handle Indian names, technical vocabulary and acronyms consistently.
+4. Rank alternatives using context and expose calibrated confidence for uncertain words.
+5. Produce valid Kannada Unicode (NFC, virama and ZWNJ handling).
+6. Measure accuracy on held-out data, separately from the development data used for tuning.
 
-## 💡 The Core Problem: Irregular English Orthography
+## 3. Features
 
-English spelling does not map one-to-one to pronunciation. Letter combinations produce varying sounds, silent letters occur frequently, and word stress alters phonetics. Conversely, Kannada script is predominantly phonetic and syllabic (alphasyllabary/abugida).
+- Three-engine candidate generation and ranking, with per-word provenance (which engine proposed or supported each spelling, and its scores).
+- Mixed Kannada/English input: only Latin-script word spans are replaced, and all other text is preserved byte for byte
+  (whitespace, newlines, punctuation, numbers, URLs, e-mails, emoji, Kannada text).
+- Indian-romanization reader for names (Bhuvanesh → ಭುವನೇಶ್) and acronym reading (DNA → ಡಿಎನ್ಎ).
+- Confidence tiers (high / medium / low) with ranked alternatives.
+- REST (single and batch) and WebSocket streaming APIs; liveness/readiness probes; JSON and Prometheus metrics (no user text is logged).
+- Bounded concurrency (fast `503 busy` on overload), request timeouts, sanitized error responses.
+- Response cache keyed by a pipeline fingerprint (model, tokenizer, weights, lexicon).
+- User feedback goes to a quarantine buffer and a 3-gate validation before any lexicon update.
+- React frontend: Chat, Lab (pipeline and token inspector) and Evaluation pages; optional accounts, history and saved phrases.
+- Graceful degradation: if PRISM cannot load, Phonetic + STAIR keep working, and responses carry a `prism-unavailable` warning.
 
-| Challenge | Illustrative Pattern | Potential Failure / Risk | NEXUS Handling Strategy |
-| :--- | :--- | :--- | :--- |
-| **Multiple Pronunciations** | `"read"` (present /riːd/ vs. past /rɛd/) | Contextual mismatch | Sentence-level context modeling ($X(k, \text{ctx})$) |
-| **Silent Letters** | `"know"`, `"write"`, `"psychology"` | Naive phonetic artifacts (`"ಕ್ನೋವ್"`) | Grapheme-to-Phoneme (G2P) analysis & dictionary lookup |
-| **Digraphs** | `"sh"`, `"ch"`, `"ph"`, `"th"` | Character-by-character distortion | Multi-character subword / phoneme tokenization |
-| **Vowel Variations** | `"a"` in `"cat"`, `"car"`, `"call"`, `"about"` | Unintended vowel diacritics | Lexical and acoustic phonetic representation |
-| **Proper Nouns & Names** | Non-standard or foreign spellings | Inconsistent or mangled renderings | Curated name lexicon & canonical spelling policy |
-| **Loanword Conventions** | Established vs. phonetic place names | Discrepancy between phonetics & conventions | Documented canonical preference hierarchy |
-
----
-
-## 📋 Illustrative Transliteration Matrix
-
-| Input Type | English Input | Illustrative Kannada Output | Policy / Notes |
-| :--- | :--- | :--- | :--- |
-| **Common Word** | `Hello` | `ಹೆಲ್ಲೋ` | Phonetic rendering; strictly not `"ನಮಸ್ಕಾರ"` |
-| **Technical Vocabulary** | `Machine learning` | `ಮಷೀನ್ ಲರ್ನಿಂಗ್` | Documented technical vocabulary policy |
-| **Borrowed / Loanword** | `Computer` | `ಕಂಪ್ಯೂಟರ್` | Standard conventional borrowing |
-| **Multi-Word Phrase** | `Good morning` | `ಗುಡ್ ಮಾರ್ನಿಂಗ್` | Preserves word sequence and spacing |
-| **Full Sentence** | `The school is open.` | `ದ ಸ್ಕೂಲ್ ಈಸ್ ಓಪನ್.` | Punctuation and structure retained |
-| **Proper Noun (City)** | `Bangalore` | `ಬ್ಯಾಂಗಲೋರ್` | Strict phonetic (vs. conventional `"ಬೆಂಗಳೂರು"`) |
-| **Personal Name** | `Bhuvanesh` | `ಭುವನೇಶ್` | Dedicated name transliteration handling |
-| **Protected Spans** | `https://example.com` | `https://example.com` | URLs, emails, and code spans preserved |
-
----
-
-## 🏗️ System Architecture & Pipeline
-
-NEXUS combines three independent engines. Each one contributes evidence that is kept, with its provenance, all the way to the API response.
+## 4. System architecture
 
 ```mermaid
 flowchart TD
-    A[English Latin Input] --> B[Validation, NFC normalization, protected spans]
-    B --> C[Tokenizer: words / punctuation / URLs / numbers / Kannada]
-    C --> E1["Engine 1 - Phonetic<br/>CMUdict -> g2p-en -> rules (English reading)<br/>+ Indian-romanization reading, acronyms"]
-    C --> E3["Engine 3 - STAIR<br/>verified lexicon + ToC entities<br/>attested corpus spellings, Kannada word frequencies"]
-    E1 --> P[Candidate pool per word]
+    A[Input text] --> B[Validation, cache lookup, concurrency gate]
+    B --> C[Normalization, language routing: en / mixed / kn-Latn]
+    C --> D[Tokenizer: Kannada spans, Latin words, punctuation, URLs, numbers, whitespace]
+    D --> E1[Engine 1 - Phonetic: CMUdict, g2p-en, rules, romanization reader, acronyms]
+    D --> E3[Engine 3 - STAIR: team lexicon, corpus-attested spellings, word frequencies]
+    E1 --> P[Candidate pool per word, up to 18]
     E3 --> P
-    P --> E2["Engine 2 - PRISM<br/>Kannada encoder-only MLM<br/>masked pseudo-log-likelihood in sentence context"]
-    P --> F["Fusion: alpha*P + beta*L + delta*F + gamma*X<br/>(weights tuned on dev data)"]
-    E2 --> F
-    F --> O[Kannada output + ranked alternatives + confidence + provenance]
+    P --> E2[Engine 2 - PRISM: masked pseudo-log-likelihood in sentence context]
+    E2 --> F[Fusion: aP + bL + d F.P + g X.P, softmax confidence]
+    F --> R[Reconstruction: original text with only word spans replaced]
+    R --> O[Response: output, alternatives, confidence, provenance, latency]
 ```
 
-| Engine | Location | Responsibility | Never does |
-| :--- | :--- | :--- | :--- |
-| **1. Phonetic** | `app/pipeline/structural_intelligence/phonetic/` (+ `src/pronunciation.py`, `src/phoneme_mapping.py`) | Pronunciation (CMUdict, g2p-en, rules), alternative pronunciations, Indian names via a romanization reader, acronyms (DNA → ಡಿಎನ್ಎ), spelling variants | Use context or lexicons |
-| **2. PRISM** | `../PRISM` (separate project), adapter `attention/prism_adapter.py` | Scores the pooled Kannada candidates in the Kannada sentence context (left context = already decided words, right context = provisional spellings) | Generate candidates or read English |
-| **3. STAIR** | `retrieval/stair_retriever.py`, data in `data/stair/` | Verified spellings (team lexicon, ToC entities, adaptive-learning updates), spellings attested as `<Kannada> (<English>)` glosses in the PRISM training corpus, Kannada word frequencies | Override the strict-phonetic policy for exonyms |
+| Stage | Code |
+|---|---|
+| REST / WebSocket endpoints | `app/api/v1/endpoints/transliterate.py`, `stream.py` |
+| Shared service (validation, cache, gate, timeout) | `app/services/transliteration_service.py` |
+| Normalization, language detection | `app/pipeline/preprocessor/` |
+| Tokenizer | `app/pipeline/extraction/tokenizer.py` |
+| Engines | `app/pipeline/structural_intelligence/{phonetic,retrieval,attention}/` |
+| Pipeline controller (two-pass context) | `app/pipeline/orchestrator.py` |
+| Fusion, confidence | `app/pipeline/postprocessor/fusion.py`, `confidence_scorer.py` |
 
-If PRISM is unavailable (no checkpoint, `PRISM_ENABLED=0`, torch missing), NEXUS keeps working: the response reports `prism_available: false` and fusion renormalizes the remaining weights.
+## 5. The three engines
 
-### Detailed Pipeline Stages
+| Engine | Role | Does not |
+|---|---|---|
+| **1. Phonetic** (`structural_intelligence/phonetic/`) | English pronunciation via CMUdict → g2p-en → rules; phoneme-to-akshara mapping (virama clusters, vowel signs, anusvara); an Indian-romanization reading for names; letter-name readings for acronyms. Produces ranked candidates with a phonetic score **P**. | use context or lexicons |
+| **2. PRISM** (adapter `attention/prism_adapter.py`; model in the separate `../PRISM` project) | Scores every pooled candidate inside the Kannada sentence. Left context = words already decided, right context = provisional spellings. The score is the masked pseudo-log-likelihood (each sub-word token of the candidate masked in turn, log-probabilities summed) → context score **X**. | generate candidates or read English |
+| **3. STAIR** (`retrieval/stair_retriever.py`, data in `data/stair/`) | Team-curated lexicon, spellings attested as `<Kannada> (<English>)` glosses in the corpus **train** split (11,367 English words), and Kannada word frequencies (737,919 types) → lexical score **L** and frequency **F**. | override the strict-phonetic policy for exonyms |
 
-1. **Input Layer & Validation**: Verifies Latin-script input, checks boundary length limits, rejects empty inputs, and isolates protected spans (URLs, code, emails).
-2. **Preprocessing & Normalization**: Strips excessive whitespace while preserving semantic casing metadata and punctuation.
-3. **Tokenization / Segmentation**: Breaks input into sentences, words, subwords, and punctuation tokens.
-4. **Pronunciation Analysis (G2P)**: Maps graphemic patterns into phonetic representations using CMU Pronouncing Dictionary and G2P engines (e.g., `g2p-en` / `Phonetisaurus`).
-5. **Candidate Generation**: Generates viable Kannada-script representations combining lexicon lookups and phonetic rule synthesis.
-6. **Candidate Ranking & Selection**: Evaluates candidate validity using weighted acoustic, lexical, and contextual scoring.
-7. **Post-Processing & Output Normalization**: Enforces Unicode Kannada block consistency, handles virama / vowel-modifier rules, and reconstructs spacing and punctuation.
-
-### 🖥️ End-to-End Pipeline Execution Trace
-
-The CLI execution trace below illustrates how an English token flows through each modular stage of the pipeline in real-time:
-
-```text
-Enter English text: hello
-
-INPUT:
-hello
-
-VALIDATION:
-Input accepted
-
-NORMALIZATION:
-hello
-
-TOKENIZATION:
-['hello']
-
-PRONUNCIATION ANALYSIS:
-hello: no configured multi-letter pattern; individual-letter rules will be used
-
-CANDIDATE GENERATION:
-hello: dictionary, phonetic rules -> ಹೆಲ್ಲೋ
-
-CANDIDATE SELECTION:
-hello -> ಹೆಲ್ಲೋ (score 150, dictionary, phonetic rules)
-
-POST-PROCESSING:
-ಹೆಲ್ಲೋ
-
-FINAL OUTPUT:
-ಹೆಲ್ಲೋ
-```
-
----
-
-## 🧮 Proposed Hybrid Algorithmic Formulation
-
-NEXUS employs a hybrid architecture pairing a high-precision lexicon dictionary with an adaptable phonetic rule engine.
-
-### 1. Candidate Generation Formula
-For any English token $w$, let $D(w)$ denote candidates from the curated dictionary and $R(w)$ denote candidates synthesized by phonetic rules:
-
-$$C(w) = D(w) \cup R(w)$$
-
-If $C(w) = \emptyset$, the token is routed to the unknown-word fallback module.
-
-### 2. Candidate Scoring & Selection Formula
-Each candidate $k \in C(w)$ is evaluated using a weighted multi-factor objective:
-
-$$\text{Score}(k \mid w, \text{ctx}) = \alpha \cdot P(k, w) + \beta \cdot L(k, w) + \gamma \cdot X(k, \text{ctx})$$
-
-Where:
-* $P(k, w) \in [0, 1]$: Phonetic correspondence score between source sound units and candidate $k$.
-* $L(k, w) \in [0, 1]$: Lexical evidence score based on dictionary frequency and approved status.
-* $X(k, \text{ctx}) \in [0, 1]$: Contextual fit score given surrounding tokens $\text{ctx}$.
-* $\alpha, \beta, \gamma \ge 0$: Non-negative weights tuned on validation data (for context-free baseline: $\gamma = 0, \alpha + \beta = 1$).
-
-### 3. Selection & Fallback Decision
-$$k^* = \arg\max_{k \in C(w)} \text{Score}(k \mid w, \text{ctx})$$
-
-$$\text{Output}(w) = \begin{cases} k^* & \text{if } \text{Score}(k^* \mid w, \text{ctx}) \ge \tau \\ \text{Fallback}(w) & \text{if } \text{Score}(k^* \mid w, \text{ctx}) < \tau \end{cases}$$
-
-Where $\tau$ is the empirically calibrated confidence threshold.
-
----
-
-### 4. Implemented Fusion (`app/pipeline/postprocessor/fusion.py`)
-
-The implemented score extends the formulation above with a corpus-frequency term and phonetic gating:
-
-$$\text{Score}(k) = \alpha P_k + \beta L_k + \delta\,(F_k \cdot P_k) + \gamma\,(X_k \cdot P_k)$$
-
-* $P_k$ – phonetic score relative to the best phonetic candidate (STAIR-only candidates get partial credit from character similarity).
-* $L_k$ – STAIR retrieval confidence (verified > attested > exonym; fuzzy matches discounted).
-* $F_k = \log(1+c_k)/\log(1+\max c)$ – corpus frequency of the spelling (0 for unseen spellings; exonyms get none).
-* $X_k = \exp((s_k - s_{\max})/T)$ – PRISM evidence from the summed masked pseudo-log-likelihood $s_k$ in context.
-* Gating by $P_k$ stops a frequent or fluent but phonetically unrelated Kannada word from winning.
-
-Weights, $T$ and the confidence temperature are tuned only on the dev split by `eval/fusion_eval.py tune` and stored with their provenance in `app/core/fusion_weights.json`. The confidence is a softmax over fused scores whose temperature minimizes the dev negative log-likelihood of the correct spelling.
-
-## 💻 Repository Structure
+**Fusion** (`app/pipeline/postprocessor/fusion.py`):
 
 ```
-NEXUS/
-├── app/                     # Production Modular FastAPI Engine & Services
-│   ├── api/                 # API routers, dependency injection & REST endpoints
-│   │   └── v1/endpoints/    # auth, transliterate, stream, history, phrases, feedback, evaluation
-│   ├── core/                # System settings, security (JWT/bcrypt), constants, telemetry
-│   ├── db/                  # SQLite fallback + Supabase PostgreSQL session management & caching
-│   ├── pipeline/            # 7-stage transliteration & tri-branch structural engine
-│   │   ├── extraction/      # Akshara segmentation & entity tokenization
-│   │   ├── preprocessor/    # Normalization, language detection, base phonetics
-│   │   ├── postprocessor/   # Weighted RRF Candidate Fusion, confidence scorer, verification
-│   │   └── structural_intelligence/ # phonetic/ (Engine 1), attention/prism_adapter.py (Engine 2),
-│   │                                # retrieval/ (Engine 3: STAIR), coordinator.py, rule_based/ (legacy)
-│   ├── adaptive_learning/   # Kafka quarantine buffer, 3-gate validation worker, knowledge updater
-│   └── main.py              # Application entrypoint & WebSocket handler
-├── frontend/                # Production React + Vite Single Page Application
-│   ├── src/                     # Phonetic library (G2P, phoneme mapping) + legacy CLI pipelinecomponents/      # Orb, CommandPalette, FeaturesPanel, Sidebar, Navbar, Settings
-│   ├── src/pages/           # Chat, Lab (Interactive Transliteration), Evaluation (Benchmark metrics)
-│   ├── src/services/api.js  # Unified API client bridging backend endpoints & WebSockets
-│   └── tailwind.config.js   # "Warm paper, living voice" design tokens
-├── eval/                    # Automated Benchmarking Harness & Evaluation Dataset
-│   ├── run_eval.py          # Team gold set (eval/dataset.json): exact match, CER (--engine nexus|legacy)
-│   ├── build_transliteration_sets.py # Mines dev/test sets + STAIR lexicons from the PRISM corpus
-│   ├── fusion_eval.py       # Tunes fusion weights on dev, reports ablations on test
-│   ├── export_prism_ranking.py # Candidate-ranking files for the PRISM-only evaluation
-│   ├── benchmark.py         # CER, WER, Top-1/Top-3 accuracy & p50/p95 latency profiler
-│   ├── data/                # Kannada transliteration evaluation pairs (dev/test/train JSONL)
-│   └── results/             # Generated JSON evaluation reports
-├── tests/                   # 63 unit, integration, and live smoke test suites
-│   ├── smoke_test_live.py   # Live end-to-end service verification script
-│   └── test_*.py            # Modular test cases covering all pipeline components
-├── data/                    # Corpus datasets, IndicCorp subsets & lexicons
-│   └── stair/               # attested_lexicon.json, kannada_word_frequencies.tsv.gz (STAIR)
-├── docs/                    # Design specifications & system architecture guides
-├── Dockerfile               # Containerization definition for backend
-├── docker-compose.yml       # Full stack local orchestration (Postgres, Redis, Kafka, API)
-├── main.py                  # CLI execution trace runner
-├── run_tests.py             # One-click test runner
-├── requirements.txt         # Merged backend and evaluation dependencies
-└── README.md                # Comprehensive documentation
+Score(k) = α·P + β·L + δ·(F·P) + γ·(X·P)        confidence = softmax(Score / T_conf)
+α = 0.00   β = 0.80   δ = 0.15   γ = 0.05   PRISM temperature T = 2.0   T_conf = 0.075
 ```
+Multiplying F and X by P (phonetic gating) prevents a frequent or fluent but phonetically unrelated Kannada word from winning. The weights were tuned
+on the **development split only** (`eval/fusion_eval.py tune`) and are stored, with their provenance, in `app/core/fusion_weights.json`.
 
----
+## 6. PRISM model specifications
 
-## 📱 User Interface (Frontend)
+| Item | Value |
+|---|---|
+| Architecture | Encoder-only Transformer (BERT-style), preset PRISM-S |
+| Layers / hidden / heads / FFN | 4 / 256 / 4 / 1,024 |
+| Max positions / trained sequence length | 512 / 128 |
+| Parameters | 7,468,928 |
+| Tokenizer | SentencePiece Unigram, 16,000 pieces, byte fallback (`prism_kn16k.model`) |
+| Checkpoint used by NEXUS | step 9,000 (`artifacts/prism-s-v1/best.pt`, sha256 `d53df1b0…`) |
+| Validation (masked LM) | loss 4.07 · perplexity 58.3 · masked-token accuracy 33.7% · top-5 49.3% |
 
-NEXUS features a tactile, responsive UI designed around the **"Warm paper, living voice"** design system:
-* **Tactile Paper Canvas**: `#F5F1EA` paper background with procedural grain texture, strict 60/30/10 token discipline, and 1px borders at 8% ink.
-* **The Living Voice (NEXUS Orb)**: Primary interactive control with 4 distinct states (Idle breathing, Typing ripple, Thinking with orbiting stage particles, and Resolved emerald pulse).
-* **Interactive Lab & Playground**: Dedicated live testing playground with real-time stage inspectability and token resolution.
-* **Evaluation Dashboard**: Live benchmark visualization showing CER, WER, accuracy metrics, and latency percentiles.
-* **Batch Transliteration**: Multi-line and tabular transliteration processing with instant export.
-* **Protected-Span Integrity**: Visual `#EFEBE2` badge with lock glyph and verified SHA-256 byte-exact match for URLs, emails, and code snippets.
-* **Full Specification**: See [docs/frontend_design.md](docs/frontend_design.md) and [docs/NEXUS_Frontend_Design_Specification.md](docs/NEXUS_Frontend_Design_Specification.md).
+## 7. Training data and methodology
 
+- **Corpus:** Kannada Wikipedia (2023-11-01 dump) and AI4Bharat Sangraha (verified Kannada, shard 0).
+- **Preparation** (`prism prepare-corpus` in the PRISM project): HTML/boilerplate removal, corruption and script filters, exact and MinHash
+  near-duplicate removal, round-robin interleaving, a **document-level** 98/1/1 split, leakage removal between splits, and a provenance manifest with SHA-256 hashes.
 
----
+| Split | Documents | Paragraphs | Characters |
+|---|---:|---:|---:|
+| Train | 198,754 | 1,860,129 | 476.6 M |
+| Validation | 2,062 | 18,401 | 5.1 M |
+| Test | 2,033 | 17,383 | 4.7 M |
 
-## 🛠️ Technology Stack
+- **Tokenizer** trained on 1,000,000 sampled training paragraphs only.
+- **Transliteration evaluation sets** (`eval/build_transliteration_sets.py`) are English words that real Kannada sentences gloss in brackets;
+  the Kannada spelling is the (silver) label and the surrounding sentence is the context. Train → STAIR lexicon (18,726 pairs);
+  validation → `translit_dev.jsonl` (395); test → `translit_test.jsonl` (455).
 
-| Domain | Tool / Library | Purpose |
-| :--- | :--- | :--- |
-| **Backend Framework** | FastAPI, Uvicorn, WebSockets | Async REST endpoints and keystroke streaming |
-| **Frontend Framework** | React 19, Vite, Tailwind CSS, Lucide | Modern, performant UI with custom design system |
-| **Language** | Python 3.10+ | Core language for development and evaluation |
-| **Text & Unicode** | `unicodedata`, `regex` | Unicode normalization (NFC) & Akshara syllabic token handling |
-| **Data & Storage** | SQLAlchemy, PostgreSQL (Supabase), SQLite | Unified fallback persistence for auth, history, and phrases |
-| **Caching & Streaming**| In-memory LRU, Redis, Kafka | Real-time keystroke caching and quarantine learning queue |
-| **Contextual Model** | PyTorch (CPU), SentencePiece, PRISM | Kannada masked LM for candidate scoring (Engine 2) |
-| **Evaluation Metrics** | `editdistance`, `jiwer`, Custom Levenshtein | Character Error Rate (CER), Word Error Rate (WER), Latency |
-| **Testing** | `unittest`, `pytest`, `httpx` | Automated unit, integration, and live smoke test suites |
-| **Containerization** | Docker, Docker Compose | Reproducible production and local deployment |
+## 8. Training configuration (PRISM)
 
----
+| Setting | Value |
+|---|---|
+| Objective | Masked language modelling, 15% masking |
+| Training tokens | 109,563,450 |
+| Batch | 64 × 2 gradient-accumulation steps, sequence length 128 |
+| Optimizer | AdamW, learning rate 7e-4, 5% warm-up, decay to 10% of peak, weight decay 0.01 |
+| Steps | 9,000 (checkpoint every 500) |
+| Seed | 13 |
+| Hardware | CPU only (Intel i7-1270P laptop) |
 
-## 🚀 Getting Started
+## 9. Evaluation results
 
-### 1. Clone the Repository
+Metrics are computed by `eval/pipeline_eval.py` through the **public `POST /api/v1/transliterate` path** with the real PRISM checkpoint.
+A prediction is correct when the output for the target word equals the reference spelling. The labels are silver (mined from the corpus,
+not expert-verified).
+
+| Metric | Development (395)<br>*used for tuning* | **Held-out test (455)**<br>*evaluated once, after freezing* |
+|---|---:|---:|
+| Top-1 | 76.46% | **76.92%** (95% CI 73.0–80.9%) |
+| Top-3 | 82.03% | **83.30%** |
+| Top-5 | 82.03% | **83.96%** |
+| MRR | 0.790 | **0.801** |
+| Top-1, word in STAIR lexicon | 89.58% | **88.73%** |
+| Top-1, word not in lexicon | 41.12% | **39.45%** |
+| PRISM effect on top-1 (on − off) | +2.03 pts | **+0.00 pts** |
+| Character error rate, PRISM on / off | n/a | **7.56% / 8.17%** |
+| Correct spelling among candidates (ceiling) | 82.0% | 84.4% |
+
+- The test accuracy is consistent with dev, so there is no sign of overfitting from tuning on dev.
+- **PRISM's top-1 gain on dev did not carry over to the test set.** On the test set, PRISM changed 22 outputs. All were wrong both with and without PRISM, but it reduced
+  the character error rate. Details: [`FINAL_HELDOUT_EVALUATION_REPORT.md`](FINAL_HELDOUT_EVALUATION_REPORT.md).
+- Latency (held-out run, CPU, single process): P50 124 ms, P95 464 ms per sentence. Throughput is about 6 requests/s
+  (`artifacts/production_readiness/v1.0/PERFORMANCE_REPORT.md`).
+
+## 10. Technology stack
+
+| Area | Tools |
+|---|---|
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic, WebSockets |
+| NLP / ML | PyTorch (CPU), SentencePiece, NLTK CMUdict, g2p-en, NumPy |
+| Storage / cache | SQLite (accounts, history, phrases), in-process LRU, optional Redis |
+| Frontend | React 19, Vite, Tailwind CSS, Lucide icons |
+| Security | JWT, bcrypt, input-size limits, sanitized errors |
+| Testing | pytest, unittest, httpx TestClient |
+| Deployment | Docker (CPU image, non-root), Docker Compose |
+
+## 11. Installation (Ubuntu / Linux, CPU only)
+
+Requirements: Python 3.10–3.12 (tested 3.12), Node.js with npm, ~2 GB free RAM, ~1 GB disk for the virtual environment, and the
+**PRISM project** next to this repository (`../PRISM`, containing `src/prism`, `artifacts/prism-s-v1/best.pt` and
+`artifacts/tokenizer_v2/prism_kn16k.model`). The production checkpoint and tokenizer are **not** stored in this Git repository.
+
 ```bash
-git clone https://github.com/Bhuvan-esh/Nexus.git
-cd Nexus
+git clone https://github.com/Smohammadnaqeeb/Nexus-PRISM.git Nexus-main
+cd Nexus-main
+python3.12 -m venv .venv
+source .venv/bin/activate
+
+# 1. CPU build of PyTorch first (the default index downloads CUDA wheels)
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
+# 2. Runtime + test dependencies (add  -c requirements.lock.txt  for the exact verified versions)
+pip install -r requirements-dev.txt
+# 3. NLTK data for g2p-en (nltk >= 3.10 requires NLTK_DATA to be set for the download)
+export NLTK_DATA="$PWD/.venv/nltk_data"
+python -m nltk.downloader -d "$NLTK_DATA" averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
+# 4. Point NEXUS at PRISM (default: ../PRISM)
+export PRISM_HOME=../PRISM
+# 5. Check the environment
+python scripts/check_env.py        # prints "environment OK"
 ```
 
-### 2. Set Up a Virtual Environment & Install Dependencies
+Main environment variables: `PRISM_HOME`, `PRISM_CHECKPOINT`, `PRISM_TOKENIZER`, `PRISM_ENABLED` (0 disables PRISM),
+`PRISM_REQUIRED` (1 makes readiness fail without PRISM), `PRISM_THREADS`, `NLTK_DATA`, `SECRET_KEY` (**set it outside local development**).
+For the full list, see `artifacts/production_readiness/v1.0/INSTALLATION.md`.
+
+## 12. Running the backend
+
 ```bash
-# Set up Python virtual environment
-python -m venv venv
-
-# Windows (PowerShell)
-.\venv\Scripts\Activate.ps1
-
-# Linux / macOS
-source venv/bin/activate
-
-# Install dependencies (CPU build of PyTorch first, for PRISM)
-pip install --upgrade pip
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-
-# Optional: pre-download NLTK data used by g2p-en for offline use
-python -m nltk.downloader averaged_perceptron_tagger_eng cmudict
+source .venv/bin/activate
+export PRISM_HOME=../PRISM NLTK_DATA="$PWD/.venv/nltk_data"
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
+- Interactive API docs: http://127.0.0.1:8000/docs
+- Readiness: `curl -s localhost:8000/api/v1/health/ready`
+- Engine status: `curl -s localhost:8000/api/v1/engines`
 
-### 2b. Connect PRISM (Engine 2)
+## 13. Running the frontend
 
-PRISM lives in its own project next to NEXUS (`../PRISM`). NEXUS imports it from `$PRISM_HOME/src` and loads:
-
-| Variable | Default |
-| :--- | :--- |
-| `PRISM_HOME` | `../PRISM` |
-| `PRISM_CHECKPOINT` | `$PRISM_HOME/artifacts/prism-s-v1/best.pt` |
-| `PRISM_TOKENIZER` | `$PRISM_HOME/artifacts/tokenizer_v2/prism_kn16k.model` |
-| `PRISM_ENABLED` | `1` (set `0` to run without PRISM) |
-| `PRISM_THREADS` | `4` |
-
-Check the engines with `curl http://127.0.0.1:8000/api/engines`. See [docs/PRISM_INTEGRATION.md](docs/PRISM_INTEGRATION.md) for the scoring method, fallback behaviour and how to retrain or re-tune.
-
-### 3. Start the FastAPI Backend Server
-```bash
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-API docs available at: `http://127.0.0.1:8000/docs`
-
-### 4. Start the React Frontend
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev          # http://localhost:5173
 ```
-Open your browser at: `http://localhost:5173`
+The frontend calls `http://localhost:8000` by default. To use another backend URL, set `VITE_API_URL` in `frontend/.env.local`.
+The app opens directly, with no login. The chat box accepts Latin-script text only. Send mixed Kannada–English sentences through the API
+(http://127.0.0.1:8000/docs → `POST /api/v1/transliterate`).
 
-### 5. Run the Test Suites
+## 14. API usage
+
+| Method | Path (also available under `/api/...`) | Purpose |
+|---|---|---|
+| POST | `/api/v1/transliterate` | Transliterate one text |
+| POST | `/api/v1/transliterate/batch` | Several texts in one request |
+| WS | `/ws/transliterate`, `/api/v1/transliterate/ws` | Streaming transliteration while typing |
+| GET | `/api/v1/health`, `/api/v1/health/ready` | Liveness / readiness |
+| GET | `/api/v1/engines` | Engine status and fusion weights |
+| GET | `/api/v1/metrics`, `/api/v1/metrics/prometheus` | Service metrics |
+| POST | `/api/v1/feedback` | Submit a correction (goes to quarantine) |
+| — | `/api/v1/auth/*`, `/history`, `/phrases`, `/settings`, `/evaluation/*` | Accounts, history, saved phrases, preferences, legacy benchmark |
+
+Example:
 ```bash
-# Unit, integration and end-to-end tests (pytest disables the real PRISM by
-# default and uses a deterministic fake; tests/test_prism_integration.py uses
-# the real checkpoint and is skipped when it is missing)
-python -m pytest tests --ignore=tests/smoke_test_live.py
+curl -s -X POST localhost:8000/api/v1/transliterate \
+     -H 'Content-Type: application/json' \
+     -d '{"text": "ನಾನು laptop ಮತ್ತು mobile ಖರೀದಿಸಿದೆ"}'
+```
+Response (abridged):
+```json
+{
+  "primary_output": "ನಾನು ಲ್ಯಾಪ್ಟಾಪ್ ಮತ್ತು ಮೊಬೈಲ್ ಖರೀದಿಸಿದೆ",
+  "detected_language": "mixed",
+  "confidence": 0.9997,
+  "confidence_tier": "high",
+  "words": [{"source": "laptop", "kannada": "ಲ್ಯಾಪ್ಟಾಪ್", "sources": ["phonetic", "prism", "stair"],
+             "alternatives": [...], "provenance": {...}}, ...],
+  "engines": {"prism_available": true, ...},
+  "latency_ms": 23.6
+}
+```
+Errors use the format `{"error": {"code": "...", "message": "...", "request_id": "..."}}`. Examples: 413 `input_too_large` (more than 5,000 characters),
+422 `invalid_request`, 503 `busy`, 504 `timeout`.
 
-# unittest runner
-python run_tests.py
+## 15. Project structure
 
-# Run live smoke tests against running server
-python tests/smoke_test_live.py
+```
+Nexus-main/
+├── app/                          FastAPI backend
+│   ├── api/v1/endpoints/         transliterate, stream, health, auth, history, phrases,
+│   │                             feedback, user_settings, evaluation
+│   ├── services/                 shared transliteration service
+│   ├── core/                     config, security, metrics, telemetry, fusion_weights.json
+│   ├── db/                       SQLite access, response cache
+│   ├── pipeline/
+│   │   ├── preprocessor/         normalizer, language_detector
+│   │   ├── extraction/           tokenizer
+│   │   ├── structural_intelligence/
+│   │   │   ├── phonetic/         Engine 1
+│   │   │   ├── attention/        Engine 2 adapter (PRISM)
+│   │   │   └── retrieval/        Engine 3 (STAIR)
+│   │   ├── postprocessor/        fusion, confidence, verification
+│   │   └── orchestrator.py
+│   ├── adaptive_learning/        quarantine → validation → knowledge update
+│   └── main.py
+├── frontend/                     React + Vite + Tailwind single-page app
+├── data/stair/                   STAIR lexicon and Kannada word frequencies
+├── data/evaluation/reviewed_v1/  proposed label corrections (pending expert review)
+├── eval/                         evaluation scripts and dev/test sets
+├── tests/                        automated tests (273)
+├── artifacts/                    readiness reports, held-out results, integrity hashes
+├── demo/                         demo dataset (inputs, outputs, evidence)
+├── deploy/, Dockerfile, docker-compose.yml, scripts/
+├── src/, nexus/, main.py         legacy rule-based pipeline and CLI trace (python main.py "hello")
+└── PRISM/                        old PRISM snapshot (NOT the production model; see FINAL_GIT_SECURITY_AUDIT.md)
 ```
 
-### 6. Run the Evaluations
+## 16. Testing
+
 ```bash
-# Team gold set (94 items) through the full product pipeline
-python eval/run_eval.py --engine nexus
+TESTING=1 REDIS_PORT=1 python -m pytest -q tests/ --ignore=tests/smoke_test_live.py
+# 273 passed, 111 subtests passed (PRISM replaced by a deterministic fake for speed)
 
-# Rebuild dev/test sets and STAIR lexicons from the PRISM corpus (needs ../PRISM/data/processed_v2)
-python eval/build_transliteration_sets.py
+PRISM_ENABLED=1 TESTING=1 REDIS_PORT=1 python -m pytest -q \
+  tests/test_mixed_language.py tests/test_text_preservation.py tests/test_candidate_generation.py   # with the real model
 
-# Tune fusion weights on dev, then report all ablations on test
-python eval/fusion_eval.py tune
-python eval/fusion_eval.py report      # writes eval/results/fusion_report.json
-
-# Latency profiler of the legacy benchmark
-python eval/benchmark.py
+python tests/smoke_test_live.py      # against a running server
 ```
 
----
+Development evaluation: `python eval/pipeline_eval.py --data eval/data/translit_dev.jsonl --out <new dir>`.
+The held-out test was evaluated once with `eval/final_heldout_eval.py`, which refuses to run again.
 
-## 📊 Evaluation & Benchmarking Strategy
+## 17. Docker (optional)
 
-### Core Metrics
-1. **Character Error Rate (CER)**: Normalized Levenshtein distance at character level:
-   $$\text{CER} = \frac{S + D + I}{N}$$
-2. **Word Error Rate (WER)**: Token-level substitution, deletion, and insertion rate.
-3. **Exact Match Accuracy (EMA)**: Proportion of predictions identical to the preferred reference.
-4. **Qualitative Phonetic Accuracy**: Human inspection of pronunciation fidelity on ambiguous samples.
-5. **Latency (Median & p95)**: Inference responsiveness per token and per sentence.
+The local Python/Node workflow above is the primary way to run NEXUS. The CPU image mounts PRISM read-only at runtime:
+```bash
+export PRISM_HOST_DIR=../PRISM SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
+docker compose -f deploy/docker-compose.cpu.yml up --build -d
+```
+The container runs as uid 1001, so the mounted checkpoint must be readable by it (`chmod a+r ../PRISM/artifacts/prism-s-v1/best.pt`).
+Verification status (image built, container healthy, real PRISM loaded): [`DOCKER_VERIFICATION_REPORT.md`](DOCKER_VERIFICATION_REPORT.md).
 
-### Evaluation Test Set Categories
-* Common vocabulary with regular phonetic spelling.
-* Words with silent letters and irregular English orthography (`"knife"`, `"doubt"`).
-* Vowel digraphs and polyphonic consonants (`"ch"`, `"th"`, `"ph"`).
-* Multi-syllable and compound words.
-* Full sentences with punctuation and contractions.
-* Personal, geographical, and organizational proper nouns.
-* Technical and academic vocabulary.
-* Out-of-vocabulary (OOV) and low-confidence test cases.
+## 18. Limitations
 
----
+- The labels are silver (corpus glosses) and have not been checked by a Kannada expert. Some reported “errors” are acceptable variants.
+- Candidate coverage caps top-1 at ~84% on the test set. Vowel-length and ಶ/ಷ variants, non-English foreign names and noisy labels are the main causes.
+- STAIR can prefer a rare or misspelled attested form (e.g. Einstein → ಐನ್ಸೆನ್, hydrogen → ಹೈಡೋಜನ್). Some glosses are translations
+  (hospital → ಆಸ್ಪತ್ರೆ).
+- PRISM's contribution is small. It did not improve held-out top-1, only the character error rate.
+- English heteronyms (*read*, *live*) are not disambiguated by English grammar.
+- CPU-bound: about 6 requests/s per process.
+- Romanised Kannada (“namaskara”) is handled only partially.
 
-## 🔍 Error Taxonomy & Diagnostics
+## 19. Future enhancements
 
-| Error Category | Root Cause | Diagnostic & Mitigation Strategy |
-| :--- | :--- | :--- |
-| **G2P Mismatch** | English spelling incorrectly mapped to phonemes | Review phonetic transcription in pronunciation module |
-| **P2G Mismatch** | Correct phonemes rendered with wrong Kannada glyphs | Audit Kannada orthographic synthesis mapping table |
-| **Syllabification Defect** | Misplaced consonant clusters or missing virama | Inspect conjunct formation and halant (`್`) placement |
-| **Lexicon Divergence** | System overrides preferred conventional spelling | Adjust lexical weight $\beta$ relative to phonetic weight $\alpha$ |
-| **Contextual Error** | Polyphonic word misclassified | Incorporate local bi-gram / n-gram context features |
-| **Unicode Malformation** | Malformed combining character sequence | Enforce NFC normalization via `unicodedata.normalize('NFC', text)` |
+Expert-reviewed gold labels; a neural character-level candidate generator; a larger PRISM trained on a GPU; INT8/ONNX inference;
+heteronym disambiguation; reverse transliteration and other Indic scripts; browser and keyboard integrations.
 
----
+## 20. License and usage
 
-## 📅 Development Roadmap & Milestones
+No open-source licence has been chosen for the NEXUS source code. It is an academic mini project. All rights are reserved by the authors,
+and reuse requires their permission. Data used by NEXUS keeps its own licence:
 
-| Phase | Milestone | Duration | Target Deliverables |
-| :---: | :--- | :---: | :--- |
-| **Phase 1** | Scope & Setup | Week 1 | Repository setup, documentation, development environment |
-| **Phase 2** | Data Audit & Acquisition | Week 2 | Transliteration corpus acquisition, licence review, data inventory |
-| **Phase 3** | Data Preparation | Week 3 | Data cleaning, Unicode validation, train/val/test splits |
-| **Phase 4** | Baseline Development | Week 4 | Simple rule-based G2P mapping, initial CER/WER benchmark |
-| **Phase 5** | Core Modules | Weeks 5–6 | Pronunciation analyzer, candidate generator, ranking engine |
-| **Phase 6** | Integration & Testing | Week 7 | Pipeline assembly, unit tests, edge-case and regression tests |
-| **Phase 7** | Evaluation & Demo | Week 8 | Final evaluation report, held-out benchmarking, Streamlit prototype |
-
----
-
-## 🔮 Future Enhancements (Phase 2)
-
-Following successful validation of the core English-to-Kannada engine, NEXUS may be expanded to support:
-* **Multilingual Input Handling**: Robust handling of code-mixed text and non-English Latin words.
-* **Noisy Text Resolution**: Graceful handling of phonetic typos, SMS lingo, and informal spellings.
-* **Cross-Script Normalization**: Support for reverse transliteration and Romanized Kannada (Kanglish).
-* **Named Entity Recognition (NER)**: Automated entity detection for context-aware name vs. word disambiguation.
-* **Low-Latency REST API**: Containerized microservice deployment for external integrations.
-
----
-
-## 👥 Project Team & Academic Governance
-
-* **Project**: NEXUS
-* **Author / Developer**: J Bhuvanesh, S.Md.Naqeeb, Nitin S
-* **Under the Guidance of**: Dr.Girish L  
-* **Department**: AI & ML, AI & DS  
-* **Date**: October 2026  
-# Nexus-PRISM
-# Nexus-PRISM
+- Kannada Wikipedia text: CC BY-SA 3.0 / GFDL (© Wikipedia contributors). Share-alike applies to redistributed derivatives.
+- AI4Bharat Sangraha: CC BY 4.0 (Khan et al., 2024, *IndicLLMSuite*).
+- Alar Kannada–English dictionary (`data/alar/`): ODbL, © V. Krishna.
+- `data/stair/` files are derived word lists and counts. Keep the attribution in `data/stair/README.md` with any copy.

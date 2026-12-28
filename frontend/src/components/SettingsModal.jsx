@@ -21,6 +21,7 @@ export function SettingsModal({
   authToken,
   onUpdateUser,
   onLogout,
+  authEnabled = true,
   displayPreferences = {
     showPipeline: true,
     showConfidenceFlags: true,
@@ -130,7 +131,16 @@ export function SettingsModal({
           </div>
         )}
 
-        {/* 1. Profile Section */}
+        {/* Local demo mode notice (authentication disabled) */}
+        {!authEnabled && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-paper border border-ink/8 text-xs text-ink/70">
+            <ShieldCheck className="w-4 h-4 text-accent flex-shrink-0" />
+            <span>Local demo mode: no login required. Accounts and Google sign-in are deferred to a future version.</span>
+          </div>
+        )}
+
+        {/* 1. Profile Section (authentication only) */}
+        {authEnabled && (
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div className="flex items-center gap-4 p-3 bg-paper rounded-xl border border-ink/8">
             <div className="w-12 h-12 rounded-full bg-accent text-card font-serif font-bold text-xl flex items-center justify-center shadow-xs">
@@ -193,6 +203,7 @@ export function SettingsModal({
             </button>
           </div>
         </form>
+        )}
 
         {/* 2. Display Toggles (§3.F.5) */}
         <div className="p-3.5 bg-paper rounded-xl border border-ink/8 space-y-3 text-xs">
@@ -274,7 +285,8 @@ export function SettingsModal({
           </div>
         </div>
 
-        {/* 3. System Architecture Card */}
+        {/* 3. System Architecture Card (account storage / e-mail: authentication only) */}
+        {authEnabled && (
         <div className="p-3 bg-code/50 rounded-xl border border-ink/8 space-y-2 text-[11px] font-mono text-ink/70">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 font-semibold text-ink">
@@ -291,8 +303,10 @@ export function SettingsModal({
             <span className="text-protected font-bold">Gmail SMTP (Active)</span>
           </div>
         </div>
+        )}
 
-        {/* 4. Session & Logout Area */}
+        {/* 4. Session & Logout Area (authentication only) */}
+        {authEnabled && (
         <div className="pt-3 border-t border-ink/8 flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-ink block">Session Actions</span>
@@ -310,6 +324,7 @@ export function SettingsModal({
             Log Out
           </button>
         </div>
+        )}
       </div>
     </div>
   );

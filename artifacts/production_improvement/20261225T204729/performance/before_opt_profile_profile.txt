@@ -1,0 +1,43 @@
+         3911193 function calls (3866847 primitive calls) in 47.290 seconds
+
+   Ordered by: cumulative time
+   List reduced from 332 to 35 due to restriction <35>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      359    0.119    0.000   43.920    0.122 /home/s-md-naqeeb/Desktop/PRISM/src/prism/scoring.py:175(_score_rows)
+      359    0.111    0.000   42.592    0.119 /home/s-md-naqeeb/Desktop/PRISM/src/prism/model.py:161(encode)
+22258/3590    0.069    0.000   42.488    0.012 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py:1784(_wrapped_call_impl)
+22258/3590    0.124    0.000   42.476    0.012 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py:1792(_call_impl)
+     1436    0.501    0.000   42.236    0.029 /home/s-md-naqeeb/Desktop/PRISM/src/prism/model.py:62(forward)
+     9334   35.100    0.004   35.100    0.004 {built-in method torch._C._nn.linear}
+     8975    0.027    0.000   34.317    0.004 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/linear.py:130(forward)
+     1436    0.040    0.000   25.016    0.017 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/container.py:254(forward)
+     1436    0.090    0.000   16.030    0.011 /home/s-md-naqeeb/Desktop/PRISM/src/prism/model.py:23(forward)
+     4308    0.027    0.000    8.870    0.002 /home/s-md-naqeeb/Desktop/PRISM/src/prism/model.py:26(split_heads)
+     1436    4.090    0.003    4.090    0.003 {built-in method torch._C._nn.scaled_dot_product_attention}
+     1795    2.355    0.001    2.355    0.001 {built-in method torch._C._nn.gelu}
+     1436    0.005    0.000    2.323    0.002 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py:816(forward)
+      199    0.965    0.005    1.433    0.007 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/structural_intelligence/retrieval/stair_retriever.py:340(stats)
+      359    0.005    0.000    0.916    0.003 /home/s-md-naqeeb/Desktop/PRISM/src/prism/model.py:120(mlm_logits)
+      375    0.008    0.000    0.695    0.002 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/structural_intelligence/coordinator.py:57(candidates)
+      375    0.003    0.000    0.634    0.002 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py:116(analyze)
+      206    0.014    0.000    0.630    0.003 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/structural_intelligence/phonetic/phonetic_engine.py:120(_analyze_cached)
+     3590    0.013    0.000    0.582    0.000 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/normalization.py:227(forward)
+     3590    0.026    0.000    0.564    0.000 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/functional.py:3019(layer_norm)
+     3590    0.526    0.000    0.526    0.000 {built-in method torch.layer_norm}
+  2579437    0.518    0.000    0.518    0.000 {method 'get' of 'dict' objects}
+      750    0.169    0.000    0.472    0.001 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/postprocessor/fusion.py:102(fuse)
+      206    0.002    0.000    0.378    0.002 /home/s-md-naqeeb/Desktop/Nexus-main/src/pronunciation.py:415(pronounce)
+       84    0.002    0.000    0.362    0.004 /home/s-md-naqeeb/Desktop/Nexus-main/src/pronunciation.py:175(_g2p_en_pronunciation)
+       84    0.002    0.000    0.358    0.004 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/g2p_en/g2p.py:149(__call__)
+       84    0.016    0.000    0.315    0.004 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/g2p_en/g2p.py:126(predict)
+     1143    0.198    0.000    0.275    0.000 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/g2p_en/g2p.py:94(grucell)
+      199    0.070    0.000    0.174    0.001 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/extraction/tokenizer.py:74(tokenize_text)
+       84    0.006    0.000    0.154    0.002 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/g2p_en/g2p.py:109(gru)
+      359    0.112    0.000    0.112    0.000 {built-in method torch.log_softmax}
+     6536    0.110    0.000    0.110    0.000 {built-in method torch.tensor}
+     2744    0.005    0.000    0.103    0.000 /home/s-md-naqeeb/Desktop/PRISM/src/prism/scoring.py:135(_encode)
+     3231    0.010    0.000    0.100    0.000 /home/s-md-naqeeb/Desktop/Nexus-main/.venv/lib/python3.12/site-packages/torch/nn/modules/dropout.py:69(forward)
+      206    0.019    0.000    0.099    0.000 /home/s-md-naqeeb/Desktop/Nexus-main/app/pipeline/structural_intelligence/phonetic/indic_romanization.py:206(romanized_candidates)
+
+

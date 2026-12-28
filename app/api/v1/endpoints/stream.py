@@ -3,14 +3,10 @@ import time
 import hashlib
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from starlette.concurrency import run_in_threadpool
-from app.core.constants import LanguageCode
 from app.pipeline.orchestrator import orchestrator
-from app.db.cache import cache
+from app.core.config import settings
 from app.core.telemetry import telemetry
-from app.pipeline.preprocessor.normalizer import KannadaNormalizer
-from app.pipeline.preprocessor.language_detector import LanguageDetector
-from app.pipeline.extraction.tokenizer import AksharaTokenizer
+from app.services import transliteration_service as service
 from app.pipeline.postprocessor.fusion import CandidateFusion
 from app.pipeline.postprocessor.verification import VerificationRouter
 
@@ -32,21 +28,24 @@ def _pipeline_events(text: str, source_lang: Optional[str] = None) -> List[Dict[
         events.append({"type": "stage", "name": name, "label": label, "output": output,
                        "ms": max(1, int((time.perf_counter() - start_time) * 1000))})
 
-    normalized = KannadaNormalizer.normalize(text)
+    normalized, tokens = orchestrator.prepare(text)
     if not normalized:
         return [{"type": "error", "message": "Input is empty after normalization."}]
     stage("validation", "Input Validation & Guardrails", "Input accepted")
     stage("normalization", "Preprocessing & Normalization", normalized)
-    detected, _ = LanguageDetector.detect(normalized)
-    tokens = AksharaTokenizer.tokenize_text(normalized)
     stage("tokenization", "Tokenizer & Protected Spans", [t["value"] for t in tokens if t["type"] != "whitespace"])
+    # Token-level routing (same as the REST path): Kannada words are preserved,
+    # Latin-script words are transliterated even inside Kannada sentences.
+    _, _, profile, route_warnings = orchestrator.route(normalized, tokens, source_lang)
 
-    if detected == LanguageCode.KANNADA:
-        outputs, words, warnings = [t["value"] for t in tokens], [], ["input-already-kannada: preserved unchanged"]
+    if not profile.needs_transliteration and profile.kannada_words:
+        outputs, words, warnings = [t["value"] for t in tokens], [], route_warnings + ["input-already-kannada: preserved unchanged"]
     else:
         outputs, words, warnings = orchestrator.transliterate_tokens(tokens)
+        warnings = route_warnings + warnings
     by_index = {w.index: w for w in words}
-    prism_status = orchestrator.coordinator.prism.status()
+    orchestrator.coordinator.prism.available  # resolve lazily (worker thread)
+    prism_status = orchestrator.coordinator.prism.public_status()  # no paths / exception text
     stage("pronunciation", "Pronunciation Analysis (G2P)", {
         w.source: (w.pronunciation.get("source"), " ".join(w.pronunciation.get("phonemes", [])))
         for w in words
@@ -130,12 +129,36 @@ def _pipeline_events(text: str, source_lang: Optional[str] = None) -> List[Dict[
 ORIGIN_LABELS = {"phonetic": "Phonetic engine", "prism": "PRISM context", "stair": "STAIR retrieval"}
 
 
-async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: Optional[str] = None):
-    """Compute the pipeline (in a worker thread) and stream its events."""
+def _parse_message(raw_msg: str) -> dict:
+    """Decode one WebSocket message: size limit, JSON object required."""
+    if len(raw_msg.encode("utf-8", "surrogatepass")) > settings.MAX_WS_MESSAGE_BYTES:
+        raise service.ServiceError("input_too_large", f"Message exceeds {settings.MAX_WS_MESSAGE_BYTES} bytes.", 413)
     try:
-        events = await run_in_threadpool(_pipeline_events, text, source_lang)
-    except Exception as exc:  # report, never leave the client hanging
-        events = [{"type": "error", "message": f"Transliteration pipeline error: {exc}"}]
+        data = json.loads(raw_msg)
+    except (json.JSONDecodeError, ValueError):
+        raise service.ServiceError("invalid_json", "Message is not valid JSON.", 400)
+    if not isinstance(data, dict):
+        raise service.ServiceError("invalid_input", "Message must be a JSON object with a 'text' field.", 422)
+    return data
+
+
+async def _send_error(websocket: WebSocket, error: service.ServiceError, request_id: str, frontend: bool) -> None:
+    payload = error.payload(request_id)
+    if frontend:
+        payload = {"type": "error", "message": error.message, "code": error.code, "request_id": request_id}
+    else:  # legacy key kept for clients that read "error" as a string
+        payload["error"]["detail"] = error.message
+    await websocket.send_text(json.dumps(payload, ensure_ascii=False))
+
+
+async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: Optional[str] = None):
+    """Compute the pipeline (shared service: validation, bounded concurrency, timeout) and stream its events."""
+    request_id = service.new_request_id()
+    try:
+        events = await service.stream_events(text, source_lang, _pipeline_events, request_id=request_id)
+    except service.ServiceError as error:
+        await _send_error(websocket, error, request_id, frontend=True)
+        return
     for event in events:
         await websocket.send_text(json.dumps(event, ensure_ascii=False))
 
@@ -143,9 +166,8 @@ async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: O
 @router.websocket("/transliterate/ws")
 async def websocket_transliterate_stream(websocket: WebSocket):
     """
-    WebSocket endpoint for transliteration.
-    Returns full response object as first message (for API/test compatibility),
-    and supports continuous streaming queries.
+    WebSocket endpoint returning the same response object as POST /transliterate
+    for every message (same validation, cache and pipeline).
     """
     await websocket.accept()
     try:
@@ -153,52 +175,30 @@ async def websocket_transliterate_stream(websocket: WebSocket):
             raw_msg = await websocket.receive_text()
             if not raw_msg:
                 continue
-
+            request_id = service.new_request_id()
             try:
-                data = json.loads(raw_msg)
-            except json.JSONDecodeError:
-                await websocket.send_text(json.dumps({"error": "Invalid JSON format"}))
+                data = _parse_message(raw_msg)
+                text = data.get("text", "")
+                if isinstance(text, str) and not text:
+                    await websocket.send_text(json.dumps({"primary_output": "", "alternatives": []}))
+                    continue
+                response_data = await service.transliterate(text, data.get("source_language"), "ws", request_id)
+            except service.ServiceError as error:
+                await _send_error(websocket, error, request_id, frontend=False)
                 continue
-
-            text = data.get("text", "")
-            source_lang = data.get("source_language", None)
-            session_id = data.get("session_id", "ws-client")
-
-            if not text:
-                await websocket.send_text(json.dumps({"primary_output": "", "alternatives": []}))
-                continue
-
-            start_t = time.perf_counter()
-            cache_key = cache.make_key(text, source_lang)
-            cached_result = await cache.get(cache_key)
-
-            if cached_result:
-                response_data = cached_result
-                cache_hit = True
-            else:
-                resp = await run_in_threadpool(orchestrator.process, text, source_lang)
-                response_data = resp.model_dump()
-                await cache.set(cache_key, response_data)
-                cache_hit = False
-
-            latency_ms = round((time.perf_counter() - start_t) * 1000, 2)
-            response_data["latency_ms"] = latency_ms
-            response_data["cache_hit"] = cache_hit
-
             telemetry.emit_transliteration_metric(
                 input_text=text,
                 detected_lang=response_data.get("detected_language", "unknown"),
                 confidence=response_data.get("confidence", 0.0),
                 confidence_tier=response_data.get("confidence_tier", "low"),
-                latency_ms=latency_ms,
-                cache_hit=cache_hit,
-                session_id=session_id
+                latency_ms=response_data.get("latency_ms", 0.0),
+                cache_hit=bool(response_data.get("cache_hit")),
+                session_id=data.get("session_id", "ws-client") if isinstance(data.get("session_id"), str) else "ws-client",
             )
-
-            await websocket.send_text(json.dumps(response_data))
-
+            await websocket.send_text(json.dumps(response_data, ensure_ascii=False))
     except WebSocketDisconnect:
         pass
+
 
 @router.websocket("/ws/transliterate")
 async def websocket_frontend_streaming(websocket: WebSocket):
@@ -212,19 +212,16 @@ async def websocket_frontend_streaming(websocket: WebSocket):
             raw_msg = await websocket.receive_text()
             if not raw_msg:
                 continue
-
+            request_id = service.new_request_id()
             try:
-                data = json.loads(raw_msg)
-            except json.JSONDecodeError:
-                await websocket.send_text(json.dumps({"error": "Invalid JSON"}))
+                data = _parse_message(raw_msg)
+            except service.ServiceError as error:
+                await _send_error(websocket, error, request_id, frontend=True)
                 continue
-
-            text = data.get("text", "").strip()
-            if not text:
-                await websocket.send_text(json.dumps({"type": "done", "totalMs": 0}))
+            text = data.get("text", "")
+            if isinstance(text, str) and not text.strip():
+                await websocket.send_text(json.dumps({"type": "done", "final": "", "total_ms": 0, "summary": {}}))
                 continue
-
             await stream_pipeline_events(websocket, text, data.get("source_language"))
-
     except WebSocketDisconnect:
         pass

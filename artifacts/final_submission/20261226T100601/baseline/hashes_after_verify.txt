@@ -1,0 +1,15 @@
+/home/s-md-naqeeb/Desktop/PRISM/artifacts/prism-s-v1/best.pt: OK
+/home/s-md-naqeeb/Desktop/PRISM/artifacts/tokenizer_v2/prism_kn16k.model: OK
+app/core/fusion_weights.json: OK
+eval/data/prism_ranking_dev.jsonl: OK
+eval/data/prism_ranking_test.jsonl: OK
+eval/data/prism_ranking_train.jsonl: OK
+eval/data/translit_dev.jsonl: OK
+eval/data/translit_test.jsonl: OK
+eval/data/translit_test_reviewed.jsonl: OK
+eval/data/translit_train.jsonl: OK
+eval/dataset.json: OK
+data/stair/attested_lexicon.json: OK
+data/stair/kannada_word_frequencies.tsv.gz: OK
+artifacts/production_readiness/v1.0/metrics.json: OK
+artifacts/production_improvement/20261225T204729/final_dev_eval/metrics.json: OK
