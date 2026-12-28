@@ -28,7 +28,7 @@ Date: 2026-12-26. Run: `artifacts/final_heldout/20261226T100717/` (run once; a `
 | MRR | 0.7903 | **0.8013** |
 | In-lexicon top-1 | 89.58% | **88.73%** |
 | Out-of-lexicon top-1 | 41.12% | **39.45%** |
-| PRISM top-1 gain (PRISM on − off) | +2.03 pts (6 corrections, 0 regressions) | **+0.00 pts (0 corrections, 0 regressions)** |
+| PRISM top-1 gain (PRISM on − off) | +2.03 pts (8 corrections, 0 regressions) | **+0.00 pts (0 corrections, 0 regressions)** |
 | CER, PRISM on / off | n/a | **7.56% / 8.17%** |
 
 The overall accuracy carried over from dev to test: there is no sign of overfitting from tuning the fusion weights on dev.

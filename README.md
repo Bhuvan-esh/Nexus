@@ -98,7 +98,7 @@ flowchart TD
 | Engine | Role | Does not |
 |---|---|---|
 | **1. Phonetic** (`structural_intelligence/phonetic/`) | English pronunciation via CMUdict → g2p-en → rules; phoneme-to-akshara mapping (virama clusters, vowel signs, anusvara); an Indian-romanization reading for names; letter-name readings for acronyms. Produces ranked candidates with a phonetic score **P**. | use context or lexicons |
-| **2. PRISM** (adapter `attention/prism_adapter.py`; model in the separate `../PRISM` project) | Scores every pooled candidate inside the Kannada sentence. Left context = words already decided, right context = provisional spellings. The score is the masked pseudo-log-likelihood (each sub-word token of the candidate masked in turn, log-probabilities summed) → context score **X**. | generate candidates or read English |
+| **2. PRISM** (adapter `attention/prism_adapter.py`; model in the separate `../PRISM` project) | Scores the top 7 phonetic candidates plus all STAIR candidates inside the Kannada sentence. Left context = words already decided, right context = provisional spellings. The score is the masked pseudo-log-likelihood (each sub-word token of the candidate masked in turn, log-probabilities summed) → context score **X**. | generate candidates or read English |
 | **3. STAIR** (`retrieval/stair_retriever.py`, data in `data/stair/`) | Team-curated lexicon, spellings attested as `<Kannada> (<English>)` glosses in the corpus **train** split (11,367 English words), and Kannada word frequencies (737,919 types) → lexical score **L** and frequency **F**. | override the strict-phonetic policy for exonyms |
 
 **Fusion** (`app/pipeline/postprocessor/fusion.py`):
@@ -190,7 +190,9 @@ not expert-verified).
 ## 11. Installation (Linux / Windows, CPU only)
 
 Requirements: Python 3.10–3.13 (tested on 3.12 and 3.13), Node.js with npm, ~2 GB free RAM, and ~1 GB disk.
-NEXUS supports both the **in-repo `PRISM/`** model (`PRISM/artifacts/checkpoints/checkpoint-10.pt` + `PRISM/artifacts/tokenizer/prism.model`) and an external sibling **`../PRISM`** directory (`artifacts/prism-s-v1/best.pt` + `artifacts/tokenizer_v2/prism_kn16k.model`). `prism_adapter.py` automatically adapts to both `PrismScorer` signatures.
+For production results, point `PRISM_HOME` at the external **`../PRISM`** project containing `src/prism`, `artifacts/prism-s-v1/best.pt` (step 9,000), and `artifacts/tokenizer_v2/prism_kn16k.model`. The production checkpoint and tokenizer are **not** stored in this Git repository.
+
+> **Warning:** The in-repo `PRISM/artifacts/checkpoints/checkpoint-10.pt` is a smoke-test model (10 steps, 500 synthetic lines, 300-piece vocabulary). **It does not reproduce the reported results.**
 
 ### Linux / macOS
 ```bash
@@ -206,10 +208,10 @@ pip install -r requirements-dev.txt
 # 3. NLTK data for g2p-en
 export NLTK_DATA="$PWD/.venv/nltk_data"
 python -m nltk.downloader -d "$NLTK_DATA" averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
-# 4. Point NEXUS at the in-repo PRISM model (or ../PRISM if using external prism-s-v1)
-export PRISM_HOME="$PWD/PRISM"
-export PRISM_CHECKPOINT="$PRISM_HOME/artifacts/checkpoints/checkpoint-10.pt"
-export PRISM_TOKENIZER="$PRISM_HOME/artifacts/tokenizer/prism.model"
+# 4. Point NEXUS at the production PRISM directory (../PRISM)
+export PRISM_HOME=../PRISM
+# (Smoke-test fallback only — does not reproduce reported results:
+#  export PRISM_HOME="$PWD/PRISM" PRISM_CHECKPOINT="$PWD/PRISM/artifacts/checkpoints/checkpoint-10.pt" PRISM_TOKENIZER="$PWD/PRISM/artifacts/tokenizer/prism.model")
 # 5. Check the environment
 python scripts/check_env.py        # prints "environment OK"
 ```
@@ -227,10 +229,10 @@ pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
 pip install -r requirements-dev.txt
 # 3. NLTK data for g2p-en
 python -m nltk.downloader averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
-# 4. Point NEXUS at the in-repo PRISM model
-$env:PRISM_HOME = "$PWD\PRISM"
-$env:PRISM_CHECKPOINT = "$PWD\PRISM\artifacts\checkpoints\checkpoint-10.pt"
-$env:PRISM_TOKENIZER = "$PWD\PRISM\artifacts\tokenizer\prism.model"
+# 4. Point NEXUS at the production PRISM directory (..\PRISM)
+$env:PRISM_HOME = "..\PRISM"
+# (Smoke-test fallback only — does not reproduce reported results:
+#  $env:PRISM_HOME = "$PWD\PRISM"; $env:PRISM_CHECKPOINT = "$PWD\PRISM\artifacts\checkpoints\checkpoint-10.pt"; $env:PRISM_TOKENIZER = "$PWD\PRISM\artifacts\tokenizer\prism.model")
 # 5. Check the environment
 python scripts/check_env.py        # prints "environment OK"
 ```
@@ -241,20 +243,18 @@ For the full list, see `artifacts/production_readiness/v1.0/INSTALLATION.md`.
 
 ## 12. Running the backend
 
+> **Warning:** `checkpoint-10.pt` is a smoke-test model. It does not reproduce the reported results. Use `PRISM_HOME=../PRISM` (`best.pt` + `prism_kn16k.model`) for production accuracy.
+
 **Linux / macOS:**
 ```bash
 source .venv/bin/activate
-export PRISM_HOME="$PWD/PRISM"
-export PRISM_CHECKPOINT="$PRISM_HOME/artifacts/checkpoints/checkpoint-10.pt"
-export PRISM_TOKENIZER="$PRISM_HOME/artifacts/tokenizer/prism.model"
+export PRISM_HOME=../PRISM NLTK_DATA="$PWD/.venv/nltk_data"
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 **Windows (PowerShell):**
 ```powershell
-$env:PRISM_HOME = "$PWD\PRISM"
-$env:PRISM_CHECKPOINT = "$PWD\PRISM\artifacts\checkpoints\checkpoint-10.pt"
-$env:PRISM_TOKENIZER = "$PWD\PRISM\artifacts\tokenizer\prism.model"
+$env:PRISM_HOME = "..\PRISM"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 - Interactive API docs: http://127.0.0.1:8000/docs
@@ -344,7 +344,7 @@ Nexus-main/
 ├── deploy/, Dockerfile, docker-compose.yml, scripts/
 ├── docs/                         architecture docs and presentation
 ├── src/, nexus/, main.py         legacy rule-based pipeline and CLI trace (python main.py "hello")
-└── PRISM/                        in-repo PRISM package, checkpoints (`checkpoint-10.pt`), and tokenizer (`prism.model`)
+└── PRISM/                        old PRISM smoke-test snapshot (NOT the production model; see FINAL_GIT_SECURITY_AUDIT.md)
 ```
 
 ## 16. Testing

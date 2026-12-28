@@ -132,7 +132,7 @@ With masked pseudo-log-likelihood. The candidate is placed in the Kannada senten
 the model's log-probabilities of the true tokens are summed. A higher sum means the spelling looks more natural in that context.
 
 **Q: Did PRISM actually help?**
-On dev: +2.03 points top-1, with 6 corrections and 0 regressions (McNemar p = 0.031). On the held-out test: 0 change in top-1 and 0 regressions, but a lower CER
+On dev: +2.03 points top-1, with 8 corrections and 0 regressions (McNemar p = 0.008). On the held-out test: 0 change in top-1 and 0 regressions, but a lower CER
 (8.17% → 7.56%), and 14 of the 22 outputs it changed moved closer to the reference. So PRISM helps with near-misses, but its exact-match gain did not
 carry over to the test set. Its weight is small (γ = 0.05) because STAIR evidence is stronger when it exists.
 
