@@ -10,7 +10,10 @@ request text is never stored.
 from __future__ import annotations
 
 import os
-import resource
+try:
+    import resource
+except ImportError:  # Windows has no standard-library resource module
+    resource = None  # type: ignore[assignment]
 import threading
 import time
 from collections import defaultdict, deque
@@ -36,7 +39,8 @@ def _proc_status() -> Dict[str, float]:
                     key, value = line.split(":")
                     out[key.lower() + "_mb"] = round(int(value.split()[0]) / 1024, 1)
     except OSError:  # non-Linux: fall back to peak RSS from getrusage
-        out["vmhwm_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+        if resource is not None:
+            out["vmhwm_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
     return out
 
 

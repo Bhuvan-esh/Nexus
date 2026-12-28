@@ -28,6 +28,7 @@ Configuration (environment variables):
 from __future__ import annotations
 
 import hashlib
+import inspect
 import logging
 import os
 import sys
@@ -223,7 +224,8 @@ class PrismAdapter:
             "scoring_method": f"masked_pll[{self.config.pll_variant}]/{self.config.normalization}",
         }
         if available:
-            status["model"] = self._scorer.identity.as_dict()
+            identity = getattr(self._scorer, "identity", None)
+            status["model"] = identity.as_dict() if identity is not None and hasattr(identity, "as_dict") else {}
             status["load_seconds"] = self.load_seconds
             status["module"] = self.module_origin
         else:
@@ -259,31 +261,51 @@ class PrismAdapter:
             return self._attach(cached, candidates, metadata)
         started = time.perf_counter()
         try:
-            ranked = self._scorer.score_candidates(
-                left_context=left_context,
-                right_context=right_context,
-                candidates=list(candidates),
-                pll_variant=self.config.pll_variant,
-                normalization=self.config.normalization,
-            )
+            params = inspect.signature(self._scorer.score_candidates).parameters
+            if "left_context" in params:
+                ranked = self._scorer.score_candidates(
+                    left_context=left_context,
+                    right_context=right_context,
+                    candidates=list(candidates),
+                    pll_variant=self.config.pll_variant,
+                    normalization=self.config.normalization,
+                )
+            else:
+                ranked = self._scorer.score_candidates(
+                    context=left_context,
+                    candidates=list(candidates),
+                )
         except Exception as error:
             self._last_runtime_error = f"scoring failed: {type(error).__name__}"
             _record_inference(failed=True)
             logger.warning("PRISM scoring failed, falling back: %s", type(error).__name__)
             return None
         _record_inference(seconds=time.perf_counter() - started)
+        first_index: dict[str, int] = {}
+        for idx, cand in enumerate(candidates):
+            first_index.setdefault(cand, idx)
         results: list[PrismCandidateScore] = []
         for item in ranked:
+            cand_str = str(item["candidate"])
+            score_val = item.get("score")
+            if score_val is None:
+                score_val = item.get("raw_score") if self.config.normalization == "sum" else item.get("normalized_score")
+            token_count = item.get("token_count")
+            if token_count is None:
+                token_count = max(0, int(item.get("candidate_token_end", 0)) - int(item.get("candidate_token_start", 0)))
+            input_idx = item.get("input_index")
+            if input_idx is None:
+                input_idx = first_index.get(cand_str)
             results.append(
                 PrismCandidateScore(
-                    candidate=str(item["candidate"]),
-                    score=item.get("score"),
+                    candidate=cand_str,
+                    score=score_val,
                     rank=int(item["rank"]),
-                    valid=bool(item["valid"]),
-                    token_count=int(item.get("token_count", 0)),
+                    valid=bool(item.get("valid", True)),
+                    token_count=int(token_count),
                     scoring_method=str(item["scoring_method"]),
                     warnings=list(item.get("warnings", [])),
-                    metadata={"input_index": item.get("input_index"), "duplicates": item.get("duplicate_input_indices", [])},
+                    metadata={"input_index": input_idx, "duplicates": item.get("duplicate_input_indices", [])},
                 )
             )
         self._cache[key] = results

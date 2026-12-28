@@ -16,6 +16,29 @@ trained from scratch (PRISM). It is served by a FastAPI backend (REST + WebSocke
 
 ---
 
+## 0. The Story Behind NEXUS (From Idea to Production)
+
+NEXUS started from a simple everyday problem: when writing or reading technical content in Kannada, English words like *Computer*, *laptop*, *algorithm*, or *Googleನಲ್ಲಿ* appear right in the middle of Kannada sentences. Standard translation tools replace those words with dictionary meanings instead of how they sound, while naive phonetic scripts break URLs, numbers, emails, and Kannada case suffixes. We wanted a system that behaves the way a bilingual Kannada writer actually thinks—preserving every non-Latin span byte-for-byte while rendering English pronunciation naturally in Kannada script.
+
+### How the System Evolved (A to Z)
+
+1. **Starting with Sound (Engine 1 — Phonetic):**
+   We began with English grapheme-to-phoneme conversion (CMUdict → `g2p-en` → deterministic rules) mapped to Kannada aksharas. We quickly hit two real-world gaps: Indian names (*Bhuvanesh*, *Rahul*) failed under American English pronunciation rules, and acronyms (*DNA*, *ISRO*) were read as garbled syllables instead of letters. Adding an Indian-romanization reader, spelling-informed vowel restoration, and letter-name acronym expansion brought our baseline to **26.58% Top-1** on the development set.
+
+2. **Learning from Real Kannada Writers (Engine 3 — STAIR):**
+   Phonetic rules alone cannot capture established loanword conventions in Kannada prose. Instead of hardcoding thousands of exceptions, we mined `<Kannada> (<English>)` parenthetical glosses from real Kannada text—extracting **11,367** attested English word types and **737,919** Kannada word frequencies. Combining this 3-tier retrieval (`verified`, `attested`, `exonym`) with phonetic scoring jumped dev Top-1 from **26.58% to 74.43%**.
+
+3. **Training Our Own Kannada Language Model from Scratch (Engine 2 — PRISM):**
+   When multiple spellings sound plausible (like *Mendel* → ಮೆಂಡಲ್ vs. ಮೆಂಡೆಲ್), only sentence context can decide. Rather than pulling in a heavy multilingual Transformer, we cleaned and deduplicated Kannada Wikipedia and AI4Bharat Sangraha (**198,754** training documents, **109.56M** tokens), trained a 16k SentencePiece Unigram tokenizer, and pre-trained **PRISM-S** (a 7.47M-parameter BERT-style masked language model) from scratch on a laptop CPU. Scoring pooled candidates in a two-pass left-to-right context via masked pseudo-log-likelihood lifted dev Top-1 to **76.46%** (+2.03 points).
+
+4. **Phonetic-Gated Fusion, ZWNJ & Production Hardening:**
+   Early fusion experiments showed a subtle trap: a high-frequency or fluent Kannada word could outscore a valid transliteration if it sounded nothing like the English word. We solved this with **phonetic-gated fusion** (`Score(k) = α·P + β·L + δ·(F·P) + γ·(X·P)`), multiplying frequency and PRISM scores by phonetic plausibility `P`. We also added a `U+200C` (ZWNJ) guard so English stems ending in virama don't fuse into wrong conjuncts before Kannada suffixes (*Rahulನ* → ರಾಹುಲ್‌ನ), built a **64 MB byte-budgeted LRU cache**, added bounded concurrency (`4` active + `32` queued, fast `503`), exposed multi-page **PDF transliteration** (`POST /api/v1/transliterate/pdf`), ensured cross-platform Linux/Windows support (`metrics.py` + `prism_adapter.py`), and wrapped everything in a React + Vite interface.
+
+5. **Honest Held-Out Evaluation & Research Paper:**
+   To avoid tuning bias, we froze all weights, lexicons, and SHA-256 hashes and ran a single-shot evaluation on **455** unseen held-out sentences through the live API: **76.92% Top-1**, **83.30% Top-3**, **0.8013 MRR**, and **7.56% CER** with **100%** non-Latin span preservation. We also report our negative findings transparently: PRISM's +2.03 pp dev Top-1 gain did not repeat on the held-out test set (+0.00 pp Top-1), though it lowered Character Error Rate from **8.17% to 7.56%** by moving near-misses closer to the reference. The complete system, equations, and benchmarks are documented in [`docs/paper/NEXUS_IEEE_Research_Paper_2026.pdf`](docs/paper/NEXUS_IEEE_Research_Paper_2026.pdf).
+
+---
+
 ## 1. Problem statement
 
 English spelling is irregular (silent letters, digraphs such as *sh/ph/th*, vowels that change with context, names with no fixed rules),
@@ -39,7 +62,7 @@ leave URLs, numbers, punctuation and spacing untouched, and report how confident
   (whitespace, newlines, punctuation, numbers, URLs, e-mails, emoji, Kannada text).
 - Indian-romanization reader for names (Bhuvanesh → ಭುವನೇಶ್) and acronym reading (DNA → ಡಿಎನ್ಎ).
 - Confidence tiers (high / medium / low) with ranked alternatives.
-- REST (single and batch) and WebSocket streaming APIs; liveness/readiness probes; JSON and Prometheus metrics (no user text is logged).
+- REST (single, batch, and PDF upload) and WebSocket streaming APIs; liveness/readiness probes; JSON and Prometheus metrics (no user text is logged).
 - Bounded concurrency (fast `503 busy` on overload), request timeouts, sanitized error responses.
 - Response cache keyed by a pipeline fingerprint (model, tokenizer, weights, lexicon).
 - User feedback goes to a quarantine buffer and a 3-gate validation before any lexicon update.
@@ -167,27 +190,50 @@ not expert-verified).
 | Testing | pytest, unittest, httpx TestClient |
 | Deployment | Docker (CPU image, non-root), Docker Compose |
 
-## 11. Installation (Ubuntu / Linux, CPU only)
+## 11. Installation (Linux / Windows, CPU only)
 
-Requirements: Python 3.10–3.12 (tested 3.12), Node.js with npm, ~2 GB free RAM, ~1 GB disk for the virtual environment, and the
-**PRISM project** next to this repository (`../PRISM`, containing `src/prism`, `artifacts/prism-s-v1/best.pt` and
-`artifacts/tokenizer_v2/prism_kn16k.model`). The production checkpoint and tokenizer are **not** stored in this Git repository.
+Requirements: Python 3.10–3.13 (tested on 3.12 and 3.13), Node.js with npm, ~2 GB free RAM, and ~1 GB disk.
+NEXUS supports both the **in-repo `PRISM/`** model (`PRISM/artifacts/checkpoints/checkpoint-10.pt` + `PRISM/artifacts/tokenizer/prism.model`) and an external sibling **`../PRISM`** directory (`artifacts/prism-s-v1/best.pt` + `artifacts/tokenizer_v2/prism_kn16k.model`). `prism_adapter.py` automatically adapts to both `PrismScorer` signatures.
 
+### Linux / macOS
 ```bash
-git clone https://github.com/Smohammadnaqeeb/Nexus-PRISM.git Nexus-main
-cd Nexus-main
-python3.12 -m venv .venv
+git clone https://github.com/Bhuvan-esh/Nexus.git
+cd Nexus
+python3 -m venv .venv
 source .venv/bin/activate
 
 # 1. CPU build of PyTorch first (the default index downloads CUDA wheels)
 pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
-# 2. Runtime + test dependencies (add  -c requirements.lock.txt  for the exact verified versions)
+# 2. Runtime + test dependencies
 pip install -r requirements-dev.txt
-# 3. NLTK data for g2p-en (nltk >= 3.10 requires NLTK_DATA to be set for the download)
+# 3. NLTK data for g2p-en
 export NLTK_DATA="$PWD/.venv/nltk_data"
 python -m nltk.downloader -d "$NLTK_DATA" averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
-# 4. Point NEXUS at PRISM (default: ../PRISM)
-export PRISM_HOME=../PRISM
+# 4. Point NEXUS at the in-repo PRISM model (or ../PRISM if using external prism-s-v1)
+export PRISM_HOME="$PWD/PRISM"
+export PRISM_CHECKPOINT="$PRISM_HOME/artifacts/checkpoints/checkpoint-10.pt"
+export PRISM_TOKENIZER="$PRISM_HOME/artifacts/tokenizer/prism.model"
+# 5. Check the environment
+python scripts/check_env.py        # prints "environment OK"
+```
+
+### Windows (PowerShell)
+```powershell
+git clone https://github.com/Bhuvan-esh/Nexus.git
+cd Nexus
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 1. CPU build of PyTorch first
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<3"
+# 2. Runtime + test dependencies
+pip install -r requirements-dev.txt
+# 3. NLTK data for g2p-en
+python -m nltk.downloader averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
+# 4. Point NEXUS at the in-repo PRISM model
+$env:PRISM_HOME = "$PWD\PRISM"
+$env:PRISM_CHECKPOINT = "$PWD\PRISM\artifacts\checkpoints\checkpoint-10.pt"
+$env:PRISM_TOKENIZER = "$PWD\PRISM\artifacts\tokenizer\prism.model"
 # 5. Check the environment
 python scripts/check_env.py        # prints "environment OK"
 ```
@@ -198,10 +244,21 @@ For the full list, see `artifacts/production_readiness/v1.0/INSTALLATION.md`.
 
 ## 12. Running the backend
 
+**Linux / macOS:**
 ```bash
 source .venv/bin/activate
-export PRISM_HOME=../PRISM NLTK_DATA="$PWD/.venv/nltk_data"
+export PRISM_HOME="$PWD/PRISM"
+export PRISM_CHECKPOINT="$PRISM_HOME/artifacts/checkpoints/checkpoint-10.pt"
+export PRISM_TOKENIZER="$PRISM_HOME/artifacts/tokenizer/prism.model"
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+**Windows (PowerShell):**
+```powershell
+$env:PRISM_HOME = "$PWD\PRISM"
+$env:PRISM_CHECKPOINT = "$PWD\PRISM\artifacts\checkpoints\checkpoint-10.pt"
+$env:PRISM_TOKENIZER = "$PWD\PRISM\artifacts\tokenizer\prism.model"
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 - Interactive API docs: http://127.0.0.1:8000/docs
 - Readiness: `curl -s localhost:8000/api/v1/health/ready`
@@ -224,6 +281,7 @@ The app opens directly, with no login. The chat box accepts Latin-script text on
 |---|---|---|
 | POST | `/api/v1/transliterate` | Transliterate one text |
 | POST | `/api/v1/transliterate/batch` | Several texts in one request |
+| POST | `/api/v1/transliterate/pdf` | Extract and transliterate a multi-page PDF |
 | WS | `/ws/transliterate`, `/api/v1/transliterate/ws` | Streaming transliteration while typing |
 | GET | `/api/v1/health`, `/api/v1/health/ready` | Liveness / readiness |
 | GET | `/api/v1/engines` | Engine status and fusion weights |
@@ -250,6 +308,11 @@ Response (abridged):
   "latency_ms": 23.6
 }
 ```
+Example (PDF upload):
+```bash
+curl -s -F "file=@sample_nexus_test.pdf" localhost:8000/api/v1/transliterate/pdf
+```
+
 Errors use the format `{"error": {"code": "...", "message": "...", "request_id": "..."}}`. Examples: 413 `input_too_large` (more than 5,000 characters),
 422 `invalid_request`, 503 `busy`, 504 `timeout`.
 
@@ -282,8 +345,9 @@ Nexus-main/
 ├── artifacts/                    readiness reports, held-out results, integrity hashes
 ├── demo/                         demo dataset (inputs, outputs, evidence)
 ├── deploy/, Dockerfile, docker-compose.yml, scripts/
+├── docs/                         architecture docs, presentation, and IEEE paper (`docs/paper/`)
 ├── src/, nexus/, main.py         legacy rule-based pipeline and CLI trace (python main.py "hello")
-└── PRISM/                        old PRISM snapshot (NOT the production model; see FINAL_GIT_SECURITY_AUDIT.md)
+└── PRISM/                        in-repo PRISM package, checkpoints (`checkpoint-10.pt`), and tokenizer (`prism.model`)
 ```
 
 ## 16. Testing
