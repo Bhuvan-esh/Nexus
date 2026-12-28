@@ -35,7 +35,7 @@ NEXUS started from a simple everyday problem: when writing or reading technical 
    Early fusion experiments showed a subtle trap: a high-frequency or fluent Kannada word could outscore a valid transliteration if it sounded nothing like the English word. We solved this with **phonetic-gated fusion** (`Score(k) = α·P + β·L + δ·(F·P) + γ·(X·P)`), multiplying frequency and PRISM scores by phonetic plausibility `P`. We also added a `U+200C` (ZWNJ) guard so English stems ending in virama don't fuse into wrong conjuncts before Kannada suffixes (*Rahulನ* → ರಾಹುಲ್‌ನ), built a **64 MB byte-budgeted LRU cache**, added bounded concurrency (`4` active + `32` queued, fast `503`), exposed multi-page **PDF transliteration** (`POST /api/v1/transliterate/pdf`), ensured cross-platform Linux/Windows support (`metrics.py` + `prism_adapter.py`), and wrapped everything in a React + Vite interface.
 
 5. **Honest Held-Out Evaluation & Research Paper:**
-   To avoid tuning bias, we froze all weights, lexicons, and SHA-256 hashes and ran a single-shot evaluation on **455** unseen held-out sentences through the live API: **76.92% Top-1**, **83.30% Top-3**, **0.8013 MRR**, and **7.56% CER** with **100%** non-Latin span preservation. We also report our negative findings transparently: PRISM's +2.03 pp dev Top-1 gain did not repeat on the held-out test set (+0.00 pp Top-1), though it lowered Character Error Rate from **8.17% to 7.56%** by moving near-misses closer to the reference. The complete system, equations, and benchmarks are documented in [`docs/paper/NEXUS_IEEE_Research_Paper_2026.pdf`](docs/paper/NEXUS_IEEE_Research_Paper_2026.pdf).
+   To avoid tuning bias, we froze all weights, lexicons, and SHA-256 hashes and ran a single-shot evaluation on **455** unseen held-out sentences through the live API: **76.92% Top-1**, **83.30% Top-3**, **0.8013 MRR**, and **7.56% CER** with **100%** non-Latin span preservation. We also report our negative findings transparently: PRISM's +2.03 pp dev Top-1 gain did not repeat on the held-out test set (+0.00 pp Top-1), though it lowered Character Error Rate from **8.17% to 7.56%** by moving near-misses closer to the reference. The complete system, equations, and benchmarks are documented in our IEEE technical paper (currently being finalized).
 
 ---
 
@@ -345,7 +345,7 @@ Nexus-main/
 ├── artifacts/                    readiness reports, held-out results, integrity hashes
 ├── demo/                         demo dataset (inputs, outputs, evidence)
 ├── deploy/, Dockerfile, docker-compose.yml, scripts/
-├── docs/                         architecture docs, presentation, and IEEE paper (`docs/paper/`)
+├── docs/                         architecture docs and presentation
 ├── src/, nexus/, main.py         legacy rule-based pipeline and CLI trace (python main.py "hello")
 └── PRISM/                        in-repo PRISM package, checkpoints (`checkpoint-10.pt`), and tokenizer (`prism.model`)
 ```
