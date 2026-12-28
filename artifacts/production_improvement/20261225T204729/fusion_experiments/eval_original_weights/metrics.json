@@ -1,0 +1,82 @@
+{
+  "data": "eval/data/translit_dev.jsonl",
+  "examples": 395,
+  "weights": {
+    "alpha_phonetic": 0.0,
+    "beta_stair": 0.8,
+    "gamma_prism": 0.05,
+    "delta_frequency": 0.15,
+    "prism_temperature": 2.0,
+    "stair_only_phonetic_factor": 0.0,
+    "confidence_temperature": 0.075,
+    "gate_by_phonetic": true
+  },
+  "weights_file": "app/core/fusion_weights.json (production default)",
+  "prism": {
+    "checkpoint": "/home/s-md-naqeeb/Desktop/PRISM/artifacts/prism-s-v1/best.pt",
+    "checkpoint_step": 9000,
+    "tokenizer": "/home/s-md-naqeeb/Desktop/PRISM/artifacts/tokenizer_v2/prism_kn16k.model",
+    "tokenizer_sha256": "2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56",
+    "parameters": 7468928,
+    "trained_sequence_length": 128
+  },
+  "prism_available": true,
+  "A_per_word_prism": {
+    "top1": 0.7646,
+    "top3": 0.8203,
+    "top5": 0.8203,
+    "mrr": 0.7903,
+    "top1_in_lexicon": 0.8958,
+    "top1_out_of_lexicon": 0.4112,
+    "macro_top1": 0.6535
+  },
+  "A_per_word_no_prism": {
+    "top1": 0.7443,
+    "top3": 0.8076,
+    "top5": 0.8177,
+    "mrr": 0.7771,
+    "top1_in_lexicon": 0.8889,
+    "top1_out_of_lexicon": 0.3551,
+    "macro_top1": 0.622
+  },
+  "B_sentence_level": {
+    "top1": 0.7646,
+    "top1_in_lexicon": 0.8958,
+    "top1_out_of_lexicon": 0.4112
+  },
+  "C_complete_production": {
+    "top1": 0.7646,
+    "top1_in_lexicon": 0.8958,
+    "top1_out_of_lexicon": 0.4112,
+    "http_200": 395,
+    "detected_language": {
+      "kn-Latn": 1,
+      "mixed": 394
+    }
+  },
+  "consistency": {
+    "A_equals_C_top1": 395,
+    "B_equals_C": 395,
+    "sentence_invariants_ok": 395
+  },
+  "coverage": {
+    "gold_in_pool": 0.8203,
+    "gold_in_phonetic": 0.6278,
+    "gold_in_phonetic_top7": 0.5873,
+    "gold_in_stair": 0.6734,
+    "mean_pool_size": 10.38
+  },
+  "prism_contribution": {
+    "corrections": 8,
+    "regressions": 0,
+    "top1_changed": 35
+  },
+  "runtime": {
+    "prism_load_seconds": 0.87,
+    "total_seconds": 74.2,
+    "api_latency_ms_mean": 184.9,
+    "api_latency_ms_p50": 128.8,
+    "api_latency_ms_p95": 436.5,
+    "peak_rss_mb": 1054.7
+  }
+}

@@ -6,9 +6,10 @@ const DEFAULT_STAGES = [
   { name: "normalization", label: "2. Preprocessing & Normalization", desc: "Whitespace stripping & casing preservation" },
   { name: "tokenization", label: "3. Tokenizer & Protected Spans", desc: "Word, punctuation & protected span isolation" },
   { name: "pronunciation", label: "4. Pronunciation Analysis (G2P)", desc: "CMU Pronouncing Dictionary & phonetic synthesis" },
-  { name: "candidate_generation", label: "5. Candidate Generation", desc: "Dictionary lookup + phonetic candidate synthesis" },
-  { name: "candidate_selection", label: "6. Candidate Selection", desc: "Weighted scoring (Score = α·P + β·L + γ·X)" },
-  { name: "postprocessing", label: "7. Post-Processing & Unicode NFC", desc: "Unicode normalization & virama / vowel-modifier rules" },
+  { name: "candidate_generation", label: "5. Candidate Generation", desc: "Phonetic engine candidates + STAIR verified/attested spellings" },
+  { name: "contextual_scoring", label: "6. PRISM Contextual Scoring", desc: "Kannada masked LM scores each candidate in sentence context" },
+  { name: "candidate_selection", label: "7. Candidate Fusion", desc: "Score = α·P + β·L + δ·F·P + γ·X·P (weights tuned on dev data)" },
+  { name: "postprocessing", label: "8. Post-Processing & Unicode NFC", desc: "Unicode normalization & virama / vowel-modifier rules" },
 ];
 
 export function PipelineSheet({ message, isOpen, onClose }) {

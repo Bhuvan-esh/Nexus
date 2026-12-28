@@ -211,10 +211,10 @@ export function FeaturesPanel({
           <div className="space-y-4 animate-fade-in">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-mono uppercase tracking-wider text-ink/50 font-bold">
-                7-Stage Pipeline Trace
+                8-Stage Pipeline Trace
               </span>
               <span className="text-[10px] font-mono text-protected bg-protected/10 px-2 py-0.5 rounded-full border border-protected/20 font-semibold">
-                {completedCount}/7 Verified
+                {completedCount}/8 Verified
               </span>
             </div>
 
@@ -232,7 +232,7 @@ export function FeaturesPanel({
 
             {!activeProofMsg ? (
               <div className="p-8 text-center bg-paper/60 rounded-card border border-ink/6 text-xs text-ink/50">
-                Send a transliteration in the studio to view its real-time 7-stage proof trace here.
+                Send a transliteration in the studio to view its real-time 8-stage proof trace here.
               </div>
             ) : (
               <div className="space-y-2">
@@ -241,9 +241,10 @@ export function FeaturesPanel({
                   { name: "normalization", label: "2. Normalization" },
                   { name: "tokenization", label: "3. Tokenizer & Spans" },
                   { name: "pronunciation", label: "4. G2P Analysis" },
-                  { name: "candidate_generation", label: "5. Candidate Synthesis" },
-                  { name: "candidate_selection", label: "6. Candidate Selection" },
-                  { name: "postprocessing", label: "7. Unicode NFC Normalization" },
+                  { name: "candidate_generation", label: "5. Phonetic + STAIR Candidates" },
+                  { name: "contextual_scoring", label: "6. PRISM Contextual Scoring" },
+                  { name: "candidate_selection", label: "7. Candidate Fusion" },
+                  { name: "postprocessing", label: "8. Unicode NFC Normalization" },
                 ].map((s, idx) => {
                   const matched = stages.find((st) => st.name === s.name);
                   const isDone = Boolean(matched);

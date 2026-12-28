@@ -1,0 +1,4 @@
+[WARN] optional:psycopg2: not installed (optional)
+[WARN] optional:aiokafka: not installed (optional)
+[OK  ] prism:import: prism.scoring imports
+environment OK

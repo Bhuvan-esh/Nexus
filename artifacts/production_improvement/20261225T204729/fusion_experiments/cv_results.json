@@ -1,0 +1,299 @@
+{
+  "decision_rule": "adopt iff nested-CV macro gain >= 0.01, bootstrap 95% CI lower bound > 0, micro top-1 not lower",
+  "current_weights_full_dev": {
+    "top1": 0.7646,
+    "macro_top1": 0.6535,
+    "top1_in_lexicon": 0.8958,
+    "top1_out_of_lexicon": 0.4112,
+    "mrr": 0.7903
+  },
+  "current_weights_no_prism_full_dev": {
+    "top1": 0.7443,
+    "macro_top1": 0.622,
+    "top1_in_lexicon": 0.8889,
+    "top1_out_of_lexicon": 0.3551,
+    "mrr": 0.7771
+  },
+  "nested_cv_tuned": {
+    "per_seed": {
+      "seed0": {
+        "top1": 0.7519,
+        "macro_top1": 0.639,
+        "top1_in_lexicon": 0.8854,
+        "top1_out_of_lexicon": 0.3925,
+        "mrr": 0.7831
+      },
+      "seed1": {
+        "top1": 0.7494,
+        "macro_top1": 0.6431,
+        "top1_in_lexicon": 0.875,
+        "top1_out_of_lexicon": 0.4112,
+        "mrr": 0.7823
+      },
+      "seed2": {
+        "top1": 0.7544,
+        "macro_top1": 0.6407,
+        "top1_in_lexicon": 0.8889,
+        "top1_out_of_lexicon": 0.3925,
+        "mrr": 0.7839
+      }
+    },
+    "mean_macro_top1": 0.6409,
+    "mean_top1": 0.7519
+  },
+  "nested_cv_gain_vs_current": {
+    "macro_top1": -0.0126,
+    "top1": -0.0127,
+    "macro_gain_bootstrap95_by_word": [
+      -0.0248,
+      -0.0028
+    ],
+    "micro_gain_bootstrap95_by_word": [
+      -0.0266,
+      -0.0017
+    ]
+  },
+  "adopt": false,
+  "experimental_full_dev_runtime": {
+    "top1": 0.7646,
+    "macro_top1": 0.6594,
+    "top1_in_lexicon": 0.8889,
+    "top1_out_of_lexicon": 0.4299,
+    "mrr": 0.7888
+  },
+  "current_full_dev_runtime": {
+    "top1": 0.7646,
+    "macro_top1": 0.6535,
+    "top1_in_lexicon": 0.8958,
+    "top1_out_of_lexicon": 0.4112,
+    "mrr": 0.7903
+  },
+  "experimental_vs_current_full_dev": {
+    "corrections": 4,
+    "regressions": 4,
+    "note": "in-sample (weights fitted on all dev); optimistic by construction"
+  },
+  "experimental_weights": {
+    "alpha_phonetic": 0.1,
+    "beta_stair": 0.45,
+    "gamma_prism": 0.25,
+    "delta_frequency": 0.2,
+    "prism_temperature": 4.0,
+    "stair_only_phonetic_factor": 1.0,
+    "confidence_temperature": 0.1,
+    "gate_by_phonetic": true
+  },
+  "outer_folds": [
+    {
+      "seed": 0,
+      "fold": 0,
+      "n_test": 80,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.45,
+        "F": 0.2,
+        "X": 0.25
+      },
+      "inner_macro": 0.658009
+    },
+    {
+      "seed": 0,
+      "fold": 1,
+      "n_test": 82,
+      "temperature": 4.0,
+      "factor": 0.5,
+      "weights": {
+        "P": 0.05,
+        "L": 0.7,
+        "F": 0.15,
+        "X": 0.1
+      },
+      "inner_macro": 0.653434
+    },
+    {
+      "seed": 0,
+      "fold": 2,
+      "n_test": 74,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.45,
+        "F": 0.2,
+        "X": 0.25
+      },
+      "inner_macro": 0.680401
+    },
+    {
+      "seed": 0,
+      "fold": 3,
+      "n_test": 80,
+      "temperature": 1.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.0,
+        "L": 0.65,
+        "F": 0.25,
+        "X": 0.1
+      },
+      "inner_macro": 0.659566
+    },
+    {
+      "seed": 0,
+      "fold": 4,
+      "n_test": 79,
+      "temperature": 1.0,
+      "factor": 0.0,
+      "weights": {
+        "P": 0.0,
+        "L": 0.8,
+        "F": 0.1,
+        "X": 0.1
+      },
+      "inner_macro": 0.658059
+    },
+    {
+      "seed": 1,
+      "fold": 0,
+      "n_test": 82,
+      "temperature": 4.0,
+      "factor": 0.0,
+      "weights": {
+        "P": 0.0,
+        "L": 0.75,
+        "F": 0.1,
+        "X": 0.15
+      },
+      "inner_macro": 0.63877
+    },
+    {
+      "seed": 1,
+      "fold": 1,
+      "n_test": 82,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.45,
+        "F": 0.2,
+        "X": 0.25
+      },
+      "inner_macro": 0.663093
+    },
+    {
+      "seed": 1,
+      "fold": 2,
+      "n_test": 85,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.45,
+        "F": 0.2,
+        "X": 0.25
+      },
+      "inner_macro": 0.662092
+    },
+    {
+      "seed": 1,
+      "fold": 3,
+      "n_test": 71,
+      "temperature": 0.5,
+      "factor": 0.0,
+      "weights": {
+        "P": 0.0,
+        "L": 0.8,
+        "F": 0.15,
+        "X": 0.05
+      },
+      "inner_macro": 0.665894
+    },
+    {
+      "seed": 1,
+      "fold": 4,
+      "n_test": 75,
+      "temperature": 1.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.0,
+        "L": 0.65,
+        "F": 0.25,
+        "X": 0.1
+      },
+      "inner_macro": 0.679186
+    },
+    {
+      "seed": 2,
+      "fold": 0,
+      "n_test": 77,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.45,
+        "F": 0.2,
+        "X": 0.25
+      },
+      "inner_macro": 0.651097
+    },
+    {
+      "seed": 2,
+      "fold": 1,
+      "n_test": 86,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.45,
+        "F": 0.2,
+        "X": 0.25
+      },
+      "inner_macro": 0.683249
+    },
+    {
+      "seed": 2,
+      "fold": 2,
+      "n_test": 83,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.25,
+        "L": 0.55,
+        "F": 0.15,
+        "X": 0.05
+      },
+      "inner_macro": 0.678492
+    },
+    {
+      "seed": 2,
+      "fold": 3,
+      "n_test": 73,
+      "temperature": 1.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.0,
+        "L": 0.65,
+        "F": 0.25,
+        "X": 0.1
+      },
+      "inner_macro": 0.649716
+    },
+    {
+      "seed": 2,
+      "fold": 4,
+      "n_test": 76,
+      "temperature": 4.0,
+      "factor": 1.0,
+      "weights": {
+        "P": 0.1,
+        "L": 0.65,
+        "F": 0.1,
+        "X": 0.15
+      },
+      "inner_macro": 0.650327
+    }
+  ],
+  "seconds": 2.9
+}

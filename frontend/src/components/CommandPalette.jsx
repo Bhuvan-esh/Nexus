@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { AUTH_ENABLED } from "../config";
 import {
   Search,
   Plus,
@@ -68,7 +69,7 @@ export function CommandPalette({
     {
       id: "tab-proof",
       category: "Features",
-      title: "Open 7-Stage Proof Trace",
+      title: "Open 8-Stage Proof Trace",
       subtitle: "Inspect pipeline execution stages and intermediate outputs",
       icon: ShieldCheck,
       run: () => {
@@ -123,8 +124,8 @@ export function CommandPalette({
     {
       id: "open-settings",
       category: "Settings",
-      title: "Settings & Profile",
-      subtitle: "Update username, view DB status, or sign out",
+      title: AUTH_ENABLED ? "Settings & Profile" : "Settings",
+      subtitle: AUTH_ENABLED ? "Update username, view DB status, or sign out" : "Display preferences and confidence flags",
       icon: Settings,
       run: () => {
         onOpenSettings();

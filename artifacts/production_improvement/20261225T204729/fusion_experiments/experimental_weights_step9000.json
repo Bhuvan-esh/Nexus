@@ -1,0 +1,43 @@
+{
+  "alpha_phonetic": 0.1,
+  "beta_stair": 0.45,
+  "gamma_prism": 0.25,
+  "delta_frequency": 0.2,
+  "prism_temperature": 4.0,
+  "stair_only_phonetic_factor": 1.0,
+  "confidence_temperature": 0.1,
+  "gate_by_phonetic": true,
+  "provenance": {
+    "status": "EXPERIMENTAL - tuned on dev split (step-9000 PRISM); not the production default",
+    "tool": "eval/fusion_cv.py",
+    "evaluations_sha256": "03533cfa57e035728a93503970369b66f7b0d54aea39c890a6bd89a5ff57edfd",
+    "dev_file": "eval/data/translit_dev.jsonl",
+    "dev_sha256": "6b7cf618130dcf9130b12be449929e64bc21d8c91c3137a6e03f34cf6ba0bb85",
+    "dev_examples": 395,
+    "prism_scoring_method": "masked_pll[word_l2r]/sum",
+    "prism": {
+      "checkpoint": "/home/s-md-naqeeb/Desktop/PRISM/artifacts/prism-s-v1/best.pt",
+      "checkpoint_step": 9000,
+      "checkpoint_sha256": "d53df1b079a91de657649fb76a3f4afd6bde4252596f1a474c691f7172bb8f62",
+      "tokenizer_sha256": "2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56"
+    },
+    "method": {
+      "grid_step": 0.05,
+      "temperatures": [
+        0.5,
+        1.0,
+        2.0,
+        4.0
+      ],
+      "factors": [
+        0.0,
+        0.5,
+        1.0
+      ],
+      "gate_by_phonetic": true,
+      "objective": "macro top-1, then MRR, then L1 distance to current weights",
+      "confidence_temperature": "gold NLL on dev"
+    },
+    "tuned_at": "2026-12-25T21:02:55+0530"
+  }
+}

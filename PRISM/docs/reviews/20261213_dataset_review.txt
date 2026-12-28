@@ -1,0 +1,68 @@
+I found 6 bugs in `src/prism/data.py` and 4 errors in the recovery doc. I didn't change any files. One planned check couldn't run: the native-word overlap between the Aksharantar splits (train vs valid vs test), because the commands I needed weren't approved. That number is still unknown.
+
+## `src/prism/data.py`
+
+**1. `prepare_parquet()` never filters anything (`data.py:140-155`).** `filter_text_record()` is only called from a unit test. The real pipeline (`prism prepare`) only normalizes, removes exact duplicates and splits. HTML, English-only, Romanized, control-character and too-short records all go straight into the output. The test at `tests/test_data.py:34` even sends English text through `prepare_parquet` and expects it to be kept. Doc step 2 describes this rejection step as part of the pipeline, but nothing does it.
+
+**2. Valid Kannada text containing ZWJ/ZWNJ is rejected (`data.py:41`).** `str.isprintable()` returns False for U+200C and U+200D. So `filter_text_record("ಕನ್ನಡ\u200d")` returns `non-printable`, while `test_normalization` asserts the same string is kept by normalization. This contradicts doc step 3 ("Preserve ZWJ/ZWNJ when internally valid"). Soft hyphens and BOMs get the same treatment, which is fine for them.
+
+**3. `max_kannada_ratio` is really a minimum (`data.py:29, 46-49`).** It rejects text when the ratio is *below* the value. Anyone setting it to 0.9 expecting a cap will get a floor. Also, the denominator includes spaces and punctuation, so pure Kannada text never reaches 1.0.
+
+**4. Leakage: only exact duplicates are removed, and the split is per row.**
+- `_split_for_text` hashes each row on its own. If a row is a sentence (likely for IndicCorpV2), the split is by sentence, not by document as doc step 7 requires. Sentences from the same article end up in train and test.
+- Duplicate removal compares hashes after NFC and whitespace cleanup only. Text differing in case, punctuation, digits, ZW characters or boilerplate still leaks across splits.
+- No near-duplicate step and no cross-split overlap check exist (doc steps 6 and 8).
+
+**5. The manifest is misleading and incomplete (`data.py:121-122`).**
+- It says `"split_by": "document_sha256"`, but the split uses `sha256(f"{seed}:{text}")`, which is a different value from the duplicate-check digest.
+- It's written before processing starts and holds only seed and split_by. There are no counts, source, licence, checksums, rejected records or split percentages.
+- If the run fails partway, a valid-looking manifest stays next to half-written split files.
+
+**6. Smaller issues.**
+- `HTML_TAG` (`<[^>]+>`) rejects ordinary text such as `a < b > c` or `<3 ... >`.
+- `KANNADA_RANGE` includes unassigned code points in U+0C80–U+0CFF.
+- `audit_parquet` counts words and characters on raw text, not normalized text, so audit numbers won't match `prepare` numbers.
+- `pack_token_ids` can emit a sequence that ends in a separator or starts mid-document with no separator. That's harmless for MLM; noting it only for completeness.
+
+## `docs/PRISM_DATASET_RECOVERY.md`
+
+**7. A Git LFS OID is truncated (line 22).** `ea9990ac…d8767` has 61 hex characters, not 64, so it can't be used to fetch or verify the object.
+
+**8. Several sizes are wrong or use the wrong unit.**
+
+| Claim | Doc | Actual |
+|---|---|---|
+| Zip size (line 55) | 87.63 MiB | 83,634,360 B = 79.76 MiB (83.63 MB) |
+| Extracted size (line 55) | 490.01 MiB | 490,013,513 B = 467.31 MiB (490.01 is decimal MB) |
+| kan_Knda_0000 | 205.76 MiB | 205.78 MiB |
+| train-00000 | 188.41 MiB | 188.45 MiB |
+| Total | 394.17 MiB | 394.23 MiB |
+
+**9. "Romanized English" is wrong (lines 33 and 63).** The `english word` field is Romanized *Kannada* (e.g. `ಶರಣಾದ` → `sharanada`).
+
+**10. The Aksharantar splits come from completely different sources, and the doc doesn't say so.**
+
+| Split | Sources |
+|---|---|
+| Train | IndicCorp 2,826,695 (97%), Dakshina 43,373, Samanantar 36,482, Wikidata 178 |
+| Valid | Dakshina 2,729, IndicCorp 3,849, Samanantar 441, Wikidata 6 |
+| Test | AK-Freq 4,213, AK-NEF 878, AK-NEI 1,274, Dakshina 5,015 |
+
+- About 56% of test comes from AK-* sources that don't appear in train or valid at all.
+- Validation also has a different mix from test, so validation scores won't predict test scores.
+- Train also overlaps IndicCorp, the recommended pretraining corpus. If Aksharantar is later used to evaluate a PRISM model pretrained on IndicCorp, that evaluation is contaminated.
+
+## Claims I verified as correct
+
+- Record counts: 2,906,728 / 7,025 / 11,380.
+- Unique native words: 2,871,160 / 4,498 / 6,592.
+- SHA-256 of the valid and test files.
+- The total declared LFS size: 413,375,045 B.
+- The licence caution is reasonable. The local archive has no licence file, and the sources are mixed. I didn't check the upstream licence.
+
+## Not verified
+
+- **Split overlap:** the native-word overlap between splits (train vs valid vs test) needs `comm` with process substitution, which wasn't approved.
+- **Train SHA-256:** I didn't hash the 487 MB train file.
+
+Approving either command would close these gaps.

@@ -1,0 +1,29 @@
+== health
+{"status":"ok","version":"1.0.0","environment":"production","services":{"api":"healthy","phonetic_engine":"ready","stair":"ready","prism":"ready","cache":"redis"}}
+== ready
+{"ready": true, "version": "1.0.0", "prism": {"available": true, "load_attempted": true, "enabled": true, "required": true, "checkpoint": "best.pt", "tokenizer": "prism_kn16k.model", "scoring_method": "masked_pll[word_l2r]/sum", "threads": 4, "checkpoint_step": 9000, "parameters": 7468928, "tokenizer_sha256": "2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56", "trained_sequence_length": 128, "checkpoint_sha256": "d53df1b079a91de657649fb76a3f4afd6bde4252596f1a474c691f7172bb8f62", "load_seconds": 1.31}, "reasons": []}
+== transliterate
+ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ high True False
+ನಿನ್ನೆ ರಾಹುಲ್ ಬೆಂಗಳೂರಿಗೆ ಬಂದ. high True False
+ಇಸ್ರೋ, ನಾಸಾ ಮತ್ತು ಡಿಎನ್ಎ high True False
+== error contract
+422
+== engines path leak check
+0
+== metrics
+{"requests":{"total":3,"by_outcome":{"ok":3},"by_channel":{"rest":{"ok":3}}},"latency":{"rest":{"count":3,"mean_ms":52.21,"p50_ms":43.4,"p95_ms":84.08,"max_ms":84.08}},"prism":{"model_load_seconds":1.31,"model_load_error":null,"inference_calls":7,"result_cache_hits":0,"failures":0,"inference_ms_mean
+== repeat request (Redis cache)
+cache_hit True
+3
+== root docker-compose.yml config
+valid
+== stop
+ Network nexus-verify_default Removing 
+ Volume nexus-verify_nexus-var Removed 
+ Network nexus-verify_default Removed 
+down in 2s
+blissful_jepsen
+angry_elion
+nifty_goldstine
+intelligent_newton
+practical_dijkstra

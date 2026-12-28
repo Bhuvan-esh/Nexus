@@ -1,0 +1,84 @@
+{
+  "data": "~/Desktop/Nexus-main/eval/data/translit_test.jsonl",
+  "examples": 455,
+  "weights": {
+    "alpha_phonetic": 0.0,
+    "beta_stair": 0.8,
+    "gamma_prism": 0.05,
+    "delta_frequency": 0.15,
+    "prism_temperature": 2.0,
+    "stair_only_phonetic_factor": 0.0,
+    "confidence_temperature": 0.075,
+    "gate_by_phonetic": true,
+    "stair_support_beta": 0.0,
+    "stair_support_mode": "power",
+    "stair_support_min_p": 0.0
+  },
+  "weights_file": "app/core/fusion_weights.json (production default)",
+  "prism": {
+    "checkpoint": "~/Desktop/PRISM/artifacts/prism-s-v1/best.pt",
+    "checkpoint_step": 9000,
+    "tokenizer": "~/Desktop/PRISM/artifacts/tokenizer_v2/prism_kn16k.model",
+    "tokenizer_sha256": "2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56",
+    "parameters": 7468928,
+    "trained_sequence_length": 128
+  },
+  "prism_available": true,
+  "A_per_word_prism": {
+    "top1": 0.7692,
+    "top3": 0.833,
+    "top5": 0.8396,
+    "mrr": 0.8013,
+    "top1_in_lexicon": 0.8873,
+    "top1_out_of_lexicon": 0.3945,
+    "macro_top1": 0.6409
+  },
+  "A_per_word_no_prism": {
+    "top1": 0.7692,
+    "top3": 0.8352,
+    "top5": 0.8374,
+    "mrr": 0.8017,
+    "top1_in_lexicon": 0.8873,
+    "top1_out_of_lexicon": 0.3945,
+    "macro_top1": 0.6409
+  },
+  "B_sentence_level": {
+    "top1": 0.7692,
+    "top1_in_lexicon": 0.8873,
+    "top1_out_of_lexicon": 0.3945
+  },
+  "C_complete_production": {
+    "top1": 0.7692,
+    "top1_in_lexicon": 0.8873,
+    "top1_out_of_lexicon": 0.3945,
+    "http_200": 455,
+    "detected_language": {
+      "mixed": 455
+    }
+  },
+  "consistency": {
+    "A_equals_C_top1": 455,
+    "B_equals_C": 455,
+    "sentence_invariants_ok": 455
+  },
+  "coverage": {
+    "gold_in_pool": 0.844,
+    "gold_in_phonetic": 0.6066,
+    "gold_in_phonetic_top7": 0.5538,
+    "gold_in_stair": 0.7077,
+    "mean_pool_size": 10.33
+  },
+  "prism_contribution": {
+    "corrections": 0,
+    "regressions": 0,
+    "top1_changed": 22
+  },
+  "runtime": {
+    "prism_load_seconds": 1.0,
+    "total_seconds": 88.8,
+    "api_latency_ms_mean": 192.5,
+    "api_latency_ms_p50": 123.5,
+    "api_latency_ms_p95": 464.0,
+    "peak_rss_mb": 1020.3
+  }
+}

@@ -9,7 +9,7 @@ import { ArrowUp, Check } from "lucide-react";
  * - aria-live announces "typing / processing / done"
  */
 export function Orb({ state = "idle", completedStages = 0, onClick, disabled = false }) {
-  const TOTAL_STAGES = 7;
+  const TOTAL_STAGES = 8;
 
   // Announcement for screen readers
   const stateAnnouncement =

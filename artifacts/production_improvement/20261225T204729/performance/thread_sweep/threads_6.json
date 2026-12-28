@@ -1,0 +1,35 @@
+{
+  "label": "threads_6",
+  "sentences_warm": 119,
+  "latin_words_warm": 181,
+  "prism_available": true,
+  "prism_threads": 6,
+  "cpu_count": 16,
+  "import_seconds": 0.42,
+  "prism_load_seconds": 1.39,
+  "process_start_to_ready_seconds": 1.82,
+  "cold_first_request_ms": 3870.3,
+  "cold_first_request_cpu_s": 4.29,
+  "warm_latency_ms": {
+    "mean": 199.2,
+    "p50": 133.2,
+    "p95": 444.4,
+    "max": 3345.8
+  },
+  "warm_ms_per_latin_word": 131.0,
+  "cpu_utilization_cores": 5.99,
+  "rss_mb": {
+    "after_import": {
+      "VmHWM": 50.1,
+      "VmRSS": 50.1
+    },
+    "after_prism_load": {
+      "VmHWM": 358.8,
+      "VmRSS": 328.3
+    },
+    "after_run": {
+      "VmHWM": 678.1,
+      "VmRSS": 673.8
+    }
+  }
+}

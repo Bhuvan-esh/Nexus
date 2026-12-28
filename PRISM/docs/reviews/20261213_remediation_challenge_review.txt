@@ -1,0 +1,65 @@
+I found two bugs that crash code paths the reports describe as working, plus three more serious problems. This was a static review only: the sandbox wouldn't let me run the test suite, so nothing below has been executed, and I modified no files.
+
+## Bugs that crash or break advertised features
+
+**1. Candidate-ranking evaluation crashes on every call** (`src/prism/evaluation.py:133`)
+- `top5_limit` is defined only inside `evaluate_mlm` (line 55). Line 133 uses it in `evaluate_candidate_ranking`, which raises `NameError` on the first example.
+- So `prism evaluate-ranking` never works. The master report still says the "candidate-ranking JSONL framework exist[s]". No test calls this function.
+
+**2. Resuming training almost always fails** (`src/prism/training.py:324`, then 370 and 229)
+- Line 324 reuses the name of the `learning_rate` argument to hold the current scheduled learning rate.
+- That scheduled value is what gets saved to the checkpoint. On resume, line 229 compares it to the peak learning rate given on the command line, finds they differ, and raises "Checkpoint learning_rate does not match".
+- This happens with any checkpoint saved somewhere other than the exact end of warmup. For example, the final checkpoint saves a learning rate of 0.0; the existing `metrics.jsonl` shows 0.0 at step 10.
+- No test covers resume.
+
+**3. Training on fp16 GPUs stops at the first gradient overflow** (`training.py:314-323`)
+- On GPUs without bf16 (such as T4 or V100), the GradScaler is enabled. Its normal behaviour on an overflow is to skip the step and lower the scale.
+- Here, after unscaling, the gradient norm is `inf`, and line 316 raises "Gradient norm became non-finite" first.
+- So the skip branch at line 322 never runs for an overflow. Overflows are routine in the first steps with the default scale of 65536.
+- The readiness report says the NaN-update handling was fixed. It was fixed for CPU and bf16, but fp16 now crashes instead.
+
+**4. The shuffle fix removed sequence packing** (`training.py:54-61`)
+- Each document taken out of the shuffle buffer is packed alone with `pack_token_ids(iter([outgoing]), ...)`, so every document becomes its own sequence, padded to 512 tokens.
+- With one sentence per line (as in IndicCorp), a 20-token sentence becomes 492 pad tokens. Attention still computes over the padding, so most of the compute is wasted.
+- Only the last 8,192 documents are packed properly.
+- The shuffle generator is also re-seeded on every `__iter__`, so every epoch has the same order.
+
+**5. Text is normalised differently in training and scoring** (`scoring.py:41-44` vs `data.py:21-23`)
+- Training text has BOM (`U+FEFF`), zero-width space (`U+200B`) and soft hyphen (`U+00AD`) removed. `PrismScorer.normalize` only applies NFC and collapses whitespace.
+- So text containing those characters is tokenized at inference in a way the model never saw in training.
+
+## Fixes that only partly work
+
+- **Tokenizer fingerprint can be skipped** (`scoring.py:30`, `evaluation.py:31`, `training.py:213`). It is checked only when the checkpoint has one. The existing step-5 and step-10 checkpoints (the ones the NEXUS doc tells users to load) were made by older code, so they very likely have no hash, and the check is then silently skipped. A different tokenizer of the same size would still pass.
+- **Resume still isn't exactly reproducible** (`training.py:235-256`). `iter(loader)` is created after the random state is restored, and creating it draws from the global torch random generator. Masks therefore drift from an uninterrupted run. This was raised in the earlier review and is unchanged.
+- **Path comparison on resume** (line 220). `data_path` is still compared as a raw string, so a relative vs. absolute path gives a false mismatch.
+- **Top-5 for ranking** (`evaluation.py:133`, once the crash is fixed). It is always true when there are 5 or fewer candidates, which is the typical NEXUS case, so the metric means nothing there.
+- **Long context in the scorer.** There's no truncation, so a context plus candidate over 512 tokens raises an error instead of trimming the left context.
+- **Validation loss is noisy and slows training** (`training.py:80-120`). It masks with the global random generator, so the same model gives different validation losses, and it changes the masks training uses next. It also runs at batch size 1.
+- **Duplicate keys** in `save_checkpoint` (lines 420-422 and 428-430): `max_steps`, `learning_rate` and `warmup_ratio` appear twice. Harmless, but it shows the code wasn't reviewed after editing.
+
+## Claims in the reports the code doesn't support
+
+| Claim | Reality |
+|---|---|
+| "12 unit tests passing" (readiness and master reports) | `tests/` has 16 tests. The evaluation report says 10. The figure is stale, and I couldn't rerun it. |
+| Candidate-ranking framework exists | It crashes every time (bug 1). |
+| "NaN update handling … fixed" | Not for fp16 (bug 3). |
+| "Shuffled streaming" fixed | It shuffles, but packing is gone and every epoch has the same order (bug 4). |
+| "Resume state handling … repaired" | Resume fails on the learning-rate check (bug 2). |
+| Architecture doc: 300-piece model has 3,434,928 parameters | Wrong: 257×300 + 3,356,928 = **3,434,028**, which the other reports have right. |
+| Architecture doc: "`weights_only=False` … for resumable training checkpoints" | Every load uses `weights_only=True`. |
+| NEXUS doc: scoring "sums the log probability … scores are sequence-length dependent" | `score_candidate` and `score_sentence` return the **mean** per token. |
+| "Existing 300-piece tokenizer: 3,434,028 parameters" | A tokenizer has no parameters; that's the model count. 300 pieces with byte fallback is essentially byte-level, so it isn't a meaningful check of the architecture. |
+
+## Test gaps
+
+- No test imports `evaluation.py`, so bug 1 went unnoticed.
+- No resume test, so bug 2 went unnoticed.
+- `PackedTextDataset` is imported in the training tests but never used.
+- No test runs `PrismScorer` against a real model.
+- The training smoke test depends on the current directory: it finds `artifacts/tokenizer/prism.model` only when run from the repo root.
+
+## Fix order
+
+Bugs 1, 2, 3 and 4 first, each with a regression test. Then make the tokenizer hash mandatory, or warn loudly when it's missing; use the same text normalisation in training and scoring; and correct the report claims above.

@@ -1,0 +1,61 @@
+# Minimal CPU deployment: NEXUS API + Redis cache, PRISM mounted read-only.
+#
+#   export PRISM_HOST_DIR=/path/to/PRISM      # contains src/prism and artifacts/
+#   docker compose -f deploy/docker-compose.cpu.yml up --build -d
+#   curl -s localhost:8000/api/v1/health/ready
+services:
+  nexus-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: nexus-api:1.0.0
+    container_name: nexus-api
+    restart: unless-stopped
+    ports:
+      - "${NEXUS_PORT:-8000}:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=False
+      - PRISM_HOME=/opt/prism
+      - PRISM_CHECKPOINT=/opt/prism/artifacts/prism-s-v1/best.pt
+      - PRISM_TOKENIZER=/opt/prism/artifacts/tokenizer_v2/prism_kn16k.model
+      - PRISM_REQUIRED=${PRISM_REQUIRED:-1}     # fail readiness instead of silently serving without PRISM
+      - PRISM_THREADS=${PRISM_THREADS:-4}
+      - REDIS_HOST=nexus-redis
+      - REDIS_PORT=6379
+      - NEXUS_MAX_CONCURRENCY=${NEXUS_MAX_CONCURRENCY:-4}
+      - NEXUS_MAX_QUEUE=${NEXUS_MAX_QUEUE:-32}
+      - NEXUS_REQUEST_TIMEOUT_S=${NEXUS_REQUEST_TIMEOUT_S:-30}
+      - SECRET_KEY=${SECRET_KEY:?set SECRET_KEY}
+    volumes:
+      - ${PRISM_HOST_DIR:?set PRISM_HOST_DIR to the PRISM project directory}:/opt/prism:ro
+      - nexus-var:/app/var
+    depends_on:
+      nexus-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "scripts/healthcheck.py", "--ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 2g
+    stop_grace_period: 35s
+
+  nexus-redis:
+    image: redis:7-alpine
+    container_name: nexus-redis
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  nexus-var:

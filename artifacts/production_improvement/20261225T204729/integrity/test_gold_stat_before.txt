@@ -1,0 +1,7 @@
+Nexus-main/eval/data/translit_test.jsonl size=580576 mtime=1798044036 inode=4881865
+Nexus-main/eval/data/translit_test_reviewed.jsonl size=25025 mtime=1798042251 inode=4877013
+Nexus-main/eval/data/prism_ranking_test.jsonl size=765194 mtime=1798044075 inode=4882319
+Nexus-main/eval/dataset.json size=10832 mtime=1796634788 inode=4876724
+Nexus-main/eval/data/kannada_benchmark.json size=3148 mtime=1796634788 inode=4876723
+PRISM/data/processed_v2/test.txt size=12656723 mtime=1798036426 inode=5527656
+PRISM/artifacts/prism-s-v1/tokens/test.bin size=2152862 mtime=1798037359 inode=5527839

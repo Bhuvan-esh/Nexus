@@ -1,0 +1,6 @@
+6b7cf618130dcf9130b12be449929e64bc21d8c91c3137a6e03f34cf6ba0bb85  /home/s-md-naqeeb/Desktop/Nexus-main/eval/data/translit_dev.jsonl
+40c00bd2294c0c1f0f75c582a94b90cbe58d6479b2adabc3cdc794c7ff418861  /home/s-md-naqeeb/Desktop/Nexus-main/data/stair/attested_lexicon.json
+755d2ea54178b92bccf75924c9ad117245a4e081e37c69347e96c6c7b644f712  /home/s-md-naqeeb/Desktop/Nexus-main/data/stair/kannada_word_frequencies.tsv.gz
+dd4c7cd61a0b1be839167cbf151e9cca33f504cbbfbd0e40afb6a557be1d9c51  /home/s-md-naqeeb/Desktop/PRISM/artifacts/eval/prism-s-v1/fusion_step9000_baseline/run_20261225T224307/pipeline_eval/per_example.jsonl
+113dcf783cd3bedd1f0b1645254cb5ec5c26fd57e40fb12f696f69ec8d3e0eac  /home/s-md-naqeeb/Desktop/PRISM/artifacts/eval/prism-s-v1/fusion_step9000_baseline/run_20261225T224307/error_analysis/errors_detail.json
+9f440f66aa3994626f59b8822853cdebe09458c32f5c42064b794f2944a8a9fa  /home/s-md-naqeeb/Desktop/Nexus-main/data/evaluation/reviewed_v1/build_annotations.py

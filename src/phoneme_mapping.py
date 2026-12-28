@@ -16,7 +16,8 @@ Conventions (see docs/PRONUNCIATION_CONVENTIONS.md):
   modes override this convention.
 * English /ɔː/ (AO) is rendered as ಾ by default, but as ೋ before /r/
   (door -> ಡೋರ್, floor -> ಫ್ಲೋರ್); an optional ೊ variant is also available.
-* English /ʃ/ (SH) is rendered with ಷ by default (common in English loanwords
+* English /ʃ/ (SH) is rendered with ಶ by default and ಷ in the -tion/-sion ending
+  (both conventions measured on corpus-attested loanwords; earlier text: ಷ by default, common in English loanwords
   such as machine -> ಮಷೀನ್), with an optional ಶ variant.
 * English /z/ (Z) is rendered with ಜ by default, with an optional ಸ variant for
   clusters such as trans-.
@@ -94,7 +95,8 @@ _CONSONANTS: dict[str, str] = {
     "P": "ಪ",
     "R": "ರ",
     "S": "ಸ",
-    "SH": "ಷ",
+    "SH": "ಶ",
+    "SSH": "ಷ",  # internal marker: SH in the -tion/-sion/-cian ending
     "T": "ಟ",
     "TH": "ಥ",
     "V": "ವ",
@@ -133,7 +135,8 @@ class P2KOptions:
     ao_as_o: bool = False
     ah_as_e: bool = False
     oy_as_aay: bool = False
-    sh_as_sha: bool = False
+    sh_as_sha: bool = False  # legacy: force ಶ everywhere (now the default except -tion)
+    sh_as_ssa: bool = False  # force ಷ everywhere
     z_as_s: bool = False
     final_ng_as_nga: bool = True
 
@@ -228,6 +231,9 @@ def _vowel_form(
         if onset_size >= 1 and next_base == "R":
             return VowelForm("ಓ", "ೋ")
         return _BASE_VOWELS["AO"]
+    if base == "EH" and next_base == "R":
+        # /ɛər/ is conventionally long: chair -> ಚೇರ್, share -> ಶೇರ್, air -> ಏರ್.
+        return VowelForm("ಏ", "ೇ")
     if base == "AH" and options.ah_as_e:
         return VowelForm("ಎ", "ೆ")
     if base == "OY" and options.oy_as_aay:
@@ -238,8 +244,10 @@ def _vowel_form(
 
 def _consonant_letter(base: str, options: P2KOptions) -> str:
     """Return the Kannada letter for a consonant under the chosen conventions."""
-    if base == "SH" and options.sh_as_sha:
+    if base in ("SH", "SSH") and options.sh_as_sha:
         return "ಶ"
+    if base in ("SH", "SSH") and options.sh_as_ssa:
+        return "ಷ"
     if base == "Z" and options.z_as_s:
         return "ಸ"
     return _CONSONANTS[base]
@@ -357,6 +365,9 @@ def _render_cluster(
 # ---------------------------------------------------------------------------
 
 
+_BACK_VOWELS = frozenset({"UW", "UH", "OW", "AW"})
+
+
 def phonemes_to_kannada(
     phonemes: Sequence[str],
     options: P2KOptions = DEFAULT_OPTIONS,
@@ -373,6 +384,17 @@ def phonemes_to_kannada(
     total = 0
     unmapped: list[str] = []
 
+    # English /ʃ/: ಶ word-initially and word-finally (ship -> ಶಿಪ್, cash -> ಕ್ಯಾಶ್),
+    # ಷ word-medially and in the -tion/-sion ending (machine -> ಮಷೀನ್,
+    # information -> ಇನ್ಫರ್ಮೇಷನ್). Measured on corpus-attested loanwords:
+    # initial 63:6 for ಶ, final 29:12 for ಶ, -tion 90:36 for ಷ, medial 42:52
+    # (near tie; the team convention ಷ is kept). Both letters are offered as
+    # variants, so PRISM and STAIR can still choose the other one.
+    phonemes = [p for p in phonemes if p]
+    for index, raw in enumerate(phonemes):
+        if strip_stress(raw) == "SH" and 0 < index < len(phonemes) - 1:
+            phonemes[index] = "SSH"
+    previous_vowel: str | None = None
     for position, raw in enumerate(phonemes):
         if not raw:
             continue
@@ -380,6 +402,13 @@ def phonemes_to_kannada(
         total += 1
 
         if base in ARPABET_VOWELS:
+            # Vowel hiatus (two vowels in a row inside a word): Kannada writes a
+            # glide instead of a mid-word independent vowel -- ಯ after front
+            # vowels, ವ after back/rounded vowels (Priya ಪ್ರಿಯ, not ಪ್ರೀಅ).
+            glide = not cluster and previous_vowel is not None
+            if glide:
+                cluster = ["W"] if previous_vowel in _BACK_VOWELS else ["Y"]
+            previous_vowel = base
             stress = raw[-1] if raw[-1].isdigit() else ""
             next_base = next(
                 (
@@ -396,7 +425,8 @@ def phonemes_to_kannada(
                         base,
                         stress,
                         options,
-                        onset_size=len(cluster),
+                        # A glide is not a real onset (avoids ಯ್ಯಾ for AE).
+                        onset_size=0 if glide else len(cluster),
                         next_base=next_base,
                     ),
                     options,
@@ -406,6 +436,7 @@ def phonemes_to_kannada(
             mapped += 1
         elif base in _CONSONANTS:
             cluster.append(base)
+            previous_vowel = None
             mapped += 1
         else:
             unmapped.append(raw)
@@ -446,6 +477,9 @@ def variants_for_phonemes(phonemes: Sequence[str]) -> list[tuple[str, P2KOptions
         variants.append(("oy_as_aay", P2KOptions(oy_as_aay=True)))
     if "Z" in bases:
         variants.append(("z_as_s", P2KOptions(z_as_s=True)))
+    if "SH" in bases:
+        variants.append(("sh_as_ssa", P2KOptions(sh_as_ssa=True)))
+        variants.append(("sh_as_sha", P2KOptions(sh_as_sha=True)))
     if any(
         strip_stress(phoneme) in _NASALS
         and index + 1 < len(phonemes)

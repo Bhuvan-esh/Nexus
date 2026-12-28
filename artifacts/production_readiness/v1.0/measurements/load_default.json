@@ -1,0 +1,113 @@
+{
+  "url": "http://127.0.0.1:8770",
+  "levels": [
+    {
+      "concurrency": 1,
+      "requests": 48,
+      "statuses": {
+        "200": 48
+      },
+      "throughput_rps": 6.17,
+      "wall_s": 7.78,
+      "latency_ms": {
+        "mean": 162.0,
+        "p50": 143.8,
+        "p95": 247.2,
+        "max": 526.2
+      },
+      "server_cpu_cores": 3.98,
+      "server_rss_mb": {
+        "max": 779.4,
+        "end": 704.2
+      }
+    },
+    {
+      "concurrency": 2,
+      "requests": 48,
+      "statuses": {
+        "200": 48
+      },
+      "throughput_rps": 6.19,
+      "wall_s": 7.76,
+      "latency_ms": {
+        "mean": 320.6,
+        "p50": 307.8,
+        "p95": 550.7,
+        "max": 1327.0
+      },
+      "server_cpu_cores": 4.65,
+      "server_rss_mb": {
+        "max": 851.6,
+        "end": 803.2
+      }
+    },
+    {
+      "concurrency": 4,
+      "requests": 48,
+      "statuses": {
+        "200": 48
+      },
+      "throughput_rps": 6.35,
+      "wall_s": 7.56,
+      "latency_ms": {
+        "mean": 623.0,
+        "p50": 531.9,
+        "p95": 1425.9,
+        "max": 1565.3
+      },
+      "server_cpu_cores": 4.76,
+      "server_rss_mb": {
+        "max": 951.8,
+        "end": 898.9
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 48,
+      "statuses": {
+        "200": 48
+      },
+      "throughput_rps": 6.19,
+      "wall_s": 7.75,
+      "latency_ms": {
+        "mean": 1204.8,
+        "p50": 1108.4,
+        "p95": 2355.5,
+        "max": 2833.8
+      },
+      "server_cpu_cores": 4.62,
+      "server_rss_mb": {
+        "max": 940.5,
+        "end": 904.4
+      }
+    },
+    {
+      "concurrency": 16,
+      "requests": 48,
+      "statuses": {
+        "200": 48
+      },
+      "throughput_rps": 6.02,
+      "wall_s": 7.98,
+      "latency_ms": {
+        "mean": 2316.5,
+        "p50": 1598.3,
+        "p95": 5317.7,
+        "max": 7972.5
+      },
+      "server_cpu_cores": 4.71,
+      "server_rss_mb": {
+        "max": 968.8,
+        "end": 924.8
+      }
+    }
+  ],
+  "isolation": {
+    "long_request_ms": 7311.5,
+    "short_alone_ms_mean": 21.8,
+    "short_during_long_ms_mean": 182.2,
+    "short_during_long_ms_max": 309.4,
+    "short_finished_before_long": 6,
+    "shorts": 6
+  }
+}

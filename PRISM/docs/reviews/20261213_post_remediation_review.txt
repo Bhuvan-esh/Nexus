@@ -1,0 +1,42 @@
+I found 4 real problems and 6 smaller ones; no files were changed. I couldn't run the tests because running Python needed your approval, so everything here comes from reading the code. The "18 tests" count in the status doc matches the test files (4 + 8 + 2 + 4).
+
+## Status-doc claims the code doesn't support
+
+**1. Claim 5 says old checkpoints get a warning. They don't.** `src/` never warns about anything. When a checkpoint has no `tokenizer_sha256`, `scoring.py:31-35`, `evaluation.py:49-51` and `training.py:211` all skip the check silently. Loading an old checkpoint with the wrong tokenizer goes ahead with no message, unless the vocab size happens to differ, which only the scorer checks.
+
+**2. Claim 3 overstates shuffling "across sources".** `prepare_parquet` writes `train.txt` one source after another (`data.py:150-180`). `PackedTextDataset` only shuffles within a buffer of 8,192 lines (`training.py:31`, `49-59`). With two sources of 1M documents each, roughly the first half of every epoch is source 1 only. Changing the seed per epoch only reorders documents within that buffer; it doesn't mix the sources across the whole file.
+
+**3. Claim 7's top-k "fix" changes nothing.** `ranking_metrics` tests `position <= min(5, count)` (`evaluation.py:24-27`). A position can never exceed the candidate count, so this always equals `position <= 5`. The new test (`test_ranking_topk_respects_candidate_count`) would also pass with the old formula. The real problem is untouched: any example with 5 or fewer candidates scores 100% top-5, and nothing reports how many candidates each example had.
+
+**4. Claim 2 has no limit on repeated fp16 overflows.** With fp16, a non-finite gradient norm triggers a `continue` (`training.py:313-317`). Nothing counts these, nothing writes them to `metrics.jsonl`, and nothing stops the run. A model that keeps producing bad gradients will skip steps forever without saying so. Also, a non-finite *loss* in fp16 crashes the run (`training.py:309`) rather than being skipped, which contradicts "fp16 overflow skips the update" in claim 1. The check at `training.py:323-324` can never trigger, because the gradient-norm check before it already returned.
+
+## Other bugs
+
+**5. Validation changes the training data and can lose a checkpoint.**
+- `validation_loss` masks tokens using the global random generator without its own seed (`training.py:102`). Each validation run therefore changes which tokens get masked in later training batches, and repeated validation losses on the same model differ by chance.
+- `validation_every` isn't saved or checked on resume, so resuming with a different value changes the training stream.
+- Validation runs before the checkpoint save at the same step (`training.py:333-373`). If the validation file yields no masked tokens, the run crashes and that step's checkpoint is lost. The path is never checked up front.
+
+**6. Resume silently ignores some settings and saves the wrong learning rate.**
+- `training.py:325` overwrites the `learning_rate` argument with the current scheduled rate. That value is then saved in the checkpoint as `"learning_rate"` (`:371`), not the peak rate you configured.
+- On resume, loading the optimizer state (`:229`) replaces whatever `--learning-rate` and `weight_decay` you pass, and neither is compared against the checkpoint.
+- `data_path` is compared as a string only (`:218`). If the data file's contents change, the batch replay lands on different data with no error. A relative versus absolute path to the same file is wrongly rejected.
+
+**7. The tests depend on a file git ignores.** `test_training.py` loads `artifacts/tokenizer/prism.model`, but `.gitignore` excludes both `artifacts/` and `prism.model`. Two of the training tests will fail on a fresh clone. That tokenizer also has only 300 pieces (`prism.vocab`), which is essentially bytes plus special tokens. So the smoke test says nothing about the 16k-vocab model sizes that `test_preset_parameter_counts_match_specification` checks.
+
+**8. A failed corpus build leaves the old manifest in place.** `prepare_parquet` writes the split files directly and replaces `manifest.json` only at the end (`data.py:140-201`). If a rebuild crashes partway, you get partly written `train/validation/test.txt` next to the previous run's manifest, including its old checksums and counts.
+
+## Smaller issues
+
+- **Control-character check is partly dead (`data.py:18, 23, 46`):** `normalize_text` splits on whitespace, which turns `\x0b`, `\x0c` and `\x1c`–`\x1f` into spaces before the check runs. Those records are quietly accepted, not counted as rejected. `has_joiners` (`:50`) is never used.
+- **Tie-breaking (claim 7):** sorting ties alphabetically is deterministic, but a correct answer that ties with a candidate earlier in the alphabet is always ranked below it.
+- **Mislabelled count:** `evaluate_mlm` reports `"documents"`, but the number is packed sequences (`evaluation.py:85`).
+- **No length guard in scoring:** contexts longer than 512 tokens raise a `ValueError`; they are neither truncated nor windowed.
+
+The other claims hold up when checked against the code:
+- **Claim 4:** special-token literals are rejected.
+- **Claims 6 and 8:** evaluation is seeded and the manifest has the fields listed.
+- **Claim 13:** each candidate span is scored in one batched forward pass.
+- **Low-severity list:** the copied padding mask, device placement and tied weights in `from_checkpoint`, and the file `fsync` before rename are all as described.
+
+The attention mask in `model.py` inverts twice, but the result is correct. The S-preset parameter count of 7,468,928 is correct at a 16k vocab. The items marked PARTIAL are honestly labelled, and no current doc claims real-corpus or production readiness.

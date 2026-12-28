@@ -92,8 +92,25 @@ def pronunciation_sources(events: list[dict[str, Any]]) -> list[str]:
     ]
 
 
+def _nexus_transliterate(text: str) -> dict[str, Any]:
+    """Full NEXUS product pipeline (phonetic + PRISM + STAIR + fusion)."""
+    from app.pipeline.orchestrator import orchestrator
+
+    response = orchestrator.process(text)
+    return {
+        "output": response.primary_output,
+        "events": [{"type": "token", "pronunciation_source": w.pronunciation.get("source")} for w in response.words],
+        "summary": {"low_confidence": sum(1 for w in response.words if w.confidence_tier.value == "low")},
+        "total_ms": response.latency_ms,
+        "engines": response.engines,
+    }
+
+
+ENGINE = "nexus"
+
+
 def evaluate_item(item: dict[str, Any], near_threshold: float) -> dict[str, Any]:
-    result = transliterate(item["source"])
+    result = _nexus_transliterate(item["source"]) if ENGINE == "nexus" else transliterate(item["source"])
     events = result.get("events", [])
     output = nfc(result.get("output", ""))
     reference = nfc(item["reference"])
@@ -175,7 +192,15 @@ def main() -> int:
         action="store_true",
         help="Only print the aggregate summary, not the failure list.",
     )
+    parser.add_argument(
+        "--engine",
+        choices=("nexus", "legacy"),
+        default="nexus",
+        help="nexus = full product pipeline (app/); legacy = the src/ phonetic-only CLI pipeline",
+    )
     args = parser.parse_args()
+    global ENGINE
+    ENGINE = args.engine
 
     dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
     items = dataset["items"]
@@ -199,6 +224,7 @@ def main() -> int:
 
     results = {
         "dataset": str(args.dataset),
+        "engine": args.engine,
         "dataset_version": dataset.get("version"),
         "near_threshold": args.near_threshold,
         "overall": overall,

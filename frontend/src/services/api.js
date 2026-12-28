@@ -52,8 +52,8 @@ export async function transliteratePdf(file, sourceLanguage = null) {
     body: formData,
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "PDF transliteration failed");
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || err.detail || res.statusText || "PDF transliteration failed");
   }
   return await res.json();
 }

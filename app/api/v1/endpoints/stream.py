@@ -4,165 +4,170 @@ import hashlib
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from app.pipeline.orchestrator import orchestrator
-from app.db.cache import cache
+from app.core.config import settings
 from app.core.telemetry import telemetry
-from app.pipeline.preprocessor.normalizer import KannadaNormalizer
-from app.pipeline.preprocessor.language_detector import LanguageDetector
-from app.pipeline.extraction.tokenizer import AksharaTokenizer
+from app.services import transliteration_service as service
 from app.pipeline.postprocessor.fusion import CandidateFusion
 from app.pipeline.postprocessor.verification import VerificationRouter
 
 router = APIRouter()
 
-async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: Optional[str] = None):
-    """
-    Streams multi-stage pipeline events (validation, normalization, tokenization,
-    candidate generation, candidate selection, post-processing, and done) matching the frontend protocol.
+def _pipeline_events(text: str, source_lang: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Run the real pipeline and describe it as frontend stream events.
+
+    Token events carry the selected spelling, calibrated confidence, the
+    engines that supported it (``origin``), up to five ranked candidates with
+    their fusion features (P = phonetic, L = STAIR lexical, X = PRISM context)
+    and ``pre``, the exact source text between the previous token and this
+    one, so the client can rebuild the sentence without inventing spacing.
     """
     start_time = time.perf_counter()
+    events: List[Dict[str, Any]] = []
 
-    # Stage 1: Validation
-    await websocket.send_text(json.dumps({
-        "type": "stage",
-        "name": "validation",
-        "label": "Input Validation & Guardrails",
-        "output": "Input accepted (Latin script)",
-        "ms": 1
-    }))
+    def stage(name: str, label: str, output: Any) -> None:
+        events.append({"type": "stage", "name": name, "label": label, "output": output,
+                       "ms": max(1, int((time.perf_counter() - start_time) * 1000))})
 
-    # Stage 2: Preprocessing & Normalization
-    normalized = KannadaNormalizer.normalize(text)
-    norm_ms = max(1, int((time.perf_counter() - start_time) * 1000))
-    await websocket.send_text(json.dumps({
-        "type": "stage",
-        "name": "normalization",
-        "label": "Preprocessing & Normalization",
-        "output": normalized,
-        "ms": norm_ms
-    }))
+    normalized, tokens = orchestrator.prepare(text)
+    if not normalized:
+        return [{"type": "error", "message": "Input is empty after normalization."}]
+    stage("validation", "Input Validation & Guardrails", "Input accepted")
+    stage("normalization", "Preprocessing & Normalization", normalized)
+    stage("tokenization", "Tokenizer & Protected Spans", [t["value"] for t in tokens if t["type"] != "whitespace"])
+    # Token-level routing (same as the REST path): Kannada words are preserved,
+    # Latin-script words are transliterated even inside Kannada sentences.
+    _, _, profile, route_warnings = orchestrator.route(normalized, tokens, source_lang)
 
-    # Stage 3: Tokenization & Protected Spans
-    lang_hint = source_lang if source_lang == "kn-Latn" else "en"
+    if not profile.needs_transliteration and profile.kannada_words:
+        outputs, words, warnings = [t["value"] for t in tokens], [], route_warnings + ["input-already-kannada: preserved unchanged"]
+    else:
+        outputs, words, warnings = orchestrator.transliterate_tokens(tokens)
+        warnings = route_warnings + warnings
+    by_index = {w.index: w for w in words}
+    orchestrator.coordinator.prism.available  # resolve lazily (worker thread)
+    prism_status = orchestrator.coordinator.prism.public_status()  # no paths / exception text
+    stage("pronunciation", "Pronunciation Analysis (G2P)", {
+        w.source: (w.pronunciation.get("source"), " ".join(w.pronunciation.get("phonemes", [])))
+        for w in words
+    })
+    stage("candidate_generation", "Phonetic Engine + STAIR Retrieval",
+          {w.source: 1 + len(w.alternatives) for w in words})
+    stage("contextual_scoring", "PRISM Contextual Scoring",
+          "PRISM available" if prism_status["available"] else f"PRISM unavailable: {prism_status.get('reason')}")
 
-    tokens = AksharaTokenizer.tokenize_text(normalized)
-    tok_ms = max(1, int((time.perf_counter() - start_time) * 1000))
-    await websocket.send_text(json.dumps({
-        "type": "stage",
-        "name": "tokenization",
-        "label": "Tokenizer & Protected Spans",
-        "output": [t["value"] for t in tokens],
-        "ms": tok_ms
-    }))
-
-    word_tokens = [t["value"] for t in tokens if t.get("transliterable", False)]
-    token_results = []
-    processed_words = []
-    word_idx = 0
-
-    for idx, token_data in enumerate(tokens):
-        val = token_data["value"]
-        if token_data.get("type") == "whitespace":
-            processed_words.append(val)
+    pre = ""
+    token_events = 0
+    for index, token in enumerate(tokens):
+        if token["type"] == "whitespace":
+            pre += token["value"]
             continue
-
-        if not token_data.get("transliterable", False):
-            # Protected span (URL, email, number, punctuation)
-            is_url = "://" in val or "www." in val
-            is_num = val.isdigit()
-            kind = "url" if is_url else ("number" if is_num else "punctuation")
-            span_hash = hashlib.sha256(val.encode("utf-8")).hexdigest()
-
-            await websocket.send_text(json.dumps({
+        word = by_index.get(index)
+        if word is not None:
+            candidates = [{
+                "kannada": word.kannada,
+                "score": round(word.confidence, 3),
+                "rawScore": None,
+                "P": word.features.get("P"), "L": word.features.get("L"), "X": word.features.get("X"),
+                "sources": word.sources,
+            }] + [{
+                "kannada": alt.text,
+                "score": round(alt.confidence, 3),
+                "rawScore": alt.fused_score,
+                "P": (alt.features or {}).get("P"), "L": (alt.features or {}).get("L"), "X": (alt.features or {}).get("X"),
+                "sources": alt.source.split("+"),
+            } for alt in word.alternatives]
+            events.append({
+                "type": "token",
+                "index": index,
+                "pre": pre,
+                "source": word.source,
+                "kannada": word.kannada,
+                "score": round(word.confidence, 3),
+                "raw_score": round(word.confidence * 150),
+                "confident": word.confidence_tier.value == "high",
+                "ambiguous": word.ambiguous,
+                "origin": [ORIGIN_LABELS.get(s, s) for s in word.sources] or ["Unchanged"],
+                "candidates": candidates,
+                "pronunciation": word.pronunciation,
+                "pronunciation_source": word.pronunciation.get("source"),
+                "warnings": word.warnings,
+            })
+            token_events += 1
+        else:
+            value = token["value"]
+            events.append({
                 "type": "span",
-                "index": idx,
-                "kind": kind,
-                "text": val,
+                "index": index,
+                "pre": pre,
+                "kind": token.get("type", "text") if token["type"] != "word" else "kannada",
+                "text": value,
                 "protected": True,
-                "sha256": span_hash
-            }))
-            processed_words.append(val)
-            continue
+                "sha256": hashlib.sha256(value.encode("utf-8")).hexdigest(),
+            })
+        pre = ""
 
-        # Transliterable word
-        eval_result = orchestrator.coordinator.evaluate_token(
-            token=val,
-            sentence_tokens=word_tokens,
-            token_index=word_idx,
-            language=lang_hint
-        )
-        fused = CandidateFusion.fuse(eval_result)
-        p_text, p_conf, c_tier, a_tier, alts = VerificationRouter.route(fused)
-        primary_kannada = p_text if p_text else val
-        processed_words.append(primary_kannada)
-
-        candidates = [
-            {
-                "kannada": c.get("text", "") if isinstance(c, dict) else getattr(c, "text", ""),
-                "score": round(c.get("confidence", 0.0) if isinstance(c, dict) else getattr(c, "confidence", 0.0), 3),
-                "rawScore": int((c.get("confidence", 0.0) if isinstance(c, dict) else getattr(c, "confidence", 0.0)) * 150),
-                "P": round(c.get("confidence", 0.0) if isinstance(c, dict) else getattr(c, "confidence", 0.0), 2),
-                "L": 1.0,
-                "X": 0.0
-            }
-            for c in fused[:3]
-        ]
-
-        token_event = {
-            "type": "token",
-            "index": idx,
-            "source": val,
-            "kannada": primary_kannada,
-            "score": round(p_conf, 3),
-            "rawScore": int(p_conf * 150),
-            "confident": p_conf >= 0.70,
-            "origin": ["Dictionary", "Phonetic rules", "Tri-Branch Fusion"],
-            "candidates": candidates
-        }
-        await websocket.send_text(json.dumps(token_event))
-        token_results.append(token_event)
-        word_idx += 1
-
-    primary_sentence = "".join(processed_words)
-
-    # Stage 4: Candidate Selection
-    await websocket.send_text(json.dumps({
-        "type": "stage",
-        "name": "candidate_selection",
-        "label": "Candidate Selection & Weighted RRF",
-        "output": f"Selected '{primary_sentence}'",
-        "ms": max(2, int((time.perf_counter() - start_time) * 1000))
-    }))
-
-    # Stage 5: Postprocessing
-    await websocket.send_text(json.dumps({
-        "type": "stage",
-        "name": "postprocessing",
-        "label": "Post-Processing & Unicode NFC",
-        "output": primary_sentence,
-        "ms": 3
-    }))
-
-    total_ms = max(1, int((time.perf_counter() - start_time) * 1000))
-
-    # Done Event
-    await websocket.send_text(json.dumps({
+    final = "".join(outputs)
+    stage("candidate_selection", "Candidate Fusion (Phonetic + PRISM + STAIR)", final)
+    stage("postprocessing", "Post-Processing & Unicode NFC", final)
+    events.append({
         "type": "done",
-        "text": primary_sentence,
-        "totalMs": total_ms,
+        "final": final,
+        "total_ms": max(1, int((time.perf_counter() - start_time) * 1000)),
         "summary": {
-            "tokens": len(token_results),
-            "protected": sum(1 for t in tokens if t.get("type") != "whitespace" and not t.get("transliterable")),
+            "tokens": token_events,
+            "protected": sum(1 for t in tokens if t["type"] != "whitespace" and t.get("script") != "latn"),
             "altered": 0,
-            "low_confidence": sum(1 for t in token_results if not t["confident"])
-        }
-    }))
+            "low_confidence": sum(1 for w in words if w.confidence_tier.value == "low"),
+            "ambiguous": sum(1 for w in words if w.ambiguous),
+        },
+        "engines": {"prism": prism_status["available"]},
+        "warnings": warnings,
+    })
+    return events
+
+
+ORIGIN_LABELS = {"phonetic": "Phonetic engine", "prism": "PRISM context", "stair": "STAIR retrieval"}
+
+
+def _parse_message(raw_msg: str) -> dict:
+    """Decode one WebSocket message: size limit, JSON object required."""
+    if len(raw_msg.encode("utf-8", "surrogatepass")) > settings.MAX_WS_MESSAGE_BYTES:
+        raise service.ServiceError("input_too_large", f"Message exceeds {settings.MAX_WS_MESSAGE_BYTES} bytes.", 413)
+    try:
+        data = json.loads(raw_msg)
+    except (json.JSONDecodeError, ValueError):
+        raise service.ServiceError("invalid_json", "Message is not valid JSON.", 400)
+    if not isinstance(data, dict):
+        raise service.ServiceError("invalid_input", "Message must be a JSON object with a 'text' field.", 422)
+    return data
+
+
+async def _send_error(websocket: WebSocket, error: service.ServiceError, request_id: str, frontend: bool) -> None:
+    payload = error.payload(request_id)
+    if frontend:
+        payload = {"type": "error", "message": error.message, "code": error.code, "request_id": request_id}
+    else:  # legacy key kept for clients that read "error" as a string
+        payload["error"]["detail"] = error.message
+    await websocket.send_text(json.dumps(payload, ensure_ascii=False))
+
+
+async def stream_pipeline_events(websocket: WebSocket, text: str, source_lang: Optional[str] = None):
+    """Compute the pipeline (shared service: validation, bounded concurrency, timeout) and stream its events."""
+    request_id = service.new_request_id()
+    try:
+        events = await service.stream_events(text, source_lang, _pipeline_events, request_id=request_id)
+    except service.ServiceError as error:
+        await _send_error(websocket, error, request_id, frontend=True)
+        return
+    for event in events:
+        await websocket.send_text(json.dumps(event, ensure_ascii=False))
+
 
 @router.websocket("/transliterate/ws")
 async def websocket_transliterate_stream(websocket: WebSocket):
     """
-    WebSocket endpoint for transliteration.
-    Returns full response object as first message (for API/test compatibility),
-    and supports continuous streaming queries.
+    WebSocket endpoint returning the same response object as POST /transliterate
+    for every message (same validation, cache and pipeline).
     """
     await websocket.accept()
     try:
@@ -170,52 +175,30 @@ async def websocket_transliterate_stream(websocket: WebSocket):
             raw_msg = await websocket.receive_text()
             if not raw_msg:
                 continue
-
+            request_id = service.new_request_id()
             try:
-                data = json.loads(raw_msg)
-            except json.JSONDecodeError:
-                await websocket.send_text(json.dumps({"error": "Invalid JSON format"}))
+                data = _parse_message(raw_msg)
+                text = data.get("text", "")
+                if isinstance(text, str) and not text:
+                    await websocket.send_text(json.dumps({"primary_output": "", "alternatives": []}))
+                    continue
+                response_data = await service.transliterate(text, data.get("source_language"), "ws", request_id)
+            except service.ServiceError as error:
+                await _send_error(websocket, error, request_id, frontend=False)
                 continue
-
-            text = data.get("text", "")
-            source_lang = data.get("source_language", None)
-            session_id = data.get("session_id", "ws-client")
-
-            if not text:
-                await websocket.send_text(json.dumps({"primary_output": "", "alternatives": []}))
-                continue
-
-            start_t = time.perf_counter()
-            cache_key = cache.make_key(text, source_lang)
-            cached_result = await cache.get(cache_key)
-
-            if cached_result:
-                response_data = cached_result
-                cache_hit = True
-            else:
-                resp = orchestrator.process(text, source_lang)
-                response_data = resp.model_dump()
-                await cache.set(cache_key, response_data)
-                cache_hit = False
-
-            latency_ms = round((time.perf_counter() - start_t) * 1000, 2)
-            response_data["latency_ms"] = latency_ms
-            response_data["cache_hit"] = cache_hit
-
             telemetry.emit_transliteration_metric(
                 input_text=text,
                 detected_lang=response_data.get("detected_language", "unknown"),
                 confidence=response_data.get("confidence", 0.0),
                 confidence_tier=response_data.get("confidence_tier", "low"),
-                latency_ms=latency_ms,
-                cache_hit=cache_hit,
-                session_id=session_id
+                latency_ms=response_data.get("latency_ms", 0.0),
+                cache_hit=bool(response_data.get("cache_hit")),
+                session_id=data.get("session_id", "ws-client") if isinstance(data.get("session_id"), str) else "ws-client",
             )
-
-            await websocket.send_text(json.dumps(response_data))
-
+            await websocket.send_text(json.dumps(response_data, ensure_ascii=False))
     except WebSocketDisconnect:
         pass
+
 
 @router.websocket("/ws/transliterate")
 async def websocket_frontend_streaming(websocket: WebSocket):
@@ -229,19 +212,16 @@ async def websocket_frontend_streaming(websocket: WebSocket):
             raw_msg = await websocket.receive_text()
             if not raw_msg:
                 continue
-
+            request_id = service.new_request_id()
             try:
-                data = json.loads(raw_msg)
-            except json.JSONDecodeError:
-                await websocket.send_text(json.dumps({"error": "Invalid JSON"}))
+                data = _parse_message(raw_msg)
+            except service.ServiceError as error:
+                await _send_error(websocket, error, request_id, frontend=True)
                 continue
-
-            text = data.get("text", "").strip()
-            if not text:
-                await websocket.send_text(json.dumps({"type": "done", "totalMs": 0}))
+            text = data.get("text", "")
+            if isinstance(text, str) and not text.strip():
+                await websocket.send_text(json.dumps({"type": "done", "final": "", "total_ms": 0, "summary": {}}))
                 continue
-
             await stream_pipeline_events(websocket, text, data.get("source_language"))
-
     except WebSocketDisconnect:
         pass

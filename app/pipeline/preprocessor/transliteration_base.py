@@ -100,14 +100,14 @@ class BaseTransliterationEngine:
         "d": "\u0CA6",    # ದ
         "dh": "\u0CA7",   # ಧ
         "n": "\u0CA8",    # ನ
-        "p": "\u0CAB",    # ಪ
-        "ph": "\u0CAC",   # ಫ
-        "f": "\u0CAC",    # ಫ
-        "b": "\u0CAD",    # ಬ
-        "bh": "\u0CAE",   # ಭ
-        "m": "\u0CAF",    # ಮ
-        "y": "\u0CB0",    # ಯ
-        "r": "\u0CB1",    # ರ
+        "p": "\u0CAA",    # ಪ
+        "ph": "\u0CAB",   # ಫ
+        "f": "\u0CAB",    # ಫ
+        "b": "\u0CAC",    # ಬ
+        "bh": "\u0CAD",   # ಭ
+        "m": "\u0CAE",    # ಮ
+        "y": "\u0CAF",    # ಯ
+        "r": "\u0CB0",    # ರ
         "l": "\u0CB2",    # ಲ
         "v": "\u0CB5",    # ವ
         "w": "\u0CB5",    # ವ

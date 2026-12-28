@@ -1,0 +1,71 @@
+{
+ "production": {
+  "dev": {
+   "examples": 395,
+   "top1": 0.7646,
+   "top3": 0.8203,
+   "mrr": 0.7903,
+   "macro_top1": 0.6535,
+   "top1_in_lexicon": 0.8958,
+   "n_in_lexicon": 288,
+   "n_out_of_lexicon": 107
+  },
+  "examples": {
+   "Einstein": "ಐನ್ಸೆನ್",
+   "Newton": "ನ್ಯೂಟನ್",
+   "Python": "ಪೈಥಾನ್",
+   "computer": "ಕಂಪ್ಯೂಟರ್",
+   "Obama": "ಒಬಾಮ",
+   "Mercedes": "ಮರ್ಸಿಡೀಸ್",
+   "Brazil": "ಬ್ರೆಜಿಲ್",
+   "CEAT": "ಸಿಯಟ್",
+   "American": "ಅಮೆರಿಕನ್"
+  }
+ },
+ "linear_minp0.9_beta1": {
+  "dev": {
+   "examples": 395,
+   "top1": 0.7595,
+   "top3": 0.8203,
+   "mrr": 0.7878,
+   "macro_top1": 0.6501,
+   "top1_in_lexicon": 0.8889,
+   "n_in_lexicon": 288,
+   "n_out_of_lexicon": 107
+  },
+  "examples": {
+   "Einstein": "ಐನ್ಸೆನ್",
+   "Newton": "ನ್ಯೂಟನ್",
+   "Python": "ಪೈಥಾನ್",
+   "computer": "ಕಂಪ್ಯೂಟರ್",
+   "Obama": "ಒಬಾಮ",
+   "Mercedes": "ಮರ್ಸಿಡಿಸ್",
+   "Brazil": "ಬ್ರೆಜಿಲ್",
+   "CEAT": "ಸಿಯಟ್",
+   "American": "ಅಮೆರಿಕನ್"
+  }
+ },
+ "linear_minp0.9_beta2": {
+  "dev": {
+   "examples": 395,
+   "top1": 0.7595,
+   "top3": 0.8203,
+   "mrr": 0.7878,
+   "macro_top1": 0.6501,
+   "top1_in_lexicon": 0.8889,
+   "n_in_lexicon": 288,
+   "n_out_of_lexicon": 107
+  },
+  "examples": {
+   "Einstein": "ಐನ್ಸೆನ್",
+   "Newton": "ನ್ಯೂಟನ್",
+   "Python": "ಪೈಥಾನ್",
+   "computer": "ಕಂಪ್ಯೂಟರ್",
+   "Obama": "ಒಬಾಮ",
+   "Mercedes": "ಮರ್ಸಿಡಿಸ್",
+   "Brazil": "ಬ್ರೆಜಿಲ್",
+   "CEAT": "ಸಿಯಟ್",
+   "American": "ಅಮೆರಿಕನ್"
+  }
+ }
+}

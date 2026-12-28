@@ -1,0 +1,38 @@
+I found 6 unresolved defects and 3 claims in the status doc that the code doesn't support. I changed no files. I couldn't run the tests (the command needed approval), so the test count below comes from reading the files.
+
+## Defects
+
+**1. A resumed run doesn't continue the way the original would have** (`training.py:256-283`)
+The random state is restored from the checkpoint first (line 256). Only then is the data loader started (line 277), and it is restarted again whenever the replay reaches the end of the data. Each start of the PyTorch DataLoader takes one value from PyTorch's global random generator. The uninterrupted run doesn't make that draw at that point, so masking after a resume uses different random numbers. This contradicts item 11's claim that the random state is saved for reproducibility. Fix: start the iterator and replay before restoring the state, or give the DataLoader its own `generator=`.
+
+**2. The checkpoint stores the wrong learning rate, and a new one is silently ignored on resume** (`training.py:367`, `:413`)
+Line 367 overwrites the `learning_rate` argument with the current scheduled rate, and that value is what gets saved. So the checkpoint records the last step's decayed rate, not the configured peak. Resume also never checks `learning_rate`, and loading the scheduler state brings back the old base rates. A different `--learning-rate` on resume is dropped with no error.
+
+**3. Item 3 overstates the shuffle: sources are not mixed** (`data.py:156-186`, `training.py:50-60`)
+`prepare_parquet` writes `train.txt` one source file after another. The training shuffle only mixes within an 8,192-line buffer. With two large parquet files, the model sees source 2 only after almost all of source 1 has gone by. Shuffling across epochs works; shuffling across sources doesn't, for corpora bigger than the buffer.
+
+**4. Every checkpoint re-hashes the whole training corpus** (`training.py:465`)
+`sha256_file(data_path)` runs on every save, by default every 500 steps. On a multi-GB corpus this stalls training each time. Hashing once at startup would avoid it.
+
+**5. The MLM `documents` metric counts packed sequences, not documents** (`evaluation.py:99`, `:130`)
+It adds up the packed fixed-length sequences in each batch. One sequence can hold parts of several documents, so the number doesn't mean what its name says.
+
+**6. `evaluate_mlm` doesn't check sequence length against the model** (`evaluation.py:48`)
+Training rejects a `max_sequence_length` above `max_position_embeddings`. Evaluation doesn't, so an oversized value crashes inside the model instead of giving a clear error.
+
+## Claims the code doesn't support
+
+- **Item 14 says "18 tests".** There are 19 (`test_model` 8, `test_training` 5, `test_data` 4, `test_tokenizer` 2). None of them calls `score_sentence`, `score_candidate*`, `evaluate_mlm`, `evaluate_candidate_ranking`, `validation_loss` or resume.
+- **Item 11 says "settings are saved".** True only partly: `learning_rate` is saved wrongly (defect 2), and resume skips `learning_rate` and `preset`. A mismatched preset is only caught indirectly, through the config check.
+- **Item 9 says "joiners … implemented".** `has_joiners` (`data.py:52`) is computed and never used. Joiners are only stripped for the printable-character check; there is no joiner policy. Separately, `normalize_text` turns `\x0B`, `\x0C` and `\x1C`–`\x1F` into spaces before the control-character check runs. So `prepare_parquet` never rejects those characters as `control-characters`, and the rejection counts in the manifest under-report them.
+
+## Checked and found accurate
+- Loss and gradient checks run before the optimizer step, and CPU/bf16 runs raise on a non-finite loss.
+- In fp16, training stops after 100 consecutive bad steps, and the shared `consecutive_no_progress` counter catches bad losses and bad gradients alternating.
+- The validation flags are checked against each other correctly.
+- Tokenizer fingerprints are checked in all three places (scoring, resume, evaluation).
+- Candidate spans are masked in one batched forward pass.
+- Saving writes a temp file, fsyncs it and renames it into place.
+- The manifest contains the fields listed.
+
+One borderline item, a method choice rather than a bug: ranking breaks ties alphabetically (`scoring.py:178-180`). When the correct answer ties with another candidate, top-1 and MRR come out optimistic or pessimistic depending only on spelling.

@@ -1,0 +1,404 @@
+{
+ "pipeline": "PipelineOrchestrator.process (production)",
+ "prism_available": true,
+ "passed": 12,
+ "total": 12,
+ "cases": [
+  {
+   "case": "pure_kannada",
+   "input": "ಕನ್ನಡ ನಾಡಿನ ಜನತೆಗೆ ನಮಸ್ಕಾರಗಳು",
+   "expected_transliterated_words": [],
+   "expected_preserved_segments": [
+    "ಕನ್ನಡ ನಾಡಿನ ಜನತೆಗೆ ನಮಸ್ಕಾರಗಳು"
+   ],
+   "actual_output": "ಕನ್ನಡ ನಾಡಿನ ಜನತೆಗೆ ನಮಸ್ಕಾರಗಳು",
+   "detected_language": "kn",
+   "warnings": [
+    "input-already-kannada: preserved unchanged"
+   ],
+   "actual_words": [],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "pure_english",
+   "input": "Priya opened her laptop",
+   "expected_transliterated_words": [
+    "Priya",
+    "opened",
+    "her",
+    "laptop"
+   ],
+   "expected_preserved_segments": [],
+   "actual_output": "ಪ್ರಿಯಾ ಓಪನ್ಡ್ ಹರ್ ಲ್ಯಾಪ್ಟಾಪ್",
+   "detected_language": "en",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Priya",
+     "kannada": "ಪ್ರಿಯಾ",
+     "confidence": 0.9986
+    },
+    {
+     "source": "opened",
+     "kannada": "ಓಪನ್ಡ್",
+     "confidence": 0.1558
+    },
+    {
+     "source": "her",
+     "kannada": "ಹರ್",
+     "confidence": 0.4217
+    },
+    {
+     "source": "laptop",
+     "kannada": "ಲ್ಯಾಪ್ಟಾಪ್",
+     "confidence": 0.9998
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "kannada_with_one_english_name",
+   "input": "ನಿನ್ನೆ ಸಂಜೆ ನಮ್ಮ ಊರಿನ ದೇವಸ್ಥಾನದಲ್ಲಿ ನಡೆದ ಕಾರ್ಯಕ್ರಮಕ್ಕೆ Rahul ಕುಟುಂಬ ಸಮೇತ ಬಂದಿದ್ದರು",
+   "expected_transliterated_words": [
+    "Rahul"
+   ],
+   "expected_preserved_segments": [
+    "ನಿನ್ನೆ ಸಂಜೆ ನಮ್ಮ ಊರಿನ ದೇವಸ್ಥಾನದಲ್ಲಿ ನಡೆದ ಕಾರ್ಯಕ್ರಮಕ್ಕೆ ",
+    " ಕುಟುಂಬ ಸಮೇತ ಬಂದಿದ್ದರು"
+   ],
+   "actual_output": "ನಿನ್ನೆ ಸಂಜೆ ನಮ್ಮ ಊರಿನ ದೇವಸ್ಥಾನದಲ್ಲಿ ನಡೆದ ಕಾರ್ಯಕ್ರಮಕ್ಕೆ ರಾಹುಲ್ ಕುಟುಂಬ ಸಮೇತ ಬಂದಿದ್ದರು",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Rahul",
+     "kannada": "ರಾಹುಲ್",
+     "confidence": 1.0
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "kannada_with_multiple_english_words",
+   "input": "ನಾನು Google ಮತ್ತು Microsoft ನಲ್ಲಿ ಕೆಲಸ ಮಾಡಿದೆ",
+   "expected_transliterated_words": [
+    "Google",
+    "Microsoft"
+   ],
+   "expected_preserved_segments": [
+    "ನಾನು ",
+    " ಮತ್ತು ",
+    " ನಲ್ಲಿ ಕೆಲಸ ಮಾಡಿದೆ"
+   ],
+   "actual_output": "ನಾನು ಗೂಗಲ್ ಮತ್ತು ಮೈಕ್ರೋಸಾಫ್ಟ್ ನಲ್ಲಿ ಕೆಲಸ ಮಾಡಿದೆ",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Google",
+     "kannada": "ಗೂಗಲ್",
+     "confidence": 1.0
+    },
+    {
+     "source": "Microsoft",
+     "kannada": "ಮೈಕ್ರೋಸಾಫ್ಟ್",
+     "confidence": 0.9998
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "code_switching",
+   "input": "Today is a good day ಎಂದು ಹೇಳಬಹುದು",
+   "expected_transliterated_words": [
+    "Today",
+    "is",
+    "a",
+    "good",
+    "day"
+   ],
+   "expected_preserved_segments": [
+    " ಎಂದು ಹೇಳಬಹುದು"
+   ],
+   "actual_output": "ಟುಡೇ ಇಸ್ ಎ ಗುಡ್ ಡೇ ಎಂದು ಹೇಳಬಹುದು",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Today",
+     "kannada": "ಟುಡೇ",
+     "confidence": 0.9977
+    },
+    {
+     "source": "is",
+     "kannada": "ಇಸ್",
+     "confidence": 0.8624
+    },
+    {
+     "source": "a",
+     "kannada": "ಎ",
+     "confidence": 0.3109
+    },
+    {
+     "source": "good",
+     "kannada": "ಗುಡ್",
+     "confidence": 1.0
+    },
+    {
+     "source": "day",
+     "kannada": "ಡೇ",
+     "confidence": 1.0
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "english_in_kannada_punctuation",
+   "input": "ಅವರು (Einstein) ಹೇಳಿದರು: \"Relativity\" ಮುಖ್ಯ!",
+   "expected_transliterated_words": [
+    "Einstein",
+    "Relativity"
+   ],
+   "expected_preserved_segments": [
+    "ಅವರು (",
+    ") ಹೇಳಿದರು: \"",
+    "\" ಮುಖ್ಯ!"
+   ],
+   "actual_output": "ಅವರು (ಐನ್ಸೆನ್) ಹೇಳಿದರು: \"ರೆಲಾಟಿವಿಟಿ\" ಮುಖ್ಯ!",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Einstein",
+     "kannada": "ಐನ್ಸೆನ್",
+     "confidence": 0.9524
+    },
+    {
+     "source": "Relativity",
+     "kannada": "ರೆಲಾಟಿವಿಟಿ",
+     "confidence": 0.1407
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "numbers_and_symbols",
+   "input": "2024ರಲ್ಲಿ Infosys ಷೇರು 12.5% ಏರಿತು, ₹1,500 ಲಾಭ",
+   "expected_transliterated_words": [
+    "Infosys"
+   ],
+   "expected_preserved_segments": [
+    "2024ರಲ್ಲಿ ",
+    " ಷೇರು 12.5% ಏರಿತು, ₹1,500 ಲಾಭ"
+   ],
+   "actual_output": "2024ರಲ್ಲಿ ಇನ್ಫೋಸಿಸ್ ಷೇರು 12.5% ಏರಿತು, ₹1,500 ಲಾಭ",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Infosys",
+     "kannada": "ಇನ್ಫೋಸಿಸ್",
+     "confidence": 0.9997
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "empty_input",
+   "input": "",
+   "expected_transliterated_words": [],
+   "expected_preserved_segments": [],
+   "actual_output": "",
+   "detected_language": "unknown",
+   "warnings": [
+    "empty-input"
+   ],
+   "actual_words": [],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "repeated_spaces_and_newlines",
+   "input": "  ನಮಸ್ಕಾರ   Ravi \n\n ಹೇಗಿದ್ದೀರಿ  ",
+   "expected_transliterated_words": [
+    "Ravi"
+   ],
+   "expected_preserved_segments": [
+    "ನಮಸ್ಕಾರ ",
+    "\nಹೇಗಿದ್ದೀರಿ"
+   ],
+   "actual_output": "ನಮಸ್ಕಾರ ರವಿ\nಹೇಗಿದ್ದೀರಿ",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Ravi",
+     "kannada": "ರವಿ",
+     "confidence": 0.9999
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "proper_nouns_and_abbreviations",
+   "input": "ಡಾ. Sudha Murty ಅವರು ISRO ಮತ್ತು NASA ಬಗ್ಗೆ ಮಾತನಾಡಿದರು",
+   "expected_transliterated_words": [
+    "Sudha",
+    "Murty",
+    "ISRO",
+    "NASA"
+   ],
+   "expected_preserved_segments": [
+    "ಡಾ. ",
+    " ಅವರು ",
+    " ಮತ್ತು ",
+    " ಬಗ್ಗೆ ಮಾತನಾಡಿದರು"
+   ],
+   "actual_output": "ಡಾ. ಸುಧಾ ಮೂರ್ತಿ ಅವರು ಇಸ್ರೋ ಮತ್ತು ನಾಸಾ ಬಗ್ಗೆ ಮಾತನಾಡಿದರು",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Sudha",
+     "kannada": "ಸುಧಾ",
+     "confidence": 0.9993
+    },
+    {
+     "source": "Murty",
+     "kannada": "ಮೂರ್ತಿ",
+     "confidence": 0.9936
+    },
+    {
+     "source": "ISRO",
+     "kannada": "ಇಸ್ರೋ",
+     "confidence": 0.9994
+    },
+    {
+     "source": "NASA",
+     "kannada": "ನಾಸಾ",
+     "confidence": 0.9961
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "name_with_attached_kannada_suffix",
+   "input": "Rahulನ ಮನೆ ಎಲ್ಲಿದೆ?",
+   "expected_transliterated_words": [
+    "Rahul"
+   ],
+   "expected_preserved_segments": [
+    "ನ ಮನೆ ಎಲ್ಲಿದೆ?"
+   ],
+   "actual_output": "ರಾಹುಲ್‌ನ ಮನೆ ಎಲ್ಲಿದೆ?",
+   "detected_language": "mixed",
+   "warnings": [],
+   "actual_words": [
+    {
+     "source": "Rahul",
+     "kannada": "ರಾಹುಲ್",
+     "confidence": 1.0
+    }
+   ],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  },
+  {
+   "case": "url_and_email_in_kannada",
+   "input": "ವಿವರಗಳಿಗೆ https://example.com ಅಥವಾ info@example.com ನೋಡಿ",
+   "expected_transliterated_words": [],
+   "expected_preserved_segments": [
+    "ವಿವರಗಳಿಗೆ https://example.com ಅಥವಾ info@example.com ನೋಡಿ"
+   ],
+   "actual_output": "ವಿವರಗಳಿಗೆ https://example.com ಅಥವಾ info@example.com ನೋಡಿ",
+   "detected_language": "kn",
+   "warnings": [
+    "input-already-kannada: preserved unchanged"
+   ],
+   "actual_words": [],
+   "checks": {
+    "transliterated_words_match_expected": true,
+    "every_transliteration_is_kannada_script": true,
+    "preserved_segments_verbatim_and_in_order": true,
+    "no_latin_letters_left_outside_urls_emails": true,
+    "empty_input_handled": true
+   },
+   "passed": true
+  }
+ ]
+}

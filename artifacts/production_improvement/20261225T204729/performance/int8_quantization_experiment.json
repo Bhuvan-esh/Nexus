@@ -1,0 +1,4 @@
+{"experiment": "torch dynamic int8 quantization of PRISM Linear layers vs fp32 (offline, 395 dev candidate pools, 4 threads)",
+ "fp32_seconds": 47.2, "int8_seconds": 37.4, "speedup": 1.26,
+ "prism_top1_agreement": "393/395", "full_ranking_identical": "340/395",
+ "decision": "REJECTED: modest speedup and it changes PRISM rankings (2 top-1, 55 full rankings); not implemented"}

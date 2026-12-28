@@ -1,0 +1,10 @@
+## readiness
+{"ready":true,"version":"1.0.0","prism":{"available":true,"load_attempted":true,"enabled":true,"required":true,"checkpoint":"best.pt","tokenizer":"prism_kn16k.model","scoring_method":"masked_pll[word_l2r]/sum","threads":4,"checkpoint_step":9000,"parameters":7468928,"tokenizer_sha256":"2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56","trained_sequence_length":128,"checkpoint_sha256":"d53df1b079a91de657649fb76a3f4afd6bde4252596f1a474c691f7172bb8f62","load_seconds":2.19},"reasons":[]}
+## liveness
+{"status":"ok","version":"1.0.0","environment":"production","services":{"api":"healthy","phonetic_engine":"ready","stair":"ready","prism":"ready","cache":"in-memory"}}
+## mixed request
+'ನಿನ್ನೆ   ರಾಹುಲ್ ಬೆಂಗಳೂರಿಗೆ\nಬಂದ' mixed True [{'pll': -10.2261, 'method': 'masked_pll[word_l2r]/sum'}]
+## engines (paths?)
+home-path-leak: False | prism: {'available': True, 'checkpoint': 'best.pt', 'checkpoint_step': 9000, 'tokenizer_sha256': '2a01311ad06fdf15b31e3d67fa4170e0ef47381b0fcf741d6ab799a60a992f56', 'load_seconds': 2.19}
+## metrics
+{'total': 1, 'by_outcome': {'ok': 1}, 'by_channel': {'rest': {'ok': 1}}} 2.19 2 649.0

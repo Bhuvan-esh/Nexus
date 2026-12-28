@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   nexus-api:
     build:
@@ -20,6 +18,19 @@ services:
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=nexus_db
       - KAFKA_BOOTSTRAP_SERVERS=nexus-kafka:9092
+      # PRISM (Engine 2): project mounted read-only, never baked into the image
+      - PRISM_HOME=/opt/prism
+      - PRISM_REQUIRED=${PRISM_REQUIRED:-1}
+      - PRISM_THREADS=${PRISM_THREADS:-4}
+    volumes:
+      - ${PRISM_HOST_DIR:?set PRISM_HOST_DIR to the PRISM project directory}:/opt/prism:ro
+    healthcheck:
+      test: ["CMD", "python", "scripts/healthcheck.py", "--ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    stop_grace_period: 35s
     depends_on:
       nexus-redis:
         condition: service_healthy

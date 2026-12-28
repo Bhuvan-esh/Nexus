@@ -1,0 +1,308 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.90kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.8s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 399B done
+#3 DONE 0.0s
+
+#4 [builder 1/4] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#4 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 5.96kB 0.0s done
+#5 DONE 0.0s
+
+#6 [builder 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [builder 3/4] COPY requirements.txt requirements.lock.txt ./
+#7 CACHED
+
+#8 [runtime  2/12] RUN groupadd -g 1001 appuser && useradd -u 1001 -g appuser -m -s /usr/sbin/nologin appuser
+#8 DONE 0.2s
+
+#9 [builder 4/4] RUN python -m venv /opt/venv  && /opt/venv/bin/pip install --upgrade pip  && /opt/venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu         "$(grep -E '^torch==' requirements.lock.txt || echo 'torch>=2.4,<3')"  && /opt/venv/bin/pip install -r requirements.txt -c requirements.lock.txt  && NLTK_DATA=/opt/nltk_data /opt/venv/bin/python -m nltk.downloader -d /opt/nltk_data         averaged_perceptron_tagger averaged_perceptron_tagger_eng cmudict
+#9 2.371 Requirement already satisfied: pip in /opt/venv/lib/python3.12/site-packages (25.0.1)
+#9 2.590 Collecting pip
+#9 2.931   Downloading pip-26.3.1-py3-none-any.whl.metadata (4.6 kB)
+#9 2.979 Downloading pip-26.3.1-py3-none-any.whl (2.0 MB)
+#9 3.601    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 3.5 MB/s eta 0:00:00
+#9 3.622 Installing collected packages: pip
+#9 3.622   Attempting uninstall: pip
+#9 3.625     Found existing installation: pip 25.0.1
+#9 3.663     Uninstalling pip-25.0.1:
+#9 3.669       Successfully uninstalled pip-25.0.1
+#9 4.280 Successfully installed pip-26.3.1
+#9 4.572 Looking in indexes: https://download.pytorch.org/whl/cpu
+#9 5.281 Collecting torch==2.16.0+cpu
+#9 5.768   Downloading torch-2.16.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (29 kB)
+#9 5.857 Collecting filelock (from torch==2.16.0+cpu)
+#9 6.026   Downloading filelock-4.6.1-py3-none-any.whl.metadata (2.3 kB)
+#9 6.083 Collecting typing-extensions>=4.15.0 (from torch==2.16.0+cpu)
+#9 6.128   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#9 6.176 Collecting setuptools>=77.0.3 (from torch==2.16.0+cpu)
+#9 6.217   Downloading setuptools-78.1.0-py3-none-any.whl.metadata (6.6 kB)
+#9 6.285 Collecting sympy>=1.13.3 (from torch==2.16.0+cpu)
+#9 6.330   Downloading sympy-1.14.0-py3-none-any.whl.metadata (12 kB)
+#9 6.421 Collecting networkx>=2.5.1 (from torch==2.16.0+cpu)
+#9 6.470   Downloading networkx-3.7-py3-none-any.whl.metadata (6.7 kB)
+#9 6.523 Collecting jinja2 (from torch==2.16.0+cpu)
+#9 6.562   Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+#9 6.632 Collecting fsspec>=0.8.5 (from torch==2.16.0+cpu)
+#9 6.673   Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+#9 6.748 Collecting mpmath<1.4,>=1.1.0 (from sympy>=1.13.3->torch==2.16.0+cpu)
+#9 6.791   Downloading mpmath-1.3.0-py3-none-any.whl.metadata (8.6 kB)
+#9 6.859 Collecting MarkupSafe>=2.0 (from jinja2->torch==2.16.0+cpu)
+#9 6.897   Downloading markupsafe-3.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+#9 6.925 Downloading torch-2.16.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl (223.0 MB)
+#9 11.43    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 223.0/223.0 MB 49.7 MB/s  0:00:04
+#9 11.48 Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+#9 11.63 Downloading networkx-3.7-py3-none-any.whl (2.1 MB)
+#9 11.75    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 22.7 MB/s  0:00:00
+#9 11.79 Downloading setuptools-78.1.0-py3-none-any.whl (1.3 MB)
+#9 11.87    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 18.2 MB/s  0:00:00
+#9 11.91 Downloading sympy-1.14.0-py3-none-any.whl (6.3 MB)
+#9 12.08    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.3/6.3 MB 37.0 MB/s  0:00:00
+#9 12.13 Downloading mpmath-1.3.0-py3-none-any.whl (536 kB)
+#9 12.14    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 536.2/536.2 kB 402.5 MB/s  0:00:00
+#9 12.18 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#9 12.23 Downloading filelock-4.6.1-py3-none-any.whl (250 kB)
+#9 12.27 Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+#9 12.31 Downloading markupsafe-3.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+#9 12.65 Installing collected packages: mpmath, typing-extensions, sympy, setuptools, networkx, MarkupSafe, fsspec, filelock, jinja2, torch
+#9 27.94 
+#9 27.95 Successfully installed MarkupSafe-3.0.3 filelock-4.6.1 fsspec-2026.9.0 jinja2-3.1.6 mpmath-1.3.0 networkx-3.7 setuptools-78.1.0 sympy-1.14.0 torch-2.16.0+cpu typing-extensions-4.16.0
+#9 28.38 Requirement already satisfied: torch<3,>=2.4 in /opt/venv/lib/python3.12/site-packages (from -r requirements.txt (line 11)) (2.16.0+cpu)
+#9 28.57 Collecting sentencepiece<0.3,>=0.2 (from -r requirements.txt (line 12))
+#9 28.73   Downloading sentencepiece-0.2.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (34 kB)
+#9 28.92 Collecting pyarrow>=15 (from -r requirements.txt (line 15))
+#9 28.96   Downloading pyarrow-27.0.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+#9 29.06 Collecting fastapi<1.0.0,>=0.110.0 (from -r requirements.txt (line 18))
+#9 29.10   Downloading fastapi-0.168.5-py3-none-any.whl.metadata (27 kB)
+#9 29.16 Collecting uvicorn<1.0.0,>=0.29.0 (from uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 29.20   Downloading uvicorn-0.58.0-py3-none-any.whl.metadata (6.8 kB)
+#9 29.33 Collecting pydantic<3.0.0,>=2.7.0 (from -r requirements.txt (line 20))
+#9 29.38   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+#9 29.47 Collecting pydantic-settings<3.0.0,>=2.2.1 (from -r requirements.txt (line 21))
+#9 29.55   Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+#9 29.59 Collecting python-dotenv>=1.0.0 (from -r requirements.txt (line 22))
+#9 29.76   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+#9 29.80 Collecting cmudict>=1.0.13 (from -r requirements.txt (line 28))
+#9 29.86   Downloading cmudict-1.1.3-py3-none-any.whl.metadata (3.7 kB)
+#9 30.09 Collecting g2p-en>=2.1.0 (from -r requirements.txt (line 29))
+#9 30.15   Downloading g2p_en-2.1.0-py3-none-any.whl.metadata (4.5 kB)
+#9 30.19 Collecting nltk>=3.8 (from -r requirements.txt (line 30))
+#9 30.38   Downloading nltk-3.10.4-py3-none-any.whl.metadata (5.0 kB)
+#9 30.58 Collecting numpy>=1.24 (from -r requirements.txt (line 31))
+#9 30.72   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+#9 30.77 Collecting redis>=5.0.3 (from redis[hiredis]>=5.0.3->-r requirements.txt (line 34))
+#9 30.83   Downloading redis-8.2.1-py3-none-any.whl.metadata (18 kB)
+#9 30.95 Collecting bcrypt<5.0.0,>=4.1.2 (from -r requirements.txt (line 35))
+#9 30.99   Downloading bcrypt-4.3.0-cp39-abi3-manylinux_2_34_x86_64.whl.metadata (10 kB)
+#9 31.00 Requirement already satisfied: filelock in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (4.6.1)
+#9 31.00 Requirement already satisfied: typing-extensions>=4.15.0 in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (4.16.0)
+#9 31.00 Requirement already satisfied: setuptools>=77.0.3 in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (78.1.0)
+#9 31.00 Requirement already satisfied: sympy>=1.13.3 in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (1.14.0)
+#9 31.00 Requirement already satisfied: networkx>=2.5.1 in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (3.7)
+#9 31.00 Requirement already satisfied: jinja2 in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (3.1.6)
+#9 31.00 Requirement already satisfied: fsspec>=0.8.5 in /opt/venv/lib/python3.12/site-packages (from torch<3,>=2.4->-r requirements.txt (line 11)) (2026.9.0)
+#9 31.05 Collecting starlette>=1.6.0 (from fastapi<1.0.0,>=0.110.0->-r requirements.txt (line 18))
+#9 31.09   Downloading starlette-1.11.2-py3-none-any.whl.metadata (6.8 kB)
+#9 31.13 Collecting anyio>=4.1.0 (from fastapi<1.0.0,>=0.110.0->-r requirements.txt (line 18))
+#9 31.17   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#9 31.21 Collecting typing-inspection>=0.4.2 (from fastapi<1.0.0,>=0.110.0->-r requirements.txt (line 18))
+#9 31.25   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+#9 31.28 Collecting annotated-doc>=0.0.2 (from fastapi<1.0.0,>=0.110.0->-r requirements.txt (line 18))
+#9 31.33   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+#9 31.37 Collecting opentelemetry-api>=1.44.0 (from fastapi<1.0.0,>=0.110.0->-r requirements.txt (line 18))
+#9 31.41   Downloading opentelemetry_api-1.46.2-py3-none-any.whl.metadata (1.5 kB)
+#9 31.45 Collecting click>=7.0 (from uvicorn<1.0.0,>=0.29.0->uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 31.50   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#9 31.54 Collecting h11>=0.8 (from uvicorn<1.0.0,>=0.29.0->uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 31.58   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#9 31.61 Collecting annotated-types>=0.6.0 (from pydantic<3.0.0,>=2.7.0->-r requirements.txt (line 20))
+#9 31.65   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+#9 32.15 Collecting pydantic-core==2.50.5 (from pydantic<3.0.0,>=2.7.0->-r requirements.txt (line 20))
+#9 32.20   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+#9 32.26 Collecting httptools>=0.8.0 (from uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 32.31   Downloading httptools-0.9.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (3.5 kB)
+#9 32.41 Collecting pyyaml>=5.1 (from uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 32.45   Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+#9 32.52 Collecting uvloop>=0.15.1 (from uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 32.56   Downloading uvloop-0.24.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (4.9 kB)
+#9 32.66 Collecting watchfiles>=0.20 (from uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 32.71   Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.9 kB)
+#9 32.86 Collecting websockets>=13.0 (from uvicorn[standard]<1.0.0,>=0.29.0->-r requirements.txt (line 19))
+#9 32.90   Downloading websockets-17.4-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+#9 32.95 Collecting importlib-metadata>=5 (from cmudict>=1.0.13->-r requirements.txt (line 28))
+#9 33.00   Downloading importlib_metadata-10.2.0-py3-none-any.whl.metadata (4.6 kB)
+#9 33.04 Collecting importlib-resources>=5 (from cmudict>=1.0.13->-r requirements.txt (line 28))
+#9 33.08   Downloading importlib_resources-7.1.0-py3-none-any.whl.metadata (4.0 kB)
+#9 33.12 Collecting inflect>=0.3.1 (from g2p-en>=2.1.0->-r requirements.txt (line 29))
+#9 33.16   Downloading inflect-7.6.0-py3-none-any.whl.metadata (25 kB)
+#9 33.62 Collecting distance>=0.1.3 (from g2p-en>=2.1.0->-r requirements.txt (line 29))
+#9 33.66   Downloading Distance-0.1.3.tar.gz (180 kB)
+#9 33.72   Installing build dependencies: started
+#9 34.89   Installing build dependencies: finished with status 'done'
+#9 34.89   Getting requirements to build wheel: started
+#9 35.16   Getting requirements to build wheel: finished with status 'done'
+#9 35.16   Preparing metadata (pyproject.toml): started
+#9 35.36   Preparing metadata (pyproject.toml): finished with status 'done'
+#9 35.39 Collecting defusedxml (from nltk>=3.8->-r requirements.txt (line 30))
+#9 35.43   Downloading defusedxml-0.7.1-py2.py3-none-any.whl.metadata (32 kB)
+#9 35.49 Collecting joblib (from nltk>=3.8->-r requirements.txt (line 30))
+#9 35.53   Downloading joblib-1.6.0-py3-none-any.whl.metadata (6.5 kB)
+#9 35.89 Collecting regex>=2021.8.3 (from nltk>=3.8->-r requirements.txt (line 30))
+#9 35.93   Downloading regex-2026.12.23-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (42 kB)
+#9 36.04 Collecting tqdm (from nltk>=3.8->-r requirements.txt (line 30))
+#9 36.08   Downloading tqdm-4.70.2-py3-none-any.whl.metadata (57 kB)
+#9 36.13 Collecting idna>=2.8 (from anyio>=4.1.0->fastapi<1.0.0,>=0.110.0->-r requirements.txt (line 18))
+#9 36.18   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+#9 36.23 Collecting zipp>=3.20 (from importlib-metadata>=5->cmudict>=1.0.13->-r requirements.txt (line 28))
+#9 36.27   Downloading zipp-4.1.2-py3-none-any.whl.metadata (3.6 kB)
+#9 36.30 Collecting lazy-importer>=0.1 (from importlib-metadata>=5->cmudict>=1.0.13->-r requirements.txt (line 28))
+#9 36.35   Downloading lazy_importer-0.1.0-py3-none-any.whl.metadata (7.3 kB)
+#9 36.39 Collecting jaraco.functools (from inflect>=0.3.1->g2p-en>=2.1.0->-r requirements.txt (line 29))
+#9 36.43   Downloading jaraco_functools-4.6.0-py3-none-any.whl.metadata (2.9 kB)
+#9 36.47 Collecting more_itertools>=8.5.0 (from inflect>=0.3.1->g2p-en>=2.1.0->-r requirements.txt (line 29))
+#9 36.51   Downloading more_itertools-11.2.1-py3-none-any.whl.metadata (42 kB)
+#9 36.56 Collecting typeguard>=4.0.1 (from inflect>=0.3.1->g2p-en>=2.1.0->-r requirements.txt (line 29))
+#9 36.61   Downloading typeguard-4.7.0-py3-none-any.whl.metadata (3.8 kB)
+#9 36.75 Collecting hiredis>=3.2.0 (from redis[hiredis]>=5.0.3->-r requirements.txt (line 34))
+#9 36.80   Downloading hiredis-3.5.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (7.5 kB)
+#9 36.81 Requirement already satisfied: mpmath<1.4,>=1.1.0 in /opt/venv/lib/python3.12/site-packages (from sympy>=1.13.3->torch<3,>=2.4->-r requirements.txt (line 11)) (1.3.0)
+#9 36.82 Requirement already satisfied: MarkupSafe>=2.0 in /opt/venv/lib/python3.12/site-packages (from jinja2->torch<3,>=2.4->-r requirements.txt (line 11)) (3.0.3)
+#9 36.85 Collecting cloudpickle>=3.0 (from joblib->nltk>=3.8->-r requirements.txt (line 30))
+#9 36.90   Downloading cloudpickle-3.1.3-py3-none-any.whl.metadata (7.1 kB)
+#9 36.95 Downloading sentencepiece-0.2.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (1.7 MB)
+#9 37.21    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.7/1.7 MB 6.7 MB/s  0:00:00
+#9 37.26 Downloading fastapi-0.168.5-py3-none-any.whl (167 kB)
+#9 37.34 Downloading uvicorn-0.58.0-py3-none-any.whl (89 kB)
+#9 37.39 Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+#9 37.54 Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+#9 38.05    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 4.4 MB/s  0:00:00
+#9 38.09 Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+#9 38.16 Downloading bcrypt-4.3.0-cp39-abi3-manylinux_2_34_x86_64.whl (284 kB)
+#9 38.27 Downloading pyarrow-27.0.0-cp312-cp312-manylinux_2_28_x86_64.whl (62.7 MB)
+#9 73.66    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.7/62.7 MB 1.5 MB/s  0:00:35
+#9 73.71 Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+#9 73.76 Downloading cmudict-1.1.3-py3-none-any.whl (939 kB)
+#9 74.39    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 939.7/939.7 kB 1.7 MB/s  0:00:00
+#9 74.44 Downloading g2p_en-2.1.0-py3-none-any.whl (3.1 MB)
+#9 77.29    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.1/3.1 MB 1.1 MB/s  0:00:02
+#9 77.33 Downloading nltk-3.10.4-py3-none-any.whl (1.7 MB)
+#9 78.76    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.7/1.7 MB 1.2 MB/s  0:00:01
+#9 78.81 Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
+#9 87.56    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 1.8 MB/s  0:00:08
+#9 87.61 Downloading redis-8.2.1-py3-none-any.whl (752 kB)
+#9 87.88    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 752.1/752.1 kB 2.7 MB/s  0:00:00
+#9 87.92 Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+#9 87.97 Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+#9 88.01 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#9 88.12 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#9 88.21 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#9 88.26 Downloading httptools-0.9.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (552 kB)
+#9 88.52    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 552.8/552.8 kB 2.1 MB/s  0:00:00
+#9 88.57 Downloading idna-3.22-py3-none-any.whl (70 kB)
+#9 88.65 Downloading importlib_metadata-10.2.0-py3-none-any.whl (34 kB)
+#9 88.71 Downloading importlib_resources-7.1.0-py3-none-any.whl (37 kB)
+#9 88.76 Downloading inflect-7.6.0-py3-none-any.whl (37 kB)
+#9 88.82 Downloading lazy_importer-0.1.0-py3-none-any.whl (12 kB)
+#9 88.87 Downloading more_itertools-11.2.1-py3-none-any.whl (74 kB)
+#9 88.96 Downloading opentelemetry_api-1.46.2-py3-none-any.whl (66 kB)
+#9 89.03 Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (848 kB)
+#9 89.53    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 848.8/848.8 kB 1.7 MB/s  0:00:00
+#9 89.58 Downloading hiredis-3.5.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (314 kB)
+#9 89.94 Downloading regex-2026.12.23-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (835 kB)
+#9 90.67    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 835.3/835.3 kB 1.3 MB/s  0:00:00
+#9 90.71 Downloading starlette-1.11.2-py3-none-any.whl (81 kB)
+#9 90.81 Downloading typeguard-4.7.0-py3-none-any.whl (38 kB)
+#9 90.87 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+#9 90.92 Downloading uvloop-0.24.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+#9 94.70    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 1.2 MB/s  0:00:03
+#9 94.75 Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (458 kB)
+#9 95.25 Downloading websockets-17.4-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+#9 95.47 Downloading zipp-4.1.2-py3-none-any.whl (10 kB)
+#9 95.65 Downloading defusedxml-0.7.1-py2.py3-none-any.whl (25 kB)
+#9 95.75 Downloading jaraco_functools-4.6.0-py3-none-any.whl (11 kB)
+#9 95.81 Downloading joblib-1.6.0-py3-none-any.whl (306 kB)
+#9 96.19 Downloading cloudpickle-3.1.3-py3-none-any.whl (22 kB)
+#9 96.24 Downloading tqdm-4.70.2-py3-none-any.whl (80 kB)
+#9 96.53 Building wheels for collected packages: distance
+#9 96.53   Building wheel for distance (pyproject.toml): started
+#9 96.67   Building wheel for distance (pyproject.toml): finished with status 'done'
+#9 96.67   Created wheel for distance: filename=distance-0.1.3-py3-none-any.whl size=16321 sha256=64741f2f5301d5453d1b88323d3d001c7917972e1bb2247d2dbb05ae0a726b3c
+#9 96.67   Stored in directory: /tmp/pip-ephem-wheel-cache-3_onq3_y/wheels/24/a8/58/407063d8e5c1d4dd6594c99d12baa0108570b56a92325587dd
+#9 96.67 Successfully built distance
+#9 96.78 Installing collected packages: distance, zipp, websockets, uvloop, typing-inspection, typeguard, tqdm, sentencepiece, regex, redis, pyyaml, python-dotenv, pydantic-core, pyarrow, opentelemetry-api, numpy, more_itertools, lazy-importer, importlib-resources, idna, httptools, hiredis, h11, defusedxml, cloudpickle, click, bcrypt, annotated-types, annotated-doc, uvicorn, pydantic, joblib, jaraco.functools, importlib-metadata, anyio, watchfiles, starlette, pydantic-settings, nltk, inflect, cmudict, g2p-en, fastapi
+#9 101.9 
+#9 101.9 Successfully installed annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 bcrypt-4.3.0 click-8.5.1 cloudpickle-3.1.3 cmudict-1.1.3 defusedxml-0.7.1 distance-0.1.3 fastapi-0.168.5 g2p-en-2.1.0 h11-0.16.0 hiredis-3.5.0 httptools-0.9.0 idna-3.22 importlib-metadata-10.2.0 importlib-resources-7.1.0 inflect-7.6.0 jaraco.functools-4.6.0 joblib-1.6.0 lazy-importer-0.1.0 more_itertools-11.2.1 nltk-3.10.4 numpy-2.5.5 opentelemetry-api-1.46.2 pyarrow-27.0.0 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 python-dotenv-1.2.4 pyyaml-6.0.5 redis-8.2.1 regex-2026.12.23 sentencepiece-0.2.3 starlette-1.11.2 tqdm-4.70.2 typeguard-4.7.0 typing-inspection-0.4.5 uvicorn-0.58.0 uvloop-0.24.0 watchfiles-1.3.0 websockets-17.4 zipp-4.1.2
+#9 102.4 <frozen runpy>:128: RuntimeWarning: 'nltk.downloader' found in sys.modules after import of package 'nltk', but prior to execution of 'nltk.downloader'; this may result in unpredictable behaviour
+#9 222.7 [nltk_data] Downloading package averaged_perceptron_tagger to
+#9 222.7 [nltk_data]     /opt/nltk_data...
+#9 223.0 [nltk_data]   Unzipping taggers/averaged_perceptron_tagger.zip.
+#9 223.1 [nltk_data] Downloading package averaged_perceptron_tagger_eng to
+#9 223.1 [nltk_data]     /opt/nltk_data...
+#9 223.5 [nltk_data]   Unzipping taggers/averaged_perceptron_tagger_eng.zip.
+#9 223.5 [nltk_data] Downloading package averaged_perceptron_tagger_eng to
+#9 223.5 [nltk_data]     /opt/nltk_data...
+#9 223.5 [nltk_data]   Package averaged_perceptron_tagger_eng is already up-to-
+#9 223.5 [nltk_data]       date!
+#9 223.5 [nltk_data] Downloading package cmudict to /opt/nltk_data...
+#9 223.9 [nltk_data]   Unzipping corpora/cmudict.zip.
+#9 DONE 224.1s
+
+#10 [runtime  3/12] COPY --from=builder /opt/venv /opt/venv
+#10 DONE 4.2s
+
+#11 [runtime  4/12] COPY --from=builder /opt/nltk_data /opt/nltk_data
+#11 DONE 0.3s
+
+#12 [runtime  5/12] WORKDIR /app
+#12 DONE 0.1s
+
+#13 [runtime  6/12] COPY --chown=appuser:appuser app ./app
+#13 DONE 0.1s
+
+#14 [runtime  7/12] COPY --chown=appuser:appuser src ./src
+#14 DONE 0.1s
+
+#15 [runtime  8/12] COPY --chown=appuser:appuser nexus ./nexus
+#15 DONE 0.1s
+
+#16 [runtime  9/12] COPY --chown=appuser:appuser data/stair ./data/stair
+#16 DONE 0.1s
+
+#17 [runtime 10/12] COPY --chown=appuser:appuser eval/__init__.py* eval/benchmark.py ./eval/
+#17 DONE 0.1s
+
+#18 [runtime 11/12] COPY --chown=appuser:appuser scripts ./scripts
+#18 DONE 0.1s
+
+#19 [runtime 12/12] RUN mkdir -p /app/var && chown appuser:appuser /app/var
+#19 DONE 0.1s
+
+#20 exporting to image
+#20 exporting layers
+#20 exporting layers 64.0s done
+#20 exporting manifest sha256:1aafe7610abcb135ab2cbb68667df589a0124f4f420f28c611a0083ab63d5ed3 0.0s done
+#20 exporting config sha256:6529fe1015a3d605f3a501657fe149d88c3a1d9a1d0feea9b5683c474ff062a4 0.0s done
+#20 exporting attestation manifest sha256:9325a16a2ed630fc4e5e6ba7fe448effcf922e162b71768071136e3ad4aa8d6b 0.1s done
+#20 exporting manifest list sha256:54251697b1abc3874e8b9499bfbd52cea476e32a0736127e66c3dce69ea93137
+#20 exporting manifest list sha256:54251697b1abc3874e8b9499bfbd52cea476e32a0736127e66c3dce69ea93137 0.0s done
+#20 naming to docker.io/library/nexus-api:1.0.0 done
+#20 unpacking to docker.io/library/nexus-api:1.0.0
+#20 unpacking to docker.io/library/nexus-api:1.0.0 10.4s done
+#20 DONE 74.6s
+
+real	5m8.045s
+user	0m0.723s
+sys	0m0.403s
+build exit 0

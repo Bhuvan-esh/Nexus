@@ -41,6 +41,30 @@ class Settings(_ConfigBase):
     REDIS_PORT: int = int(os.getenv("REDIS_PORT", "6379"))
     REDIS_DB: int = int(os.getenv("REDIS_DB", "0"))
     REDIS_CACHE_TTL: int = int(os.getenv("REDIS_CACHE_TTL", "86400"))
+    REDIS_ENABLED: bool = os.getenv("REDIS_ENABLED", "1").lower() not in ("0", "false", "no")
+    REDIS_RETRY_SECONDS: float = float(os.getenv("REDIS_RETRY_SECONDS", "30"))
+    # Response cache TTL (LRU and Redis); defaults to REDIS_CACHE_TTL.
+    CACHE_TTL_SECONDS: int = int(os.getenv("CACHE_TTL_SECONDS", os.getenv("REDIS_CACHE_TTL", "86400")))
+    # In-process LRU memory budget (a cached response is ~20-35 KB; 64 MB ~ 2-3k entries).
+    CACHE_MAX_MB: float = float(os.getenv("NEXUS_CACHE_MAX_MB", "64"))
+
+    # Request limits and controlled concurrency (production readiness v1.0)
+    MAX_INPUT_CHARS: int = int(os.getenv("NEXUS_MAX_INPUT_CHARS", "5000"))
+    MAX_BATCH_ITEMS: int = int(os.getenv("NEXUS_MAX_BATCH_ITEMS", "100"))
+    MAX_WS_MESSAGE_BYTES: int = int(os.getenv("NEXUS_MAX_WS_MESSAGE_BYTES", "65536"))
+    # Pipeline computations running at once (PRISM inference itself is serialized
+    # by the adapter lock; extra slots let phonetic/STAIR work and cache misses for
+    # Kannada-only input proceed). Requests beyond MAX_CONCURRENCY + MAX_QUEUE are
+    # rejected with 503 instead of queueing without bound.
+    PIPELINE_MAX_CONCURRENCY: int = int(os.getenv("NEXUS_MAX_CONCURRENCY", "4"))
+    PIPELINE_MAX_QUEUE: int = int(os.getenv("NEXUS_MAX_QUEUE", "32"))
+    PIPELINE_QUEUE_TIMEOUT_S: float = float(os.getenv("NEXUS_QUEUE_TIMEOUT_S", "10"))
+    PIPELINE_REQUEST_TIMEOUT_S: float = float(os.getenv("NEXUS_REQUEST_TIMEOUT_S", "30"))
+
+    # Observability: metrics endpoint on by default; user text is never logged
+    # unless explicitly enabled for debugging.
+    METRICS_ENABLED: bool = os.getenv("NEXUS_METRICS_ENABLED", "1").lower() not in ("0", "false", "no")
+    LOG_INPUT_TEXT: bool = os.getenv("NEXUS_LOG_INPUT_TEXT", "0").lower() in ("1", "true", "yes")
 
     @property
     def REDIS_URL(self) -> str:

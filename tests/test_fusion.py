@@ -25,9 +25,10 @@ class TestCandidateFusion(unittest.TestCase):
         top = fused[0]
         self.assertEqual(top["text"], "ಬೆಂಗಳೂರು")
         self.assertEqual(top["branch_consensus"], 3)
+        # Engine names: phonetic (Engine 1), prism (Engine 2), stair (Engine 3).
         self.assertIn("stair", top["sources"])
-        self.assertIn("attention", top["sources"])
-        self.assertIn("rule", top["sources"])
+        self.assertIn("prism", top["sources"])
+        self.assertIn("phonetic", top["sources"])
 
     def test_deduplication(self):
         # Two identical candidates with different spacing or NFC forms should fuse into one

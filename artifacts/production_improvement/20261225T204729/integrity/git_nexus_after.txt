@@ -1,0 +1,21 @@
+HEAD cd5959f1eb90e960332121f7d0efe14f15282266
+ M app/api/v1/endpoints/stream.py
+ M app/db/cache.py
+ M app/main.py
+ M app/pipeline/orchestrator.py
+ M app/pipeline/preprocessor/language_detector.py
+ M app/pipeline/structural_intelligence/phonetic/indic_romanization.py
+ M app/pipeline/structural_intelligence/phonetic/phonetic_engine.py
+ M app/pipeline/structural_intelligence/retrieval/stair_retriever.py
+ M tests/test_cache.py
+ M tests/test_stair_retriever.py
+?? app/pipeline/structural_intelligence/phonetic/spelling_reading.py
+?? artifacts/
+?? eval/benchmark_performance.py
+?? eval/candidate_analysis.py
+?? eval/fusion_cv.py
+?? eval/pipeline_eval.py
+?? eval/tune_candidates.py
+?? tests/test_candidate_generation.py
+?? tests/test_mixed_language.py
+?? tests/test_production_regression.py
