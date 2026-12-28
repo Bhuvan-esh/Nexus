@@ -11,9 +11,6 @@ trained from scratch (PRISM). It is served by a FastAPI backend (REST + WebSocke
 > NEXUS performs **transliteration** (sound → script), **not translation** (meaning → Kannada words):
 > `Computer` → **ಕಂಪ್ಯೂಟರ್**, not a Kannada word meaning “computer”.
 
-> **Note:** NEXUS V1 currently supports direct access for local academic demonstration. Authentication and Google OAuth are deferred for a future version.
-> (The login code is kept behind the `VITE_AUTH_ENABLED` flag. See [`DEMO_AUTH_CHANGES.md`](DEMO_AUTH_CHANGES.md).)
-
 ---
 
 ## 0. The Story Behind NEXUS (From Idea to Production)
