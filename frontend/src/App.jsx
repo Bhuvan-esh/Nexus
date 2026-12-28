@@ -9,7 +9,7 @@ import { Evaluation } from "./pages/Evaluation";
 import { Auth } from "./pages/Auth";
 import { streamTransliteration } from "./services/stream";
 import { joinTokenText } from "./services/text";
-import { getCurrentUser } from "./services/api";
+import { getCurrentUser, transliteratePdf } from "./services/api";
 import { AUTH_ENABLED, DEMO_USER } from "./config";
 
 export default function App() {
@@ -295,7 +295,9 @@ export default function App() {
     }
   };
 
-  const handleSend = (text) => {
+  const handleSend = async (text, pdfFile = null) => {
+    const displayLabel = text || (pdfFile ? pdfFile.name : "");
+    const chatTitle = displayLabel.length > 28 ? displayLabel.substring(0, 28) + "..." : displayLabel;
     let chatId = activeChatId;
     const isNewChat = !chatId;
     if (isNewChat) {
@@ -307,7 +309,7 @@ export default function App() {
       setConversations((prev) =>
         prev.map((c) =>
           c.id === chatId && (!c.title || c.title === "New Chat" || c.title === "New Transliteration")
-            ? { ...c, title: text.length > 28 ? text.substring(0, 28) + "..." : text }
+            ? { ...c, title: chatTitle }
             : c
         )
       );
@@ -316,7 +318,8 @@ export default function App() {
     const userMsg = {
       id: `user-${Date.now()}`,
       role: "user",
-      text,
+      text: text || "",
+      attachment: pdfFile ? { name: pdfFile.name, size: pdfFile.size } : null,
       timestamp: Date.now(),
     };
 
@@ -325,7 +328,7 @@ export default function App() {
       id: nexusMsgId,
       role: "nexus",
       text: "",
-      sourceText: text,
+      sourceText: displayLabel,
       isStreaming: true,
       timestamp: Date.now(),
       tokens: [],
@@ -338,7 +341,7 @@ export default function App() {
     if (isNewChat) {
       const newChat = {
         id: chatId,
-        title: text.length > 28 ? text.substring(0, 28) + "..." : text,
+        title: chatTitle,
         timestamp: Date.now(),
         isPinned: false,
         messages: updated,
@@ -354,6 +357,58 @@ export default function App() {
     // update the current message.
     const requestId = activeRequestRef.current + 1;
     activeRequestRef.current = requestId;
+
+    if (pdfFile) {
+      if (streamCleanupRef.current) {
+        streamCleanupRef.current();
+        streamCleanupRef.current = null;
+      }
+      try {
+        const res = await transliteratePdf(pdfFile);
+        if (activeRequestRef.current !== requestId) return;
+        const outputText = res.full_transliterated_text || "(No extractable text found in this PDF)";
+        const pdfInfo = {
+          filename: res.filename,
+          totalPages: res.total_pages,
+          pagesWithText: res.pages_with_text,
+          averageConfidence: res.average_confidence,
+          totalLatencyMs: res.total_latency_ms,
+        };
+        setMessages((prev) => {
+          const next = prev.map((m) =>
+            m.id === nexusMsgId
+              ? {
+                  ...m,
+                  text: outputText,
+                  sourceText: res.full_input_text || pdfFile.name,
+                  pdfInfo,
+                  isStreaming: false,
+                  totalMs: Math.round(res.total_latency_ms || 0),
+                }
+              : m
+          );
+          setConversations((all) =>
+            all.map((c) => (c.id === chatId ? { ...c, messages: next } : c))
+          );
+          return next;
+        });
+      } catch (err) {
+        if (activeRequestRef.current !== requestId) return;
+        const errMsg = err.message || "PDF transliteration failed";
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === nexusMsgId
+              ? { ...m, text: errMsg, error: errMsg, isStreaming: false }
+              : m
+          )
+        );
+      } finally {
+        if (activeRequestRef.current === requestId) {
+          setIsProcessing(false);
+        }
+      }
+      return;
+    }
 
     if (streamCleanupRef.current) {
       streamCleanupRef.current();
